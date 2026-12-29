@@ -17,6 +17,56 @@
 
 #include "common.h"
 
+#ifdef _WIN32
+#include <malloc.h>
+#endif
+
+// Win32 malloc is only 8-byte aligned. GCC still emits movaps into heap
+// objects, so keep every libplacebo allocation 16-byte aligned.
+#ifdef _WIN32
+#define PL_HEAP_ALIGN 16
+#endif
+
+static void *heap_malloc(size_t size)
+{
+#ifdef _WIN32
+    return _aligned_malloc(size, PL_HEAP_ALIGN);
+#else
+    return malloc(size);
+#endif
+}
+
+static void *heap_zalloc(size_t size)
+{
+#ifdef _WIN32
+    void *ptr = _aligned_malloc(size, PL_HEAP_ALIGN);
+    if (ptr) {
+        memset(ptr, 0, size);
+    }
+    return ptr;
+#else
+    return calloc(1, size);
+#endif
+}
+
+static void *heap_realloc(void *ptr, size_t size)
+{
+#ifdef _WIN32
+    return _aligned_realloc(ptr, size, PL_HEAP_ALIGN);
+#else
+    return realloc(ptr, size);
+#endif
+}
+
+static void heap_free(void *ptr)
+{
+#ifdef _WIN32
+    _aligned_free(ptr);
+#else
+    free(ptr);
+#endif
+}
+
 struct header {
 #ifndef NDEBUG
 #define MAGIC 0x20210119LU
@@ -27,6 +77,9 @@ struct header {
     struct ext *ext;
 
     // Pointer to actual data, for alignment purposes
+#ifdef _WIN32
+    _Alignas(16)
+#endif
     max_align_t data[];
 };
 
@@ -120,7 +173,7 @@ void *pl_alloc(void *parent, size_t size)
     if (size >= MAX_ALLOC)
         return oom();
 
-    struct header *h = malloc(PTR_OFFSET + size);
+    struct header *h = heap_malloc(PTR_OFFSET + size);
     if (!h)
         return oom();
 
@@ -139,7 +192,7 @@ void *pl_zalloc(void *parent, size_t size)
     if (size >= MAX_ALLOC)
         return oom();
 
-    struct header *h = calloc(1, PTR_OFFSET + size);
+    struct header *h = heap_zalloc(PTR_OFFSET + size);
     if (!h)
         return oom();
 
@@ -165,7 +218,7 @@ void *pl_realloc(void *parent, void *ptr, size_t size)
         return ptr;
 
     struct header *old_h = h;
-    h = realloc(h, PTR_OFFSET + size);
+    h = heap_realloc(h, PTR_OFFSET + size);
     if (!h)
         return oom();
 
@@ -203,7 +256,7 @@ void pl_free(void *ptr)
     unlink_child(h->parent, h);
 
     free(h->ext);
-    free(h);
+    heap_free(h);
 }
 
 void pl_free_children(void *ptr)

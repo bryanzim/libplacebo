@@ -19,6 +19,7 @@
 #include "formats.h"
 #include "glsl/spirv.h"
 #include "../cache.h"
+#include "../pl_thread.h"
 
 struct stream_buf_slice {
     const void *data;
@@ -312,14 +313,20 @@ static bool alloc_hlsl_reg_bindings(pl_gpu gpu, pl_pass pass,
         if (has_uav) {
             // UAVs are shared between VS and PS in a raster pass. The HLSL
             // register is shifted by uav_offset since the runtime reserves
-            // slot 0 for the RTV, but the array index uses the bare binding
+            // slot 0 for the RTV, but the array index uses the bare slot
             // because OMSetRenderTargetsAndUnorderedAccessViews is called
             // with UAVStartSlot=uav_offset.
-            hlslbind.uav.register_binding = binding + uav_offset;
-            while (pass_p->uavs.num <= binding)
-                PL_ARRAY_APPEND(pass, pass_p->uavs, HLSL_BINDING_NOT_USED);
-            pass_p->uavs.elem[binding] = binding;
-            if (binding + uav_offset >= p->max_uavs) {
+            //
+            // Number UAV slots densely instead of reusing the shared binding
+            // index: a pass sampling many textures would otherwise place its
+            // output image past the 8 UAV slots of feature level 11_0.
+            int slot = 0;
+            while (slot < pass_p->uavs.num && pass_p->uavs.elem[slot] != (int) binding)
+                slot++;
+            if (slot == pass_p->uavs.num)
+                PL_ARRAY_APPEND(pass, pass_p->uavs, (int) binding);
+            hlslbind.uav.register_binding = slot + uav_offset;
+            if (slot + uav_offset >= p->max_uavs) {
                 PL_ERR(gpu, "Too many UAVs in shader");
                 goto error;
             }
@@ -664,6 +671,256 @@ static void d3d11_update_program_cache(pl_gpu gpu, struct pl_pass_t *pass,
     pl_cache_str(gpu_cache, key, &cache);
 }
 
+struct d3d11_compile_job {
+    struct pl_pass_t *pass; // holds a copy of the pass params
+    uint64_t key;
+    size_t size; // of the shader source
+};
+
+struct d3d11_compiler {
+    pl_mutex lock;
+    pl_cond wakeup;
+    pl_thread threads[8];
+    int num_threads;
+    bool quit;
+    bool in_place; // set and read only by the thread using the gpu
+    PL_ARRAY(struct d3d11_compile_job) queue;
+    PL_ARRAY(uint64_t) pending; // queued or compiling
+    PL_ARRAY(uint64_t) done;    // compiled into the cache
+    PL_ARRAY(uint64_t) failed;  // compile here to report the error
+    uint64_t deferred;
+};
+
+static bool key_listed(const uint64_t *keys, int num, uint64_t key)
+{
+    for (int i = 0; i < num; i++) {
+        if (keys[i] == key)
+            return true;
+    }
+    return false;
+}
+
+// Translates a pass's shaders into the cache entry pass creation looks for.
+// Touches no device state, only the (thread-safe) compilers and cache.
+static bool compile_into_cache(pl_gpu gpu, struct pl_pass_t *pass, uint64_t key)
+{
+    const struct pl_pass_params *params = &pass->params;
+    struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
+    ID3DBlob *vs = NULL, *ps = NULL, *cs = NULL;
+    bool ok = false;
+
+#define BLOB_STR(blob) (pl_str) { ID3D10Blob_GetBufferPointer(blob), \
+                                  ID3D10Blob_GetBufferSize(blob) }
+    if (params->type == PL_PASS_COMPUTE) {
+        cs = shader_compile_glsl(gpu, pass, &pass_p->main, GLSL_SHADER_COMPUTE,
+                                 params->glsl_shader);
+        if (!cs)
+            goto done;
+        pl_str cs_str = BLOB_STR(cs);
+        d3d11_update_program_cache(gpu, pass, key, NULL, NULL, &cs_str);
+    } else {
+        vs = shader_compile_glsl(gpu, pass, &pass_p->vertex, GLSL_SHADER_VERTEX,
+                                 params->vertex_shader);
+        if (!vs)
+            goto done;
+        ps = shader_compile_glsl(gpu, pass, &pass_p->main, GLSL_SHADER_FRAGMENT,
+                                 params->glsl_shader);
+        if (!ps)
+            goto done;
+        pl_str vs_str = BLOB_STR(vs), ps_str = BLOB_STR(ps);
+        d3d11_update_program_cache(gpu, pass, key, &vs_str, &ps_str, NULL);
+    }
+#undef BLOB_STR
+    ok = true;
+
+done:
+    SAFE_RELEASE(vs);
+    SAFE_RELEASE(ps);
+    SAFE_RELEASE(cs);
+    return ok;
+}
+
+static PL_THREAD_VOID compile_thread(void *arg)
+{
+    pl_gpu gpu = arg;
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    // Playback goes first; the shaders are ready a little later.
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+
+    pl_mutex_lock(&c->lock);
+    while (true) {
+        while (!c->quit && !c->queue.num)
+            pl_cond_wait(&c->wakeup, &c->lock);
+        if (c->quit)
+            break;
+        // The shortest source first: small shaders are ready within moments
+        // while a large one may take many seconds.
+        int next = 0;
+        for (int i = 1; i < c->queue.num; i++) {
+            if (c->queue.elem[i].size < c->queue.elem[next].size)
+                next = i;
+        }
+        struct d3d11_compile_job job = c->queue.elem[next];
+        PL_ARRAY_REMOVE_AT(c->queue, next);
+        pl_mutex_unlock(&c->lock);
+
+        bool ok = compile_into_cache(gpu, job.pass, job.key);
+        pl_free(job.pass);
+
+        pl_mutex_lock(&c->lock);
+        for (int i = 0; i < c->pending.num; i++) {
+            if (c->pending.elem[i] == job.key) {
+                PL_ARRAY_REMOVE_AT(c->pending, i);
+                break;
+            }
+        }
+        if (ok) {
+            PL_ARRAY_APPEND(c, c->done, job.key);
+        } else {
+            PL_ARRAY_APPEND(c, c->failed, job.key);
+        }
+    }
+    pl_mutex_unlock(&c->lock);
+    PL_THREAD_RETURN();
+}
+
+void pl_d3d11_compiler_destroy(pl_gpu gpu)
+{
+    struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
+    struct d3d11_compiler *c = p->compiler;
+    if (!c)
+        return;
+
+    pl_mutex_lock(&c->lock);
+    c->quit = true;
+    pl_cond_broadcast(&c->wakeup);
+    pl_mutex_unlock(&c->lock);
+    // Waits for the shaders being compiled; queued ones are dropped.
+    for (int i = 0; i < c->num_threads; i++)
+        pl_thread_join(c->threads[i]);
+    for (int i = 0; i < c->queue.num; i++)
+        pl_free(c->queue.elem[i].pass);
+    pl_cond_destroy(&c->wakeup);
+    pl_mutex_destroy(&c->lock);
+    pl_free(c);
+    p->compiler = NULL;
+}
+
+void pl_d3d11_background_compile(pl_gpu gpu, int threads)
+{
+    if (!pl_d3d11_get(gpu))
+        return;
+    struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
+    threads = PL_CLAMP(threads, 0, 8);
+    if (p->compiler && p->compiler->num_threads == threads)
+        return;
+    pl_d3d11_compiler_destroy(gpu);
+    if (!threads)
+        return;
+
+    struct d3d11_compiler *c = pl_zalloc_ptr(NULL, c);
+    pl_mutex_init(&c->lock);
+    pl_cond_init(&c->wakeup);
+    p->compiler = c;
+    for (int i = 0; i < threads; i++) {
+        if (pl_thread_create(&c->threads[c->num_threads], compile_thread, (void *) gpu))
+            break;
+        c->num_threads++;
+    }
+    if (!c->num_threads)
+        pl_d3d11_compiler_destroy(gpu);
+}
+
+uint64_t pl_d3d11_deferred_passes(pl_gpu gpu)
+{
+    if (!pl_d3d11_get(gpu))
+        return 0;
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    if (!c)
+        return 0;
+    pl_mutex_lock(&c->lock);
+    uint64_t deferred = c->deferred;
+    pl_mutex_unlock(&c->lock);
+    return deferred;
+}
+
+void pl_d3d11_compile_in_place(pl_gpu gpu, bool in_place)
+{
+    if (!pl_d3d11_get(gpu))
+        return;
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    if (c)
+        c->in_place = in_place;
+}
+
+void pl_d3d11_discover_passes(pl_gpu gpu, bool discover)
+{
+    if (pl_d3d11_get(gpu))
+        pl_pass_set_discovering(discover);
+}
+
+int pl_d3d11_pending_compiles(pl_gpu gpu)
+{
+    if (!pl_d3d11_get(gpu))
+        return 0;
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    if (!c)
+        return 0;
+    pl_mutex_lock(&c->lock);
+    int pending = c->pending.num;
+    pl_mutex_unlock(&c->lock);
+    return pending;
+}
+
+enum compile_where {
+    COMPILE_HERE,       // no background compiler, or it failed there
+    COMPILE_DEFERRED,   // queued or compiling: the pass fails for now
+    COMPILE_IN_CACHE,   // compiled since the cache was checked: look again
+};
+
+// For a shader missing from the cache: compile it here or in the background.
+static enum compile_where d3d11_compile_where(pl_gpu gpu,
+                                              const struct pl_pass_params *params,
+                                              uint64_t key)
+{
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    if (!c || c->in_place || !pl_gpu_cache(gpu))
+        return COMPILE_HERE;
+
+    enum compile_where where = COMPILE_DEFERRED;
+    pl_mutex_lock(&c->lock);
+    if (key_listed(c->failed.elem, c->failed.num, key)) {
+        where = COMPILE_HERE;
+    } else if (key_listed(c->done.elem, c->done.num, key)) {
+        where = COMPILE_IN_CACHE;
+        // Compiled once: if it is still missing, the cache let it go.
+        for (int i = 0; i < c->done.num; i++) {
+            if (c->done.elem[i] == key) {
+                PL_ARRAY_REMOVE_AT(c->done, i);
+                break;
+            }
+        }
+    } else if (!key_listed(c->pending.elem, c->pending.num, key)) {
+        struct pl_pass_t *pass = pl_zalloc_obj(NULL, pass, struct pl_pass_d3d11);
+        pass->params = pl_pass_params_copy(pass, params);
+        *(struct pl_pass_d3d11 *) PL_PRIV(pass) = (struct pl_pass_d3d11) {
+            .max_binding = -1,
+        };
+        size_t size = strlen(params->glsl_shader);
+        if (params->vertex_shader)
+            size += strlen(params->vertex_shader);
+        PL_ARRAY_APPEND(c, c->queue, (struct d3d11_compile_job) { pass, key, size });
+        PL_ARRAY_APPEND(c, c->pending, key);
+        pl_cond_signal(&c->wakeup);
+    }
+    if (where == COMPILE_DEFERRED) {
+        c->deferred++;
+        pl_pass_mark_deferred();
+    }
+    pl_mutex_unlock(&c->lock);
+    return where;
+}
+
 void pl_d3d11_pass_destroy(pl_gpu gpu, pl_pass pass)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
@@ -696,8 +953,21 @@ static bool pass_create_raster(pl_gpu gpu, struct pl_pass_t *pass,
     pl_cache_obj obj = {0};
     bool success = false;
 
-    if (d3d11_use_cached_program(gpu, pass, params, &obj, &vs_str, &ps_str, NULL))
+    if (d3d11_use_cached_program(gpu, pass, params, &obj, &vs_str, &ps_str, NULL)) {
         PL_DEBUG(gpu, "Using cached DXBC shaders");
+    } else {
+        switch (d3d11_compile_where(gpu, params, obj.key)) {
+        case COMPILE_DEFERRED:
+            goto error;
+        case COMPILE_IN_CACHE:
+            pl_cache_obj_free(&obj);
+            if (d3d11_use_cached_program(gpu, pass, params, &obj, &vs_str, &ps_str, NULL))
+                PL_DEBUG(gpu, "Using cached DXBC shaders");
+            break;
+        case COMPILE_HERE:
+            break;
+        }
+    }
 
     pl_assert((vs_str.len == 0) == (ps_str.len == 0));
     if (vs_str.len == 0) {
@@ -793,8 +1063,21 @@ static bool pass_create_compute(pl_gpu gpu, struct pl_pass_t *pass,
     pl_cache_obj obj = {0};
     bool success = false;
 
-    if (d3d11_use_cached_program(gpu, pass, params, &obj, NULL, NULL, &cs_str))
+    if (d3d11_use_cached_program(gpu, pass, params, &obj, NULL, NULL, &cs_str)) {
         PL_DEBUG(gpu, "Using cached DXBC shader");
+    } else {
+        switch (d3d11_compile_where(gpu, params, obj.key)) {
+        case COMPILE_DEFERRED:
+            goto error;
+        case COMPILE_IN_CACHE:
+            pl_cache_obj_free(&obj);
+            if (d3d11_use_cached_program(gpu, pass, params, &obj, NULL, NULL, &cs_str))
+                PL_DEBUG(gpu, "Using cached DXBC shader");
+            break;
+        case COMPILE_HERE:
+            break;
+        }
+    }
 
     if (cs_str.len == 0) {
         cs_blob = shader_compile_glsl(gpu, pass, &pass_p->main,

@@ -304,8 +304,16 @@ struct pl_error_diffusion_params;
 void sh_dither(pl_shader sh, int new_depth, float steps,
                pl_shader_obj *dither_state,
                const struct pl_dither_params *params);
+// With `groups` set, the image is split into tiles processed by independent
+// work groups, dispatched as groups[0] x groups[1]. Each tile first runs over
+// a margin of its neighbours (not written) so the seams carry realistic error.
+// Without `groups`, one work group processes the whole image.
+#define SH_EDF_TILE_W 256
+#define SH_EDF_TILE_H 48
+#define SH_EDF_MARGIN_X 32
+#define SH_EDF_MARGIN_Y 16
 bool sh_error_diffusion(pl_shader sh, const struct pl_error_diffusion_params *params,
-                        float steps);
+                        float steps, int groups[2]);
 
 // Backing memory type
 enum sh_lut_type {

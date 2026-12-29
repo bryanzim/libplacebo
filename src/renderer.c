@@ -568,7 +568,9 @@ static pl_tex _img_tex(struct pass_state *pass, struct img *img, pl_debug_tag ta
     if (!ok) {
         PL_ERR(rr, "%s", PL_DEF(err_msg, "Failed dispatching intermediate pass!"));
         rr->errors |= err_enum;
-        img->sh = pl_dispatch_begin(rr->dp);
+        // An img is either a texture or a shader: with a fallback texture
+        // (the hook's input), use that alone; else an empty shader.
+        img->sh = err_tex ? NULL : pl_dispatch_begin(rr->dp);
         img->tex = err_tex;
         return img->tex;
     }
@@ -2506,7 +2508,10 @@ static bool pass_error_diffusion(struct pass_state *pass, pl_shader *sh,
     if (!params->error_diffusion || (rr->errors & PL_RENDER_ERR_ERROR_DIFFUSION))
         return false;
 
-    size_t shmem_req = pl_error_diffusion_shmem_req(params->error_diffusion, out_h);
+    // Tiles process at most this many rows each (sh_error_diffusion)
+    const int tile_rows = out_h > SH_EDF_TILE_H + SH_EDF_MARGIN_Y
+                        ? SH_EDF_TILE_H + SH_EDF_MARGIN_Y : out_h;
+    size_t shmem_req = pl_error_diffusion_shmem_req(params->error_diffusion, tile_rows);
     if (shmem_req > rr->gpu->glsl.max_shmem_size) {
         PL_TRACE(rr, "Disabling error diffusion due to shmem requirements (%zu) "
                  "exceeding capabilities (%zu)", shmem_req, rr->gpu->glsl.max_shmem_size);
@@ -2532,7 +2537,8 @@ static bool pass_error_diffusion(struct pass_state *pass, pl_shader *sh,
         goto error;
 
     pl_shader dsh = pl_dispatch_begin(rr->dp);
-    if (!sh_error_diffusion(dsh, &edpars, steps)) {
+    int groups[2];
+    if (!sh_error_diffusion(dsh, &edpars, steps, groups)) {
         pl_dispatch_abort(rr->dp, &dsh);
         goto error;
     }
@@ -2546,7 +2552,7 @@ static bool pass_error_diffusion(struct pass_state *pass, pl_shader *sh,
     if (ok) {
         ok = pl_dispatch_compute(rr->dp, pl_dispatch_compute_params(
             .shader = &dsh,
-            .dispatch_size = {1, 1, 1},
+            .dispatch_size = {groups[0], groups[1], 1},
         ));
     }
 
@@ -4285,8 +4291,16 @@ inter_pass_error:
     bool mixing = fidx > 1;
     bool linear_xyz = target_encodes_linear_xyz(target);
     struct pl_color_space mix_csp = target->color;
-    if (mixing || linear_xyz)
+    if (mixing || linear_xyz) {
         mix_csp.transfer = PL_COLOR_TRC_LINEAR;
+        // The cached frames are already tone mapped. Dynamic metadata would
+        // make the conversions below see a scene peak above the target's
+        // static peak and tone map the mixed frame again.
+        mix_csp.hdr.scene_max[0] = mix_csp.hdr.scene_max[1] = mix_csp.hdr.scene_max[2] = 0;
+        mix_csp.hdr.scene_avg = 0;
+        mix_csp.hdr.max_pq_y = mix_csp.hdr.avg_pq_y = 0;
+        mix_csp.hdr.ootf = (struct pl_hdr_bezier) {0};
+    }
     if (mixing)
         GLSL("vec4 mix_color = vec4(0.0); \n");
 

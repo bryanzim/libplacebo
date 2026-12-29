@@ -273,6 +273,7 @@ static void d3d11_gpu_destroy(pl_gpu gpu)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
 
+    pl_d3d11_compiler_destroy(gpu);
     pl_buf_destroy(gpu, &p->finish_buf_src);
     pl_buf_destroy(gpu, &p->finish_buf_dst);
 

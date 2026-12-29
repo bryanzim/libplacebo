@@ -935,8 +935,13 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
         FIX_IDENT(params.vertex_attribs[i].name);
 #undef FIX_IDENT
 
+    pl_pass_take_deferred();
     pass->pass = pl_pass_create(dp->gpu, &params);
     if (!pass->pass) {
+        // Still compiling in the background: not kept, so the next dispatch
+        // of this shader looks for the compiled pass again.
+        if (pl_pass_take_deferred())
+            goto error;
         PL_ERR(dp, "Failed creating render pass for dispatch");
         // Add it anyway
     }
@@ -1317,6 +1322,12 @@ bool pl_dispatch_finish(pl_dispatch dp, const struct pl_dispatch_params *params)
     struct pass *pass = finalize_pass(dp, sh, params->target, vert_idx,
                                       params->blend_params, load, NULL, proj);
 
+    // A dry run only creates the pass, or queues its compile, and draws nothing
+    if (pl_pass_discovering()) {
+        ret = true;
+        goto error;
+    }
+
     // Silently return on failed passes
     if (!pass || !pass->pass)
         goto error;
@@ -1425,6 +1436,12 @@ bool pl_dispatch_compute(pl_dispatch dp, const struct pl_dispatch_compute_params
     }
 
     struct pass *pass = finalize_pass(dp, sh, NULL, -1, NULL, false, NULL, NULL);
+
+    // A dry run only creates the pass, or queues its compile, and draws nothing
+    if (pl_pass_discovering()) {
+        ret = true;
+        goto error;
+    }
 
     // Silently return on failed passes
     if (!pass || !pass->pass)
@@ -1568,6 +1585,12 @@ bool pl_dispatch_vertex(pl_dispatch dp, const struct pl_dispatch_vertex_params *
 
     struct pass *pass = finalize_pass(dp, sh, params->target, pos_idx,
                                       params->blend_params, true, params, &proj);
+
+    // A dry run only creates the pass, or queues its compile, and draws nothing
+    if (pl_pass_discovering()) {
+        ret = true;
+        goto error;
+    }
 
     // Silently return on failed passes
     if (!pass || !pass->pass)

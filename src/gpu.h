@@ -93,6 +93,18 @@ static inline bool pl_gpu_supports_interop(pl_gpu gpu)
            gpu->import_caps.sync;
 }
 
+// A backend sets this when pl_pass_create failed only because the shader is
+// still compiling in the background; pl_pass_take_deferred reads and clears it
+// for the calling thread.
+void pl_pass_mark_deferred(void);
+bool pl_pass_take_deferred(void);
+
+// While set for the calling thread, `pl_dispatch` only creates passes and
+// reports success without running them: a dry run that finds every pass a
+// render needs.
+void pl_pass_set_discovering(bool discovering);
+bool pl_pass_discovering(void);
+
 // Returns the GPU-internal `pl_dispatch` and `pl_cache` objects.
 pl_dispatch pl_gpu_dispatch(pl_gpu gpu);
 pl_cache pl_gpu_cache(pl_gpu gpu);

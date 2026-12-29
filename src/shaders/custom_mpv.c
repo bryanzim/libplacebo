@@ -972,6 +972,22 @@ static bool lookup_tex(struct hook_ctx *ctx, pl_str var, float size[2])
     if (pl_str_equals0(var, "OUTPUT")) {
         size[0] = abs(pl_rect_w(params->dst_rect));
         size[1] = abs(pl_rect_h(params->dst_rect));
+        // A hook writing OUTPUT size scales the whole hooked texture, but only
+        // its crop (rect) is shown in dst_rect. Grow OUTPUT by the cropped-away
+        // part so the crop lands exactly on dst_rect and no scaler follows.
+        if (ctx->hooked.tex) {
+            float rw = fabsf(pl_rect_w(ctx->hooked.rect)),
+                  rh = fabsf(pl_rect_h(ctx->hooked.rect)),
+                  max = params->gpu->limits.max_tex_2d_dim;
+            // Each axis on its own: a crop on one axis only, or a rect a
+            // fraction wider than the texture (aspect correction).
+            float fw = rw > 0 ? PL_MAX(size[0], size[0] * ctx->hooked.tex->params.w / rw) : size[0],
+                  fh = rh > 0 ? PL_MAX(size[1], size[1] * ctx->hooked.tex->params.h / rh) : size[1];
+            if (fw <= max && fh <= max) {
+                size[0] = roundf(fw);
+                size[1] = roundf(fh);
+            }
+        }
         return true;
     }
 
@@ -1380,7 +1396,9 @@ static struct pl_hook_res hook_hook(void *priv, const struct pl_hook_params *par
             .data = src_size,
         }));
 
-        float dst_size[2] = { pl_rect_w(params->dst_rect), pl_rect_h(params->dst_rect) };
+        // dst_rect runs backwards on an axis the output rotation or flip mirrors;
+        // the size stays positive, as OUTPUT and in mpv.
+        float dst_size[2] = { abs(pl_rect_w(params->dst_rect)), abs(pl_rect_h(params->dst_rect)) };
         GLSLH("#define target_size "$" \n", sh_var(sh, (struct pl_shader_var) {
             .var = pl_var_vec2("target_size"),
             .data = dst_size,
@@ -1548,6 +1566,18 @@ static struct pl_hook_res hook_hook(void *priv, const struct pl_hook_params *par
                   oy = ry * params->src_rect.y0 - sy * ctx.hooked.rect.y0;
 
             pl_rect2df_offset(&new_rect, ox, oy);
+        }
+
+        // A scaling hook whose shown part misses dst_rect by less than a pixel
+        // (OUTPUT grown by a crop is rounded to whole pixels): place it on
+        // dst_rect exactly, so the main scaler does not run for that fraction.
+        if (out_w != ctx.hooked.tex->params.w || out_h != ctx.hooked.tex->params.h) {
+            float dw = abs(pl_rect_w(params->dst_rect)),
+                  dh = abs(pl_rect_h(params->dst_rect));
+            if (fabsf(pl_rect_w(new_rect) - dw) < 1.0f)
+                new_rect.x1 = new_rect.x0 + dw;
+            if (fabsf(pl_rect_h(new_rect) - dh) < 1.0f)
+                new_rect.y1 = new_rect.y0 + dh;
         }
 
         // Save the result of this shader invocation

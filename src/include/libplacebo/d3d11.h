@@ -151,6 +151,28 @@ PL_API void pl_d3d11_destroy(pl_d3d11 *d3d11);
 // the underlying `pl_d3d11`. Returns NULL for any other type of `gpu`.
 PL_API pl_d3d11 pl_d3d11_get(pl_gpu gpu);
 
+// Compile shaders that are not in the gpu's cache (`pl_gpu_set_cache`) on up
+// to `threads` background threads. Until a shader is compiled, creating its
+// pass fails without an error and a `pl_dispatch` tries again on the next use;
+// a shader that fails to compile in the background is compiled in place the
+// next time, so its error is reported as usual. 0 compiles in place again.
+PL_API void pl_d3d11_background_compile(pl_gpu gpu, int threads);
+
+// The passes that failed because their shader was still compiling (a running
+// count), and the shaders waiting for or in background compilation.
+PL_API uint64_t pl_d3d11_deferred_passes(pl_gpu gpu);
+PL_API int pl_d3d11_pending_compiles(pl_gpu gpu);
+
+// While set, shaders missing from the cache are compiled in place again, for
+// a picture that must be complete. Only for the thread using the gpu.
+PL_API void pl_d3d11_compile_in_place(pl_gpu gpu, bool in_place);
+
+// While set, dispatches only create their passes and draw nothing, so one
+// render queues every shader it is missing at once instead of stopping at the
+// first. What such a render leaves in its textures is undefined. Only for the
+// thread using the gpu.
+PL_API void pl_d3d11_discover_passes(pl_gpu gpu, bool discover);
+
 struct pl_d3d11_swapchain_params {
     // The Direct3D 11 swapchain to wrap. Optional. If NULL, libplacebo will
     // create its own swapchain using the options below. If set, all the

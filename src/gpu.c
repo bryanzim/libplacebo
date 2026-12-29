@@ -1024,6 +1024,30 @@ static void log_spec_constants(pl_log log, enum pl_log_level lev,
 }
 #endif
 
+static _Thread_local bool pass_deferred, pass_discovering;
+
+void pl_pass_mark_deferred(void)
+{
+    pass_deferred = true;
+}
+
+bool pl_pass_take_deferred(void)
+{
+    bool deferred = pass_deferred;
+    pass_deferred = false;
+    return deferred;
+}
+
+void pl_pass_set_discovering(bool discovering)
+{
+    pass_discovering = discovering;
+}
+
+bool pl_pass_discovering(void)
+{
+    return pass_discovering;
+}
+
 pl_pass pl_pass_create(pl_gpu gpu, const struct pl_pass_params *params)
 {
     require(params->glsl_shader);
@@ -1094,6 +1118,9 @@ pl_pass pl_pass_create(pl_gpu gpu, const struct pl_pass_params *params)
     return pass;
 
 error:
+    // Still compiling in the background: expected, so nothing is logged
+    if (pass_deferred)
+        return NULL;
     log_shader_sources(gpu->log, PL_LOG_ERR, params);
     pl_log_stack_trace(gpu->log, PL_LOG_ERR);
     pl_debug_abort();

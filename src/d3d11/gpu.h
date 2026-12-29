@@ -60,6 +60,9 @@ struct pl_gpu_d3d11 {
 
     pl_spirv spirv;
 
+    // Compiles shaders missing from the cache on background threads, or NULL
+    struct d3d11_compiler *compiler;
+
     pD3DCompile D3DCompile;
     struct dll_version d3d_compiler_ver;
 
@@ -94,6 +97,7 @@ struct pl_gpu_d3d11 {
 };
 
 void pl_d3d11_setup_formats(struct pl_gpu_t *gpu);
+void pl_d3d11_compiler_destroy(pl_gpu gpu);
 
 void pl_d3d11_timer_start(pl_gpu gpu, pl_timer timer);
 void pl_d3d11_timer_end(pl_gpu gpu, pl_timer timer);

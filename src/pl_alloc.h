@@ -85,7 +85,12 @@ char *pl_strndup0(void *parent, const char *str, size_t size);
 // `priv` at the address of `pub` + sizeof(pub), rounded up to the maximum
 // alignment requirements.
 
-#define PL_ALIGN_MEM(size) PL_ALIGN2(size, alignof(max_align_t))
+#ifdef _WIN32
+#define PL_MEM_ALIGN ((alignof(max_align_t) > 16) ? alignof(max_align_t) : 16)
+#else
+#define PL_MEM_ALIGN alignof(max_align_t)
+#endif
+#define PL_ALIGN_MEM(size) PL_ALIGN2(size, PL_MEM_ALIGN)
 
 #define PL_PRIV(pub) \
     (void *) ((uintptr_t) (pub) + PL_ALIGN_MEM(sizeof(*(pub))))
