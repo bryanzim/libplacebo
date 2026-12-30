@@ -28,7 +28,8 @@
 // Max version that can be used
 #define PL_MAX_SPIRV_VER PL_SPV_VERSION(1, 6)
 
-struct pl_spirv_version {
+struct pl_spirv_version
+{
     uint32_t env_version;
     uint32_t spv_version;
 };
@@ -37,15 +38,22 @@ struct pl_spirv_version {
 static inline uint32_t pl_spirv_version_to_vulkan(uint32_t spirv_ver)
 {
     if (spirv_ver >= PL_SPV_VERSION(1, 6))
+    {
         return PL_VLK_VERSION(1, 3);
+    }
     if (spirv_ver >= PL_SPV_VERSION(1, 4))
+    {
         return PL_VLK_VERSION(1, 2);
+    }
     if (spirv_ver >= PL_SPV_VERSION(1, 1))
+    {
         return PL_VLK_VERSION(1, 1);
+    }
     return PL_VLK_VERSION(1, 0);
 }
 
-enum glsl_shader_stage {
+enum glsl_shader_stage
+{
     GLSL_SHADER_VERTEX = 0,
     GLSL_SHADER_FRAGMENT,
     GLSL_SHADER_COMPUTE,

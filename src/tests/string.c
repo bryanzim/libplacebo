@@ -1,3 +1,4 @@
+
 #include "utils.h"
 
 static const pl_str null = {0};
@@ -30,23 +31,22 @@ int main()
     pl_str_append_asprintf(tmp, &buf, "%.*s", PL_STR_FMT(test));
     REQUIRE(pl_str_equals(buf, test));
 
-    pl_str_append_asprintf_c(tmp, &buf, "%d %f %f %f %lld %zu %.*sx %hx %hx %hx %hx",
-        1, 1.0f, 4294967295.56, 83224965647295.65, 0xFFll, (size_t) 0, PL_STR_FMT(empty),
-        (unsigned short) 0xCAFEu, (unsigned short) 0x1, (unsigned short) 0,
-        (unsigned short) 0xFFFFu);
+    pl_str_append_asprintf_c(tmp, &buf, "%d %f %f %f %lld %zu %.*sx %hx %hx %hx %hx", 1, 1.0f, 4294967295.56,
+                             83224965647295.65, 0xFFLL, (size_t)0, PL_STR_FMT(empty), (unsigned short)0xCAFEU,
+                             (unsigned short)0x1, (unsigned short)0, (unsigned short)0xFFFFU);
     const char *expected = "test1 1 4294967295.56 83224965647295.66 255 0 x cafe 1 0 ffff";
     // fallback can produce different precision
     const char *expected2 = "test1 1 4294967295.55999994277954102 83224965647295.65625 255 0 x cafe 1 0 ffff";
     REQUIRE(pl_str_equals0(buf, expected) || pl_str_equals0(buf, expected2));
 
     REQUIRE_CMP(pl_strchr(null, ' '), <, 0, "d");
-    REQUIRE_CMP((int) pl_strspn(null, " "), ==, 0, "d");
-    REQUIRE_CMP((int) pl_strcspn(null, " "), ==, 0, "d");
+    REQUIRE_CMP((int)pl_strspn(null, " "), ==, 0, "d");
+    REQUIRE_CMP((int)pl_strcspn(null, " "), ==, 0, "d");
     REQUIRE(is_null(pl_str_strip(null)));
 
     REQUIRE_CMP(pl_strchr(test, 's'), ==, 2, "d");
-    REQUIRE_CMP((int) pl_strspn(test, "et"), ==, 2, "d");
-    REQUIRE_CMP((int) pl_strcspn(test, "xs"), ==, 2, "d");
+    REQUIRE_CMP((int)pl_strspn(test, "et"), ==, 2, "d");
+    REQUIRE_CMP((int)pl_strcspn(test, "xs"), ==, 2, "d");
 
     REQUIRE(is_null(pl_str_take(null, 10)));
     REQUIRE(is_empty(pl_str_take(test, 0)));
@@ -93,26 +93,46 @@ int main()
     int64_t i64;
     uint64_t u64;
 
-    REQUIRE(pl_str_parse_double(pl_str0("4294967295.56"), &d));      REQUIRE_FEQ(d, 4294967295.56, 1e-20);
-    REQUIRE(pl_str_parse_double(pl_str0("-4294967295.56"), &d));     REQUIRE_FEQ(d, -4294967295.56, 1e-20);
-    REQUIRE(pl_str_parse_double(pl_str0("83224965647295.65"), &d));  REQUIRE_FEQ(d, 83224965647295.65, 1e-20);
-    REQUIRE(pl_str_parse_double(pl_str0("-83224965647295.65"), &d)); REQUIRE_FEQ(d, -83224965647295.65, 1e-20);
-    REQUIRE(pl_str_parse_float(pl_str0("4294967295.56"), &f));       REQUIRE_FEQ(f, 4294967295.56f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("-4294967295.56"), &f));      REQUIRE_FEQ(f, -4294967295.56f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("83224965647295.65"), &f));   REQUIRE_FEQ(f, 83224965647295.65f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("-83224965647295.65"), &f));  REQUIRE_FEQ(f, -83224965647295.65f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("1.3984"), &f));     REQUIRE_FEQ(f, 1.3984f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("-8.9100083"), &f)); REQUIRE_FEQ(f, -8.9100083f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("-0"), &f));         REQUIRE_FEQ(f, 0.0f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("-3.14e20"), &f));   REQUIRE_FEQ(f, -3.14e20f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("0.5e-5"), &f));     REQUIRE_FEQ(f, 0.5e-5f, 1e-8);
-    REQUIRE(pl_str_parse_float(pl_str0("0.5e+5"), &f));     REQUIRE_FEQ(f, 0.5e+5f, 1e-8);
-    REQUIRE(pl_str_parse_int(pl_str0("64239"), &i));        REQUIRE_CMP(i, ==, 64239, "d");
-    REQUIRE(pl_str_parse_int(pl_str0("-102"), &i));         REQUIRE_CMP(i, ==, -102, "d");
-    REQUIRE(pl_str_parse_int(pl_str0("1"), &i));            REQUIRE_CMP(i, ==, 1, "d");
-    REQUIRE(pl_str_parse_int(pl_str0("-0"), &i));           REQUIRE_CMP(i, ==, 0, "d");
-    REQUIRE(pl_str_parse_uint(pl_str0("64239"), &u));       REQUIRE_CMP(u, ==, 64239, "u");
-    REQUIRE(pl_str_parse_uint(pl_str0("1"), &u));           REQUIRE_CMP(u, ==, 1, "u");
+    REQUIRE(pl_str_parse_double(pl_str0("4294967295.56"), &d));
+    REQUIRE_FEQ(d, 4294967295.56, 1e-20);
+    REQUIRE(pl_str_parse_double(pl_str0("-4294967295.56"), &d));
+    REQUIRE_FEQ(d, -4294967295.56, 1e-20);
+    REQUIRE(pl_str_parse_double(pl_str0("83224965647295.65"), &d));
+    REQUIRE_FEQ(d, 83224965647295.65, 1e-20);
+    REQUIRE(pl_str_parse_double(pl_str0("-83224965647295.65"), &d));
+    REQUIRE_FEQ(d, -83224965647295.65, 1e-20);
+    REQUIRE(pl_str_parse_float(pl_str0("4294967295.56"), &f));
+    REQUIRE_FEQ(f, 4294967295.56f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("-4294967295.56"), &f));
+    REQUIRE_FEQ(f, -4294967295.56f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("83224965647295.65"), &f));
+    REQUIRE_FEQ(f, 83224965647295.65f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("-83224965647295.65"), &f));
+    REQUIRE_FEQ(f, -83224965647295.65f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("1.3984"), &f));
+    REQUIRE_FEQ(f, 1.3984f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("-8.9100083"), &f));
+    REQUIRE_FEQ(f, -8.9100083f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("-0"), &f));
+    REQUIRE_FEQ(f, 0.0f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("-3.14e20"), &f));
+    REQUIRE_FEQ(f, -3.14e20f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("0.5e-5"), &f));
+    REQUIRE_FEQ(f, 0.5e-5f, 1e-8);
+    REQUIRE(pl_str_parse_float(pl_str0("0.5e+5"), &f));
+    REQUIRE_FEQ(f, 0.5e+5f, 1e-8);
+    REQUIRE(pl_str_parse_int(pl_str0("64239"), &i));
+    REQUIRE_CMP(i, ==, 64239, "d");
+    REQUIRE(pl_str_parse_int(pl_str0("-102"), &i));
+    REQUIRE_CMP(i, ==, -102, "d");
+    REQUIRE(pl_str_parse_int(pl_str0("1"), &i));
+    REQUIRE_CMP(i, ==, 1, "d");
+    REQUIRE(pl_str_parse_int(pl_str0("-0"), &i));
+    REQUIRE_CMP(i, ==, 0, "d");
+    REQUIRE(pl_str_parse_uint(pl_str0("64239"), &u));
+    REQUIRE_CMP(u, ==, 64239, "u");
+    REQUIRE(pl_str_parse_uint(pl_str0("1"), &u));
+    REQUIRE_CMP(u, ==, 1, "u");
     REQUIRE(pl_str_parse_int64(pl_str0("9223372036854775799"), &i64));
     REQUIRE_CMP(i64, ==, 9223372036854775799LL, PRIi64);
     REQUIRE(pl_str_parse_int64(pl_str0("-9223372036854775799"), &i64));
@@ -136,8 +156,7 @@ int main()
     REQUIRE(pl_str_equals0(res, "helloworld"));
 
     pl_str_builder_reset(builder);
-    pl_str_builder_printf_c(builder, "foo %d bar %u bat %s baz %lld",
-            123, 56u, "quack", 0xDEADBEEFll);
+    pl_str_builder_printf_c(builder, "foo %d bar %u bat %s baz %lld", 123, 56U, "quack", 0xDEADBEEFLL);
     pl_str_builder_printf_c(builder, " %.*s", PL_STR_FMT(pl_str0("test123")));
     res = pl_str_builder_exec(builder);
     REQUIRE(pl_str_equals0(res, "foo 123 bar 56 bat quack baz 3735928559 test123"));

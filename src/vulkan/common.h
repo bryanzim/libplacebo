@@ -43,14 +43,14 @@
 #define PL_VK_FUN(name) PFN_vk##name name
 
 // Load a vulkan instance-level extension function directly (on the stack)
-#define PL_VK_LOAD_FUN(inst, name, get_addr) \
-    PL_VK_FUN(name) = (PFN_vk##name) get_addr(inst, "vk" #name);
+#define PL_VK_LOAD_FUN(inst, name, get_addr) PL_VK_FUN(name) = (PFN_vk##name)get_addr(inst, "vk" #name);
 
 // Shared struct used to hold vulkan context information
-struct vk_ctx {
+struct vk_ctx
+{
     pl_mutex lock;
     pl_vulkan vulkan;
-    void *alloc; // host allocations bound to the lifetime of this vk_ctx
+    void *alloc;          // host allocations bound to the lifetime of this vk_ctx
     struct vk_malloc *ma; // VRAM malloc layer
     pl_vk_inst internal_instance;
     pl_log log;

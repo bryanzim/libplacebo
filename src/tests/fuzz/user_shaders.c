@@ -1,3 +1,4 @@
+
 #include "../utils.h"
 
 #include <libplacebo/dummy.h>
@@ -18,9 +19,10 @@ int main()
 
     unsigned char *buf = __AFL_FUZZ_TESTCASE_BUF;
 
-    while (__AFL_LOOP(100000)) {
+    while (__AFL_LOOP(100000))
+    {
         size_t len = __AFL_FUZZ_TESTCASE_LEN;
-        hook = pl_mpv_user_shader_parse(gpu, (char *) buf, len);
+        hook = pl_mpv_user_shader_parse(gpu, (char *)buf, len);
         pl_mpv_user_shader_destroy(&hook);
     }
 

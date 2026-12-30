@@ -1,3 +1,4 @@
+
 #include "utils.h"
 
 #include <libplacebo/dummy.h>
@@ -66,12 +67,13 @@ int main()
     pl_shader sh = pl_shader_alloc(log, NULL);
     pl_shader_obj obj = NULL;
 
-    for (int i = 0; i < PL_ARRAY_SIZE(luts); i++) {
+    for (int i = 0; i < PL_ARRAY_SIZE(luts); ++i)
+    {
         struct pl_custom_lut *lut;
         lut = pl_lut_parse_cube(log, luts[i], strlen(luts[i]));
         REQUIRE(lut);
 
-        pl_shader_reset(sh, pl_shader_params( .gpu = gpu ));
+        pl_shader_reset(sh, pl_shader_params(.gpu = gpu));
         pl_shader_custom_lut(sh, lut, &obj);
         const struct pl_shader_res *res = pl_shader_finalize(sh);
         REQUIRE(res);

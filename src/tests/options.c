@@ -1,3 +1,4 @@
+
 #include "utils.h"
 #include "options.h"
 
@@ -5,8 +6,7 @@
 #include <libplacebo/options.h>
 
 // Set an option on an arbitrary struct, by path
-#define SET(log, base, list, key, value) \
-    pl_options_set_str_ex(log, base, list, pl_str0(key), pl_str0(value))
+#define SET(log, base, list, key, value) pl_options_set_str_ex(log, base, list, pl_str0(key), pl_str0(value))
 
 static void count_cb(void *priv, pl_opt_data data)
 {
@@ -35,7 +35,8 @@ int main()
     REQUIRE(pl_options_load(test, "preset=fast"));
     REQUIRE_STREQ(pl_options_save(test), "");
 
-    const char *def_opts = "upscaler=lanczos,downscaler=hermite,frame_mixer=oversample,sigmoid=yes,peak_detect=yes,dither=yes";
+    const char *def_opts =
+        "upscaler=lanczos,downscaler=hermite,frame_mixer=oversample,sigmoid=yes,peak_detect=yes,dither=yes";
     pl_options_reset(test, &pl_render_default_params);
     REQUIRE_STREQ(pl_options_save(test), def_opts);
     struct pl_options_t def_pre = *test;
@@ -56,17 +57,23 @@ int main()
     pl_opt_data data;
     REQUIRE((data = pl_options_get(test, "tile_size")));
     REQUIRE_STREQ(data->opt->key, "tile_size");
-    REQUIRE_CMP(*(int *) data->value, =, pl_render_default_params.tile_size, "d");
+    REQUIRE_CMP(*(int *)data->value, =, pl_render_default_params.tile_size, "d");
     REQUIRE_STREQ(data->text, "32");
 
-    const char *hq_opts = "upscaler=ewa_lanczossharp,downscaler=hermite,frame_mixer=oversample,deband=yes,sigmoid=yes,peak_detect=yes,peak_percentile=99.99500274658203,contrast_recovery=0.30000001192092896,dither=yes";
+    const char *hq_opts =
+        "upscaler=ewa_lanczossharp,downscaler=hermite,frame_mixer=oversample,deband=yes,sigmoid=yes,peak_detect=yes,"
+        "peak_percentile=99.99500274658203,contrast_recovery=0.30000001192092896,dither=yes";
     // fallback can produce different precision
-    const char *hq_opts2 = "upscaler=ewa_lanczossharp,downscaler=hermite,frame_mixer=oversample,deband=yes,sigmoid=yes,peak_detect=yes,peak_percentile=99.99500274658203125,contrast_recovery=0.30000001192092896,dither=yes";
+    const char *hq_opts2 =
+        "upscaler=ewa_lanczossharp,downscaler=hermite,frame_mixer=oversample,deband=yes,sigmoid=yes,peak_detect=yes,"
+        "peak_percentile=99.99500274658203125,contrast_recovery=0.30000001192092896,dither=yes";
 
     pl_options_reset(test, &pl_render_high_quality_params);
     const char *opts = pl_options_save(test);
     if (!strcmp(opts, hq_opts2))
+    {
         hq_opts = hq_opts2;
+    }
     REQUIRE_STREQ(opts, hq_opts);
     struct pl_options_t hq_pre = *test;
     pl_options_reset(test, NULL);
@@ -86,18 +93,20 @@ int main()
     // Test custom scalers. Copy from static storage so that the padding bytes
     // are zero for the bytewise comparison below.
     struct pl_render_params jinc4_params = pl_render_fast_params;
-    jinc4_params.upscaler = &(struct pl_filter_config) {
+    jinc4_params.upscaler = &(struct pl_filter_config){
         .kernel = &pl_filter_function_jinc,
         .window = &pl_filter_function_jinc,
         .radius = 4.0,
-        .polar  = true,
+        .polar = true,
     };
     pl_options_reset(test, &jinc4_params);
-    const char *jinc4_opts = "upscaler=custom,upscaler_kernel=jinc,upscaler_window=jinc,upscaler_radius=4,upscaler_polar=yes";
+    const char *jinc4_opts =
+        "upscaler=custom,upscaler_kernel=jinc,upscaler_window=jinc,upscaler_radius=4,upscaler_polar=yes";
     REQUIRE_STREQ(pl_options_save(test), jinc4_opts);
     struct pl_options_t jinc4_pre = *test;
     pl_options_reset(test, NULL);
-    REQUIRE(pl_options_load(test, "upscaler=custom,upscaler_preset=ewa_lanczos,upscaler_radius=4.0,upscaler_clamp=0.0"));
+    REQUIRE(
+        pl_options_load(test, "upscaler=custom,upscaler_preset=ewa_lanczos,upscaler_radius=4.0,upscaler_clamp=0.0"));
     REQUIRE_STREQ(pl_options_save(test), jinc4_opts);
     REQUIRE_MEMEQ(test, &jinc4_pre, sizeof(*test));
 
@@ -166,7 +175,7 @@ int main()
     const double pts = 1234567.890123456;
     REQUIRE(SET(log, &input, pl_input_opts, "seek_pts", "1234567.890123456"));
     REQUIRE_CMP(input.seek_pts, ==, pts, "f");
-    REQUIRE_CMP(input.seek_pts, !=, (double) (float) pts, "f");
+    REQUIRE_CMP(input.seek_pts, !=, (double)(float)pts, "f");
 
     // Test error paths
     REQUIRE(!SET(NULL, &csp, pl_color_space_opts, "hdr", "1000"));

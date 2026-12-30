@@ -34,14 +34,16 @@ PL_API_BEGIN
 // Thread-safety: Safe
 typedef struct pl_queue_t *pl_queue;
 
-enum pl_queue_status {
+enum pl_queue_status
+{
     PL_QUEUE_OK,       // success
     PL_QUEUE_EOF,      // no more frames are available
     PL_QUEUE_MORE,     // more frames needed, but not (yet) available
     PL_QUEUE_ERR = -1, // some unknown error occurred while retrieving frames
 };
 
-struct pl_source_frame {
+struct pl_source_frame
+{
     // The frame's presentation timestamp, in seconds relative to the first
     // frame. These must be monotonically increasing for subsequent frames.
     // To implement a discontinuous jump, users must explicitly reset the
@@ -83,8 +85,7 @@ struct pl_source_frame {
     //
     // Note: If `map` fails, it will not be retried, nor will `discard` be run.
     // The user should clean up state in this case.
-    bool (*map)(pl_gpu gpu, pl_tex *tex, const struct pl_source_frame *src,
-                struct pl_frame *out_frame);
+    bool (*map)(pl_gpu gpu, pl_tex *tex, const struct pl_source_frame *src, struct pl_frame *out_frame);
 
     // If present, this will be called on frames that are done being used by
     // `pl_queue`. This may be useful to e.g. unmap textures backed by external
@@ -130,8 +131,7 @@ PL_API void pl_queue_push(pl_queue queue, const struct pl_source_frame *frame);
 //
 // The given `timeout` parameter specifies how long to wait before giving up,
 // in nanoseconds. Returns false if this timeout was reached.
-PL_API bool pl_queue_push_block(pl_queue queue, uint64_t timeout,
-                                const struct pl_source_frame *frame);
+PL_API bool pl_queue_push_block(pl_queue queue, uint64_t timeout, const struct pl_source_frame *frame);
 
 // Returns the current internal queue status.
 PL_API enum pl_queue_status pl_queue_get_status(pl_queue queue);
@@ -148,7 +148,8 @@ PL_API enum pl_queue_status pl_queue_get_status(pl_queue queue);
 // Note: may also wake up any thread blocked waiting on the queue.
 PL_API void pl_queue_set_status(pl_queue queue, enum pl_queue_status status);
 
-struct pl_queue_params {
+struct pl_queue_params
+{
     // The PTS of the frame that will be rendered. This should be set to the
     // timestamp (in seconds) of the next vsync, relative to the initial frame.
     //
@@ -198,16 +199,13 @@ struct pl_queue_params {
     //
     // Providing this callback is entirely optional. Users can instead choose
     // to manually feed the frame queue with new frames using `pl_queue_push`.
-    enum pl_queue_status (*get_frame)(struct pl_source_frame *out_frame,
-                                      const struct pl_queue_params *params);
+    enum pl_queue_status (*get_frame)(struct pl_source_frame *out_frame, const struct pl_queue_params *params);
     void *priv;
 };
 
-#define PL_QUEUE_DEFAULTS               \
-    .drift_compensation      = 1e-3f,   \
-    .interpolation_threshold = 1e-6f,
+#define PL_QUEUE_DEFAULTS .drift_compensation = 1e-3f, .interpolation_threshold = 1e-6f,
 
-#define pl_queue_params(...) (&(struct pl_queue_params) { PL_QUEUE_DEFAULTS __VA_ARGS__ })
+#define pl_queue_params(...) (&(struct pl_queue_params){PL_QUEUE_DEFAULTS __VA_ARGS__})
 
 // Advance the frame queue's internal state to the target timestamp. Any frames
 // which are no longer needed (i.e. too far in the past) are automatically

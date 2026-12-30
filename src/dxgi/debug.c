@@ -29,9 +29,9 @@ static void dxgi_debug_load(void)
     if (bPending)
     {
         HMODULE dxgi_debug = LoadLibraryW(L"dxgidebug.dll");
-        if (dxgi_debug) {
-            pDXGIGetDebugInterface = (void *)
-                GetProcAddress(dxgi_debug, "DXGIGetDebugInterface");
+        if (dxgi_debug)
+        {
+            pDXGIGetDebugInterface = (void *)GetProcAddress(dxgi_debug, "DXGIGetDebugInterface");
         }
     }
 
@@ -39,8 +39,7 @@ static void dxgi_debug_load(void)
 }
 #endif
 
-void pl_dxgi_debug_init(struct dxgi_debug *dbg, pl_log log,
-                        const struct dxgi_debug_params *params, bool leak_check)
+void pl_dxgi_debug_init(struct dxgi_debug *dbg, pl_log log, const struct dxgi_debug_params *params, bool leak_check)
 {
     dbg->log = log;
     dbg->params = params;
@@ -48,33 +47,39 @@ void pl_dxgi_debug_init(struct dxgi_debug *dbg, pl_log log,
 #ifdef PL_HAVE_DXGI_DEBUG
     dxgi_debug_load();
     if (!pDXGIGetDebugInterface)
+    {
         return;
+    }
 
-    HRESULT hr = pDXGIGetDebugInterface(&IID_IDXGIInfoQueue, (void **) &dbg->iqueue);
-    if (FAILED(hr)) {
+    HRESULT hr = pDXGIGetDebugInterface(&IID_IDXGIInfoQueue, (void **)&dbg->iqueue);
+    if (FAILED(hr))
+    {
         PL_ERR(dbg, "Failed to get the DXGI info queue: %s", pl_hresult_to_str(hr));
         return;
     }
 
     // Push empty filter to get everything
-    IDXGIInfoQueue_PushStorageFilter(dbg->iqueue, DXGI_DEBUG_ALL,
-                                     &(DXGI_INFO_QUEUE_FILTER){0});
+    IDXGIInfoQueue_PushStorageFilter(dbg->iqueue, DXGI_DEBUG_ALL, &(DXGI_INFO_QUEUE_FILTER){0});
 
     DXGI_INFO_QUEUE_FILTER filter = {
-        .DenyList = {
-            .NumIDs = params->num_deny_ids,
-            .pIDList = (DXGI_INFO_QUEUE_MESSAGE_ID *) params->deny_ids,
-        },
+        .DenyList =
+            {
+                .NumIDs = params->num_deny_ids,
+                .pIDList = (DXGI_INFO_QUEUE_MESSAGE_ID *)params->deny_ids,
+            },
     };
     IDXGIInfoQueue_PushStorageFilter(dbg->iqueue, *params->producer, &filter);
 
     IDXGIInfoQueue_SetMessageCountLimit(dbg->iqueue, *params->producer, -1);
     IDXGIInfoQueue_SetMessageCountLimit(dbg->iqueue, DXGI_DEBUG_DXGI, -1);
 
-    if (leak_check) {
-        hr = pDXGIGetDebugInterface(&IID_IDXGIDebug, (void **) &dbg->debug);
+    if (leak_check)
+    {
+        hr = pDXGIGetDebugInterface(&IID_IDXGIDebug, (void **)&dbg->debug);
         if (FAILED(hr))
+        {
             PL_ERR(dbg, "Failed to get the DXGI debug interface: %s", pl_hresult_to_str(hr));
+        }
     }
 #endif
 }
@@ -82,7 +87,8 @@ void pl_dxgi_debug_init(struct dxgi_debug *dbg, pl_log log,
 void pl_dxgi_debug_uninit(struct dxgi_debug *dbg)
 {
 #ifdef PL_HAVE_DXGI_DEBUG
-    if (dbg->debug) {
+    if (dbg->debug)
+    {
         // Report any leaked objects
         pl_dxgi_flush_message_queue(dbg, "After destroy");
         IDXGIDebug_ReportLiveObjects(dbg->debug, DXGI_DEBUG_ALL, DXGI_DEBUG_RLO_DETAIL);
@@ -101,14 +107,16 @@ void pl_dxgi_flush_message_queue(struct dxgi_debug *dbg, const char *header)
 {
 #ifdef PL_HAVE_DXGI_DEBUG
     if (!dbg->iqueue)
+    {
         return;
+    }
 
     static const enum pl_log_level severity_map[] = {
         [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_CORRUPTION] = PL_LOG_FATAL,
-        [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR]      = PL_LOG_ERR,
-        [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_WARNING]    = PL_LOG_WARN,
-        [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_INFO]       = PL_LOG_DEBUG,
-        [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_MESSAGE]    = PL_LOG_DEBUG,
+        [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR] = PL_LOG_ERR,
+        [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_WARNING] = PL_LOG_WARN,
+        [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_INFO] = PL_LOG_DEBUG,
+        [DXGI_INFO_QUEUE_MESSAGE_SEVERITY_MESSAGE] = PL_LOG_DEBUG,
     };
 
     enum pl_log_level header_printed = PL_LOG_NONE;
@@ -124,54 +132,68 @@ void pl_dxgi_flush_message_queue(struct dxgi_debug *dbg, const char *header)
     uint64_t messages = IDXGIInfoQueue_GetNumStoredMessagesAllowedByRetrievalFilters(dbg->iqueue, DXGI_DEBUG_ALL);
 
     // Just to be on the safe side, check also for the mentioned -1 value...
-    if (!messages || messages == UINT64_C(-1))
+    if (!messages || (messages == UINT64_C(-1)))
+    {
         return;
+    }
 
-    uint64_t discarded =
-        IDXGIInfoQueue_GetNumMessagesDiscardedByMessageCountLimit(dbg->iqueue, DXGI_DEBUG_ALL);
-    if (discarded > dbg->last_discarded) {
+    uint64_t discarded = IDXGIInfoQueue_GetNumMessagesDiscardedByMessageCountLimit(dbg->iqueue, DXGI_DEBUG_ALL);
+    if (discarded > dbg->last_discarded)
+    {
         PL_WARN(dbg, "%s:", header);
         header_printed = PL_LOG_WARN;
 
         // Notify number of messages skipped due to the message count limit
-        PL_WARN(dbg, "    (skipped %"PRIu64" debug layer messages)",
-                discarded - dbg->last_discarded);
+        PL_WARN(dbg, "    (skipped %" PRIu64 " debug layer messages)", discarded - dbg->last_discarded);
         dbg->last_discarded = discarded;
     }
 
     // Copy debug layer messages to libplacebo's log output
-    for (uint64_t i = 0; i < messages; i++) {
+    for (uint64_t i = 0; i < messages; ++i)
+    {
         SIZE_T len;
         if (FAILED(IDXGIInfoQueue_GetMessage(dbg->iqueue, DXGI_DEBUG_ALL, i, NULL, &len)))
+        {
             goto error;
+        }
 
         pl_grow(NULL, &dbg->msg, len);
         DXGI_INFO_QUEUE_MESSAGE *dxgi_msg = dbg->msg;
 
         if (FAILED(IDXGIInfoQueue_GetMessage(dbg->iqueue, DXGI_DEBUG_ALL, i, dxgi_msg, &len)))
+        {
             goto error;
+        }
 
         enum pl_log_level level = PL_LOG_NONE;
         if (IsEqualGUID(&dxgi_msg->Producer, dbg->params->producer))
+        {
             level = dbg->params->log_level(dxgi_msg->ID);
+        }
         if (level == PL_LOG_NONE)
+        {
             level = severity_map[dxgi_msg->Severity];
+        }
 
-        if (pl_msg_test(dbg->log, level)) {
+        if (pl_msg_test(dbg->log, level))
+        {
             // If the header hasn't been printed, or it was printed for a lower
             // log level than the current message, print it (again)
-            if (header_printed == PL_LOG_NONE || header_printed > level) {
+            if ((header_printed == PL_LOG_NONE) || (header_printed > level))
+            {
                 PL_MSG(dbg, level, "%s:", header);
                 pl_log_stack_trace(dbg->log, level);
                 header_printed = level;
             }
 
-            PL_MSG(dbg, level, " %d: %.*s", (int) dxgi_msg->ID,
-                   (int) dxgi_msg->DescriptionByteLength, dxgi_msg->pDescription);
+            PL_MSG(dbg, level, " %d: %.*s", (int)dxgi_msg->ID, (int)dxgi_msg->DescriptionByteLength,
+                   dxgi_msg->pDescription);
         }
 
         if (dxgi_msg->Severity <= DXGI_INFO_QUEUE_MESSAGE_SEVERITY_ERROR)
+        {
             pl_debug_abort();
+        }
     }
 
 error:

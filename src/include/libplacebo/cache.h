@@ -28,7 +28,8 @@
 
 PL_API_BEGIN
 
-typedef struct pl_cache_obj {
+typedef struct pl_cache_obj
+{
     // Cache object key. This will uniquely identify this cached object.
     uint64_t key;
 
@@ -44,7 +45,8 @@ typedef struct pl_cache_obj {
     void (*free)(void *data);
 } pl_cache_obj;
 
-struct pl_cache_params {
+struct pl_cache_params
+{
     // Optional `pl_log` that is used for logging internal events related
     // to the cache, such as insertions, saving and loading.
     pl_log log;
@@ -79,14 +81,15 @@ struct pl_cache_params {
     void *priv;
 };
 
-#define pl_cache_params(...) (&(struct pl_cache_params) { __VA_ARGS__ })
+#define pl_cache_params(...) (&(struct pl_cache_params){__VA_ARGS__})
 PL_API extern const struct pl_cache_params pl_cache_default_params;
 
 // Thread-safety: Safe
 //
 // Note: In any context in which `pl_cache` is used, users may also pass NULL
 // to disable caching. In other words, NULL is a valid `pl_cache`.
-typedef const struct pl_cache_t {
+typedef const struct pl_cache_t
+{
     struct pl_cache_params params;
 } *pl_cache;
 
@@ -119,18 +122,14 @@ PL_API uint64_t pl_cache_signature(pl_cache cache);
 // Note: Using `save/load` is largely redundant with using `insert/lookup`
 // callbacks, and the user should decide whether to use the explicit API or the
 // callback-based API.
-PL_API int pl_cache_save_ex(pl_cache cache,
-                            void (*write)(void *priv, size_t size, const void *ptr),
-                            void *priv);
+PL_API int pl_cache_save_ex(pl_cache cache, void (*write)(void *priv, size_t size, const void *ptr), void *priv);
 
 // Load the result of a previous `pl_cache_save` call. Any duplicate entries in
 // the `pl_cache` will be overwritten. Returns the number of objects loaded, or
 // a negative number on serious error (e.g. corrupt header)
 //
 // Note: This does not trigger the `update` callback.
-PL_API int pl_cache_load_ex(pl_cache cache,
-                            bool (*read)(void *priv, size_t size, void *ptr),
-                            void *priv);
+PL_API int pl_cache_load_ex(pl_cache cache, bool (*read)(void *priv, size_t size, void *ptr), void *priv);
 
 // --- Convenience wrappers around pl_cache_save/load_ex
 
@@ -145,16 +144,16 @@ PL_API int pl_cache_load(pl_cache cache, const uint8_t *data, size_t size);
 
 // Writes/loads data to/from a FILE stream at the current position.
 #define pl_cache_save_file(c, file) pl_cache_save_ex(c, pl_write_file_cb, file)
-#define pl_cache_load_file(c, file) pl_cache_load_ex(c, pl_read_file_cb,  file)
+#define pl_cache_load_file(c, file) pl_cache_load_ex(c, pl_read_file_cb, file)
 
 static inline void pl_write_file_cb(void *priv, size_t size, const void *ptr)
 {
-    (void) fwrite(ptr, 1, size, (FILE *) priv);
+    (void)fwrite(ptr, 1, size, (FILE *)priv);
 }
 
 static inline bool pl_read_file_cb(void *priv, size_t size, void *ptr)
 {
-    return fread(ptr, 1, size, (FILE *) priv) == size;
+    return fread(ptr, 1, size, (FILE *)priv) == size;
 }
 
 // --- Standard callbacks for caching to a files inside a directory.
@@ -209,15 +208,15 @@ PL_API bool pl_cache_get(pl_cache cache, pl_cache_obj *obj);
 //
 // Note: Running any `pl_cache_*` function on `cache` from this callback is
 // undefined behavior.
-PL_API void pl_cache_iterate(pl_cache cache,
-                             void (*cb)(void *priv, pl_cache_obj obj),
-                             void *priv);
+PL_API void pl_cache_iterate(pl_cache cache, void (*cb)(void *priv, pl_cache_obj obj), void *priv);
 
 // Utility wrapper to free a `pl_cache_obj` if necessary (and sanitize it)
 static inline void pl_cache_obj_free(pl_cache_obj *obj)
 {
     if (obj->free)
+    {
         obj->free(obj->data);
+    }
     obj->data = NULL;
     obj->free = NULL;
     obj->size = 0;

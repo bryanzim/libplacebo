@@ -36,29 +36,37 @@ static bool tex_init(pl_gpu gpu, pl_tex tex)
     // textures wrapped with pl_d3d11_wrap.
     DXGI_FORMAT fmt = fmt_to_dxgi(tex->params.format);
 
-    if (tex->params.sampleable || tex->params.storable) {
+    if (tex->params.sampleable || tex->params.storable)
+    {
         D3D11_SHADER_RESOURCE_VIEW_DESC srvdesc = {
             .Format = fmt,
         };
-        switch (pl_tex_params_dimension(tex->params)) {
+        switch (pl_tex_params_dimension(tex->params))
+        {
         case 1:
-            if (tex_p->array_slice >= 0) {
+            if (tex_p->array_slice >= 0)
+            {
                 srvdesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE1DARRAY;
                 srvdesc.Texture1DArray.MipLevels = 1;
                 srvdesc.Texture1DArray.FirstArraySlice = tex_p->array_slice;
                 srvdesc.Texture1DArray.ArraySize = 1;
-            } else {
+            }
+            else
+            {
                 srvdesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE1D;
                 srvdesc.Texture1D.MipLevels = 1;
             }
             break;
         case 2:
-            if (tex_p->array_slice >= 0) {
+            if (tex_p->array_slice >= 0)
+            {
                 srvdesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2DARRAY;
                 srvdesc.Texture2DArray.MipLevels = 1;
                 srvdesc.Texture2DArray.FirstArraySlice = tex_p->array_slice;
                 srvdesc.Texture2DArray.ArraySize = 1;
-            } else {
+            }
+            else
+            {
                 srvdesc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
                 srvdesc.Texture2D.MipLevels = 1;
             }
@@ -69,30 +77,37 @@ static bool tex_init(pl_gpu gpu, pl_tex tex)
             srvdesc.Texture3D.MipLevels = 1;
             break;
         }
-        D3D(ID3D11Device_CreateShaderResourceView(p->dev, tex_p->res, &srvdesc,
-                                                  &tex_p->srv));
+        D3D(ID3D11Device_CreateShaderResourceView(p->dev, tex_p->res, &srvdesc, &tex_p->srv));
     }
 
-    if (tex->params.renderable) {
+    if (tex->params.renderable)
+    {
         D3D11_RENDER_TARGET_VIEW_DESC rtvdesc = {
             .Format = fmt,
         };
-        switch (pl_tex_params_dimension(tex->params)) {
+        switch (pl_tex_params_dimension(tex->params))
+        {
         case 1:
-            if (tex_p->array_slice >= 0) {
+            if (tex_p->array_slice >= 0)
+            {
                 rtvdesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE1DARRAY;
                 rtvdesc.Texture1DArray.FirstArraySlice = tex_p->array_slice;
                 rtvdesc.Texture1DArray.ArraySize = 1;
-            } else {
+            }
+            else
+            {
                 rtvdesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE1D;
             }
             break;
         case 2:
-            if (tex_p->array_slice >= 0) {
+            if (tex_p->array_slice >= 0)
+            {
                 rtvdesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2DARRAY;
                 rtvdesc.Texture2DArray.FirstArraySlice = tex_p->array_slice;
                 rtvdesc.Texture2DArray.ArraySize = 1;
-            } else {
+            }
+            else
+            {
                 rtvdesc.ViewDimension = D3D11_RTV_DIMENSION_TEXTURE2D;
             }
             break;
@@ -102,30 +117,37 @@ static bool tex_init(pl_gpu gpu, pl_tex tex)
             rtvdesc.Texture3D.WSize = -1;
             break;
         }
-        D3D(ID3D11Device_CreateRenderTargetView(p->dev, tex_p->res, &rtvdesc,
-                                                &tex_p->rtv));
+        D3D(ID3D11Device_CreateRenderTargetView(p->dev, tex_p->res, &rtvdesc, &tex_p->rtv));
     }
 
-    if (p->fl >= D3D_FEATURE_LEVEL_11_0 && tex->params.storable) {
+    if ((p->fl >= D3D_FEATURE_LEVEL_11_0) && tex->params.storable)
+    {
         D3D11_UNORDERED_ACCESS_VIEW_DESC uavdesc = {
             .Format = fmt,
         };
-        switch (pl_tex_params_dimension(tex->params)) {
+        switch (pl_tex_params_dimension(tex->params))
+        {
         case 1:
-            if (tex_p->array_slice >= 0) {
+            if (tex_p->array_slice >= 0)
+            {
                 uavdesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE1DARRAY;
                 uavdesc.Texture1DArray.FirstArraySlice = tex_p->array_slice;
                 uavdesc.Texture1DArray.ArraySize = 1;
-            } else {
+            }
+            else
+            {
                 uavdesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE1D;
             }
             break;
         case 2:
-            if (tex_p->array_slice >= 0) {
+            if (tex_p->array_slice >= 0)
+            {
                 uavdesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2DARRAY;
                 uavdesc.Texture2DArray.FirstArraySlice = tex_p->array_slice;
                 uavdesc.Texture2DArray.ArraySize = 1;
-            } else {
+            }
+            else
+            {
                 uavdesc.ViewDimension = D3D11_UAV_DIMENSION_TEXTURE2D;
             }
             break;
@@ -135,8 +157,7 @@ static bool tex_init(pl_gpu gpu, pl_tex tex)
             uavdesc.Texture3D.WSize = -1;
             break;
         }
-        D3D(ID3D11Device_CreateUnorderedAccessView(p->dev, tex_p->res, &uavdesc,
-                                                   &tex_p->uav));
+        D3D(ID3D11Device_CreateUnorderedAccessView(p->dev, tex_p->res, &uavdesc, &tex_p->uav));
     }
 
     return true;
@@ -158,7 +179,7 @@ void pl_d3d11_tex_destroy(pl_gpu gpu, pl_tex tex)
 
     pl_d3d11_flush_message_queue(ctx, "After texture destroy");
 
-    pl_free((void *) tex);
+    pl_free((void *)tex);
 }
 
 pl_tex pl_d3d11_tex_create(pl_gpu gpu, const struct pl_tex_params *params)
@@ -178,12 +199,13 @@ pl_tex pl_d3d11_tex_create(pl_gpu gpu, const struct pl_tex_params *params)
     D3D11_USAGE usage = D3D11_USAGE_DEFAULT;
     D3D11_BIND_FLAG bind_flags = 0;
 
-    if (params->format->emulated) {
-        tex_p->texel_fmt = pl_find_fmt(gpu, params->format->type, 1, 0,
-                                       params->format->host_bits[0],
-                                       PL_FMT_CAP_TEXEL_UNIFORM);
+    if (params->format->emulated)
+    {
+        tex_p->texel_fmt =
+            pl_find_fmt(gpu, params->format->type, 1, 0, params->format->host_bits[0], PL_FMT_CAP_TEXEL_UNIFORM);
 
-        if (!tex_p->texel_fmt) {
+        if (!tex_p->texel_fmt)
+        {
             PL_ERR(gpu, "Failed picking texel format for emulated texture!");
             goto error;
         }
@@ -191,30 +213,41 @@ pl_tex pl_d3d11_tex_create(pl_gpu gpu, const struct pl_tex_params *params)
         tex->params.storable = true;
     }
 
-    if (p->fl >= D3D_FEATURE_LEVEL_11_0) {
+    if (p->fl >= D3D_FEATURE_LEVEL_11_0)
+    {
         // On >=FL11_0, blit emulation needs image storage
         tex->params.storable |= params->blit_src || params->blit_dst;
 
         // Blit emulation can use a sampler for linear filtering during stretch
         if ((tex->params.format->caps & PL_FMT_CAP_LINEAR) && params->blit_src)
+        {
             tex->params.sampleable = true;
-    } else {
+        }
+    }
+    else
+    {
         // On <FL11_0, blit emulation uses a render pass
         tex->params.sampleable |= params->blit_src;
         tex->params.renderable |= params->blit_dst;
     }
 
     if (tex->params.sampleable)
+    {
         bind_flags |= D3D11_BIND_SHADER_RESOURCE;
+    }
     if (tex->params.renderable)
+    {
         bind_flags |= D3D11_BIND_RENDER_TARGET;
-    if (p->fl >= D3D_FEATURE_LEVEL_11_0 && tex->params.storable)
+    }
+    if ((p->fl >= D3D_FEATURE_LEVEL_11_0) && tex->params.storable)
+    {
         bind_flags |= D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS;
+    }
 
     // Apparently IMMUTABLE textures are efficient, so try to infer whether we
     // can use one
-    if (params->initial_data && !params->format->emulated &&
-        !tex->params.renderable && !tex->params.storable && !params->host_writable)
+    if (params->initial_data && !params->format->emulated && !tex->params.renderable && !tex->params.storable &&
+        !params->host_writable)
     {
         usage = D3D11_USAGE_IMMUTABLE;
     }
@@ -222,26 +255,34 @@ pl_tex pl_d3d11_tex_create(pl_gpu gpu, const struct pl_tex_params *params)
     // In FL9_x, resources with only D3D11_BIND_SHADER_RESOURCE can't be copied
     // from GPU-accessible memory to CPU-accessible memory. The only other bind
     // flag we set on this FL is D3D11_BIND_RENDER_TARGET, so set it.
-    if (p->fl <= D3D_FEATURE_LEVEL_9_3 && tex->params.host_readable)
+    if ((p->fl <= D3D_FEATURE_LEVEL_9_3) && tex->params.host_readable)
+    {
         bind_flags |= D3D11_BIND_RENDER_TARGET;
+    }
 
     // In FL9_x, when using DEFAULT or IMMUTABLE, BindFlags cannot be zero
-    if (p->fl <= D3D_FEATURE_LEVEL_9_3 && !bind_flags)
+    if ((p->fl <= D3D_FEATURE_LEVEL_9_3) && !bind_flags)
+    {
         bind_flags |= D3D11_BIND_SHADER_RESOURCE;
+    }
 
     D3D11_SUBRESOURCE_DATA data;
     D3D11_SUBRESOURCE_DATA *pdata = NULL;
-    if (params->initial_data && !params->format->emulated) {
-        data = (D3D11_SUBRESOURCE_DATA) {
+    if (params->initial_data && !params->format->emulated)
+    {
+        data = (D3D11_SUBRESOURCE_DATA){
             .pSysMem = params->initial_data,
             .SysMemPitch = params->w * params->format->texel_size,
         };
         if (params->d)
+        {
             data.SysMemSlicePitch = data.SysMemPitch * params->h;
+        }
         pdata = &data;
     }
 
-    switch (pl_tex_params_dimension(*params)) {
+    switch (pl_tex_params_dimension(*params))
+    {
     case 1:;
         D3D11_TEXTURE1D_DESC desc1d = {
             .Width = params->w,
@@ -255,14 +296,14 @@ pl_tex pl_d3d11_tex_create(pl_gpu gpu, const struct pl_tex_params *params)
         tex_p->res = (ID3D11Resource *)tex_p->tex1d;
 
         // Create a staging texture with CPU access for pl_tex_download()
-        if (params->host_readable) {
+        if (params->host_readable)
+        {
             desc1d.BindFlags = 0;
             desc1d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
             desc1d.Usage = D3D11_USAGE_STAGING;
 
-            D3D(ID3D11Device_CreateTexture1D(p->dev, &desc1d, NULL,
-                                             &tex_p->staging1d));
-            tex_p->staging = (ID3D11Resource *) tex_p->staging1d;
+            D3D(ID3D11Device_CreateTexture1D(p->dev, &desc1d, NULL, &tex_p->staging1d));
+            tex_p->staging = (ID3D11Resource *)tex_p->staging1d;
         }
         break;
     case 2:;
@@ -280,14 +321,14 @@ pl_tex pl_d3d11_tex_create(pl_gpu gpu, const struct pl_tex_params *params)
         tex_p->res = (ID3D11Resource *)tex_p->tex2d;
 
         // Create a staging texture with CPU access for pl_tex_download()
-        if (params->host_readable) {
+        if (params->host_readable)
+        {
             desc2d.BindFlags = 0;
             desc2d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
             desc2d.Usage = D3D11_USAGE_STAGING;
 
-            D3D(ID3D11Device_CreateTexture2D(p->dev, &desc2d, NULL,
-                                             &tex_p->staging2d));
-            tex_p->staging = (ID3D11Resource *) tex_p->staging2d;
+            D3D(ID3D11Device_CreateTexture2D(p->dev, &desc2d, NULL, &tex_p->staging2d));
+            tex_p->staging = (ID3D11Resource *)tex_p->staging2d;
         }
         break;
     case 3:;
@@ -304,37 +345,41 @@ pl_tex pl_d3d11_tex_create(pl_gpu gpu, const struct pl_tex_params *params)
         tex_p->res = (ID3D11Resource *)tex_p->tex3d;
 
         // Create a staging texture with CPU access for pl_tex_download()
-        if (params->host_readable) {
+        if (params->host_readable)
+        {
             desc3d.BindFlags = 0;
             desc3d.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
             desc3d.Usage = D3D11_USAGE_STAGING;
 
-            D3D(ID3D11Device_CreateTexture3D(p->dev, &desc3d, NULL,
-                                             &tex_p->staging3d));
-            tex_p->staging = (ID3D11Resource *) tex_p->staging3d;
+            D3D(ID3D11Device_CreateTexture3D(p->dev, &desc3d, NULL, &tex_p->staging3d));
+            tex_p->staging = (ID3D11Resource *)tex_p->staging3d;
         }
         break;
-    default:
-        pl_unreachable();
+    default: pl_unreachable();
     }
 
     tex_p->array_slice = -1;
 
     if (!tex_init(gpu, tex))
+    {
         goto error;
+    }
 
-    if (params->initial_data && params->format->emulated) {
+    if (params->initial_data && params->format->emulated)
+    {
         struct pl_tex_transfer_params ul_params = {
             .tex = tex,
-            .ptr = (void *) params->initial_data,
-            .rc = { 0, 0, 0, params->w, params->h, params->d },
+            .ptr = (void *)params->initial_data,
+            .rc = {0, 0, 0, params->w, params->h, params->d},
         };
 
         // Since we re-use GPU helpers which require writable images, just fake it
         bool writable = tex->params.host_writable;
         tex->params.host_writable = true;
         if (!pl_tex_upload(gpu, &ul_params))
+        {
             goto error;
+        }
         tex->params.host_writable = writable;
     }
 
@@ -367,11 +412,11 @@ pl_tex pl_d3d11_wrap(pl_gpu gpu, const struct pl_d3d11_wrap_params *params)
     D3D11_RESOURCE_DIMENSION type;
     ID3D11Resource_GetType(params->tex, &type);
 
-    switch (type) {
+    switch (type)
+    {
     case D3D11_RESOURCE_DIMENSION_TEXTURE1D:
-        D3D(ID3D11Resource_QueryInterface(params->tex, &IID_ID3D11Texture1D,
-                                          (void **) &tex_p->tex1d));
-        tex_p->res = (ID3D11Resource *) tex_p->tex1d;
+        D3D(ID3D11Resource_QueryInterface(params->tex, &IID_ID3D11Texture1D, (void **)&tex_p->tex1d));
+        tex_p->res = (ID3D11Resource *)tex_p->tex1d;
 
         D3D11_TEXTURE1D_DESC desc1d;
         ID3D11Texture1D_GetDesc(tex_p->tex1d, &desc1d);
@@ -385,9 +430,8 @@ pl_tex pl_d3d11_wrap(pl_gpu gpu, const struct pl_d3d11_wrap_params *params)
         break;
 
     case D3D11_RESOURCE_DIMENSION_TEXTURE2D:
-        D3D(ID3D11Resource_QueryInterface(params->tex, &IID_ID3D11Texture2D,
-                                          (void **) &tex_p->tex2d));
-        tex_p->res = (ID3D11Resource *) tex_p->tex2d;
+        D3D(ID3D11Resource_QueryInterface(params->tex, &IID_ID3D11Texture2D, (void **)&tex_p->tex2d));
+        tex_p->res = (ID3D11Resource *)tex_p->tex2d;
 
         D3D11_TEXTURE2D_DESC desc2d;
         ID3D11Texture2D_GetDesc(tex_p->tex2d, &desc2d);
@@ -403,7 +447,8 @@ pl_tex pl_d3d11_wrap(pl_gpu gpu, const struct pl_d3d11_wrap_params *params)
 
         // Allow the format and size of 2D textures to be overridden to support
         // shader views of video resources
-        if (params->fmt) {
+        if (params->fmt)
+        {
             fmt = params->fmt;
             tex->params.w = params->w;
             tex->params.h = params->h;
@@ -412,9 +457,8 @@ pl_tex pl_d3d11_wrap(pl_gpu gpu, const struct pl_d3d11_wrap_params *params)
         break;
 
     case D3D11_RESOURCE_DIMENSION_TEXTURE3D:
-        D3D(ID3D11Resource_QueryInterface(params->tex, &IID_ID3D11Texture3D,
-                                          (void **) &tex_p->tex3d));
-        tex_p->res = (ID3D11Resource *) tex_p->tex3d;
+        D3D(ID3D11Resource_QueryInterface(params->tex, &IID_ID3D11Texture3D, (void **)&tex_p->tex3d));
+        tex_p->res = (ID3D11Resource *)tex_p->tex3d;
 
         D3D11_TEXTURE3D_DESC desc3d;
         ID3D11Texture3D_GetDesc(tex_p->tex3d, &desc3d);
@@ -429,51 +473,62 @@ pl_tex pl_d3d11_wrap(pl_gpu gpu, const struct pl_d3d11_wrap_params *params)
         break;
 
     case D3D11_RESOURCE_DIMENSION_UNKNOWN:
-    case D3D11_RESOURCE_DIMENSION_BUFFER:
-        PL_ERR(gpu, "Resource is not suitable to wrap");
-        goto error;
+    case D3D11_RESOURCE_DIMENSION_BUFFER: PL_ERR(gpu, "Resource is not suitable to wrap"); goto error;
     }
 
-    if (mip_levels != 1) {
+    if (mip_levels != 1)
+    {
         PL_ERR(gpu, "Mipmapped textures not supported for wrapping");
         goto error;
     }
-    if (sample_count != 1) {
+    if (sample_count != 1)
+    {
         PL_ERR(gpu, "Multisampled textures not supported for wrapping");
         goto error;
     }
-    if (usage != D3D11_USAGE_DEFAULT) {
+    if (usage != D3D11_USAGE_DEFAULT)
+    {
         PL_ERR(gpu, "Resource is not D3D11_USAGE_DEFAULT");
         goto error;
     }
 
-    if (array_size > 1) {
-        if (params->array_slice < 0 || params->array_slice >= array_size) {
+    if (array_size > 1)
+    {
+        if ((params->array_slice < 0) || (params->array_slice >= array_size))
+        {
             PL_ERR(gpu, "array_slice out of range");
             goto error;
         }
         tex_p->array_slice = params->array_slice;
-    } else {
+    }
+    else
+    {
         tex_p->array_slice = -1;
     }
 
-    if (bind_flags & D3D11_BIND_SHADER_RESOURCE) {
+    if (bind_flags & D3D11_BIND_SHADER_RESOURCE)
+    {
         tex->params.sampleable = true;
 
         // Blit emulation uses a render pass on <FL11_0
         if (p->fl < D3D_FEATURE_LEVEL_11_0)
+        {
             tex->params.blit_src = true;
+        }
     }
-    if (bind_flags & D3D11_BIND_RENDER_TARGET) {
+    if (bind_flags & D3D11_BIND_RENDER_TARGET)
+    {
         tex->params.renderable = true;
 
         // Blit emulation uses a render pass on <FL11_0
         if (p->fl < D3D_FEATURE_LEVEL_11_0)
+        {
             tex->params.blit_dst = true;
+        }
     }
-    static const D3D11_BIND_FLAG storable_flags =
-        D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE;
-    if ((bind_flags & storable_flags) == storable_flags) {
+    static const D3D11_BIND_FLAG storable_flags = D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE;
+    if ((bind_flags & storable_flags) == storable_flags)
+    {
         tex->params.storable = true;
 
         // Blit emulation uses image storage on >=FL11_0. A feature level check
@@ -481,20 +536,25 @@ pl_tex pl_d3d11_wrap(pl_gpu gpu, const struct pl_d3d11_wrap_params *params)
         tex->params.blit_src = tex->params.blit_dst = true;
     }
 
-    for (int i = 0; i < gpu->num_formats; i++) {
+    for (int i = 0; i < gpu->num_formats; ++i)
+    {
         DXGI_FORMAT target_fmt = fmt_to_dxgi(gpu->formats[i]);
-        if (fmt == target_fmt) {
+        if (fmt == target_fmt)
+        {
             tex->params.format = gpu->formats[i];
             break;
         }
     }
-    if (!tex->params.format) {
+    if (!tex->params.format)
+    {
         PL_ERR(gpu, "Could not find a suitable pl_fmt for wrapped resource");
         goto error;
     }
 
     if (!tex_init(gpu, tex))
+    {
         goto error;
+    }
 
     pl_d3d11_flush_message_queue(ctx, "After texture wrap");
 
@@ -513,64 +573,100 @@ void pl_d3d11_tex_invalidate(pl_gpu gpu, pl_tex tex)
 
     // Resource discarding requires D3D11.1
     if (!p->imm1)
+    {
         return;
+    }
 
     // Prefer discarding a view to discarding the whole resource. The reason
     // for this is that a pl_tex can refer to a single member of a texture
     // array. Discarding the SRV, RTV or UAV should only discard that member.
-    if (tex_p->rtv) {
-        ID3D11DeviceContext1_DiscardView(p->imm1, (ID3D11View *) tex_p->rtv);
-    } else if (tex_p->uav) {
-        ID3D11DeviceContext1_DiscardView(p->imm1, (ID3D11View *) tex_p->uav);
-    } else if (tex_p->srv) {
-        ID3D11DeviceContext1_DiscardView(p->imm1, (ID3D11View *) tex_p->srv);
-    } else if (tex_p->array_slice < 0) {
-        // If there are no views, only discard if the ID3D11Resource is not a
-        // texture array
-        ID3D11DeviceContext1_DiscardResource(p->imm1, tex_p->res);
+    if (tex_p->rtv)
+    {
+        ID3D11DeviceContext1_DiscardView(p->imm1, (ID3D11View *)tex_p->rtv);
+    }
+    else
+    {
+        if (tex_p->uav)
+        {
+            ID3D11DeviceContext1_DiscardView(p->imm1, (ID3D11View *)tex_p->uav);
+        }
+        else
+        {
+            if (tex_p->srv)
+            {
+                ID3D11DeviceContext1_DiscardView(p->imm1, (ID3D11View *)tex_p->srv);
+            }
+            else
+            {
+                if (tex_p->array_slice < 0)
+                {
+                    // If there are no views, only discard if the ID3D11Resource is not a
+                    // texture array
+                    ID3D11DeviceContext1_DiscardResource(p->imm1, tex_p->res);
+                }
+            }
+        }
     }
 
     pl_d3d11_flush_message_queue(ctx, "After texture invalidate");
 }
 
-void pl_d3d11_tex_clear_ex(pl_gpu gpu, pl_tex tex,
-                           const union pl_clear_color color)
+void pl_d3d11_tex_clear_ex(pl_gpu gpu, pl_tex tex, const union pl_clear_color color)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     struct d3d11_ctx *ctx = p->ctx;
     struct pl_tex_d3d11 *tex_p = PL_PRIV(tex);
 
-    if (tex->params.format->type == PL_FMT_UINT) {
-        if (tex_p->uav) {
-            ID3D11DeviceContext_ClearUnorderedAccessViewUint(p->imm, tex_p->uav,
-                                                             color.u);
-        } else {
-            float c[4] = { color.u[0], color.u[1], color.u[2], color.u[3] };
+    if (tex->params.format->type == PL_FMT_UINT)
+    {
+        if (tex_p->uav)
+        {
+            ID3D11DeviceContext_ClearUnorderedAccessViewUint(p->imm, tex_p->uav, color.u);
+        }
+        else
+        {
+            float c[4] = {color.u[0], color.u[1], color.u[2], color.u[3]};
             ID3D11DeviceContext_ClearRenderTargetView(p->imm, tex_p->rtv, c);
         }
-
-    } else if (tex->params.format->type == PL_FMT_SINT) {
-        if (tex_p->uav) {
-            ID3D11DeviceContext_ClearUnorderedAccessViewUint(p->imm, tex_p->uav,
-                                                             (const uint32_t *)color.i);
-        } else {
-            float c[4] = { color.i[0], color.i[1], color.i[2], color.i[3] };
-            ID3D11DeviceContext_ClearRenderTargetView(p->imm, tex_p->rtv, c);
+    }
+    else
+    {
+        if (tex->params.format->type == PL_FMT_SINT)
+        {
+            if (tex_p->uav)
+            {
+                ID3D11DeviceContext_ClearUnorderedAccessViewUint(p->imm, tex_p->uav, (const uint32_t *)color.i);
+            }
+            else
+            {
+                float c[4] = {color.i[0], color.i[1], color.i[2], color.i[3]};
+                ID3D11DeviceContext_ClearRenderTargetView(p->imm, tex_p->rtv, c);
+            }
         }
-
-    } else if (tex_p->rtv) {
-        ID3D11DeviceContext_ClearRenderTargetView(p->imm, tex_p->rtv, color.f);
-    } else {
-        ID3D11DeviceContext_ClearUnorderedAccessViewFloat(p->imm, tex_p->uav, color.f);
+        else
+        {
+            if (tex_p->rtv)
+            {
+                ID3D11DeviceContext_ClearRenderTargetView(p->imm, tex_p->rtv, color.f);
+            }
+            else
+            {
+                ID3D11DeviceContext_ClearUnorderedAccessViewFloat(p->imm, tex_p->uav, color.f);
+            }
+        }
     }
 
     pl_d3d11_flush_message_queue(ctx, "After texture clear");
 }
 
-#define pl_rect3d_to_box(rc)                             \
-    ((D3D11_BOX) {                                       \
-        .left = rc.x0, .top = rc.y0, .front = rc.z0,     \
-        .right = rc.x1, .bottom = rc.y1, .back = rc.z1,  \
+#define pl_rect3d_to_box(rc) \
+    ((D3D11_BOX){            \
+        .left = rc.x0,       \
+        .top = rc.y0,        \
+        .front = rc.z0,      \
+        .right = rc.x1,      \
+        .bottom = rc.y1,     \
+        .back = rc.z1,       \
     })
 
 void pl_d3d11_tex_blit(pl_gpu gpu, const struct pl_tex_blit_params *params)
@@ -585,18 +681,27 @@ void pl_d3d11_tex_blit(pl_gpu gpu, const struct pl_tex_blit_params *params)
     // If the blit operation doesn't require flipping, scaling or format
     // conversion, we can use CopySubresourceRegion
     pl_rect3d src_rc = params->src_rc, dst_rc = params->dst_rc;
-    if (pl_rect3d_eq(src_rc, dst_rc) && src_fmt == dst_fmt) {
+    if (pl_rect3d_eq(src_rc, dst_rc) && (src_fmt == dst_fmt))
+    {
         pl_rect3d rc = params->src_rc;
         pl_rect3d_normalize(&rc);
 
-        ID3D11DeviceContext_CopySubresourceRegion(p->imm, dst_p->res,
-            tex_subresource(params->dst), rc.x0, rc.y0, rc.z0, src_p->res,
-            tex_subresource(params->src), &pl_rect3d_to_box(rc));
-    } else if (p->fl >= D3D_FEATURE_LEVEL_11_0) {
-        if (!pl_tex_blit_compute(gpu, params))
-            PL_ERR(gpu, "Failed compute shader fallback blit");
-    } else {
-        pl_tex_blit_raster(gpu, params);
+        ID3D11DeviceContext_CopySubresourceRegion(p->imm, dst_p->res, tex_subresource(params->dst), rc.x0, rc.y0, rc.z0,
+                                                  src_p->res, tex_subresource(params->src), &pl_rect3d_to_box(rc));
+    }
+    else
+    {
+        if (p->fl >= D3D_FEATURE_LEVEL_11_0)
+        {
+            if (!pl_tex_blit_compute(gpu, params))
+            {
+                PL_ERR(gpu, "Failed compute shader fallback blit");
+            }
+        }
+        else
+        {
+            pl_tex_blit_raster(gpu, params);
+        }
     }
 
     pl_d3d11_flush_message_queue(ctx, "After texture blit");
@@ -614,20 +719,19 @@ bool pl_d3d11_tex_upload(pl_gpu gpu, const struct pl_tex_transfer_params *params
 
     pl_d3d11_timer_start(gpu, params->timer);
 
-    if (fmt->emulated) {
+    if (fmt->emulated)
+    {
 
         int num_slices = pl_tex_transfer_slices(gpu, tex_p->texel_fmt, params, &slices);
-        for (int i = 0; i < num_slices; i++) {
+        for (int i = 0; i < num_slices; ++i)
+        {
             // Copy the source data buffer into an intermediate buffer
-            pl_buf tbuf = pl_buf_create(gpu, pl_buf_params(
-                .memory_type  = PL_BUF_MEM_DEVICE,
-                .format       = tex_p->texel_fmt,
-                .size         = pl_tex_transfer_size(&slices[i]),
-                .initial_data = slices[i].ptr,
-                .storable     = true,
-            ));
+            pl_buf tbuf = pl_buf_create(gpu, pl_buf_params(.memory_type = PL_BUF_MEM_DEVICE, .format = tex_p->texel_fmt,
+                                                           .size = pl_tex_transfer_size(&slices[i]),
+                                                           .initial_data = slices[i].ptr, .storable = true, ));
 
-            if (!tbuf) {
+            if (!tbuf)
+            {
                 PL_ERR(gpu, "Failed creating buffer for tex upload fallback!");
                 goto error;
             }
@@ -638,15 +742,16 @@ bool pl_d3d11_tex_upload(pl_gpu gpu, const struct pl_tex_transfer_params *params
             bool ok = pl_tex_upload_texel(gpu, &slices[i]);
             pl_buf_destroy(gpu, &tbuf);
             if (!ok)
+            {
                 goto error;
+            }
         }
+    }
+    else
+    {
 
-    } else {
-
-        ID3D11DeviceContext_UpdateSubresource(p->imm, tex_p->res,
-            tex_subresource(tex), &pl_rect3d_to_box(params->rc), params->ptr,
-            params->row_pitch, params->depth_pitch);
-
+        ID3D11DeviceContext_UpdateSubresource(p->imm, tex_p->res, tex_subresource(tex), &pl_rect3d_to_box(params->rc),
+                                              params->ptr, params->row_pitch, params->depth_pitch);
     }
 
     ret = true;
@@ -670,25 +775,27 @@ bool pl_d3d11_tex_download(pl_gpu gpu, const struct pl_tex_transfer_params *para
     bool ret = false;
 
     if (!tex_p->staging)
+    {
         return false;
+    }
 
     pl_d3d11_timer_start(gpu, params->timer);
 
-    if (fmt->emulated) {
+    if (fmt->emulated)
+    {
 
         pl_buf tbuf = NULL;
         int num_slices = pl_tex_transfer_slices(gpu, tex_p->texel_fmt, params, &slices);
-        for (int i = 0; i < num_slices; i++) {
+        for (int i = 0; i < num_slices; ++i)
+        {
             const size_t slice_size = pl_tex_transfer_size(&slices[i]);
-            bool ok = pl_buf_recreate(gpu, &tbuf, pl_buf_params(
-                .storable      = true,
-                .size          = slice_size,
-                .memory_type   = PL_BUF_MEM_DEVICE,
-                .format        = tex_p->texel_fmt,
-                .host_readable = true,
-            ));
+            bool ok =
+                pl_buf_recreate(gpu, &tbuf,
+                                pl_buf_params(.storable = true, .size = slice_size, .memory_type = PL_BUF_MEM_DEVICE,
+                                              .format = tex_p->texel_fmt, .host_readable = true, ));
 
-            if (!ok) {
+            if (!ok)
+            {
                 PL_ERR(gpu, "Failed creating buffer for tex download fallback!");
                 goto error;
             }
@@ -701,37 +808,39 @@ bool pl_d3d11_tex_download(pl_gpu gpu, const struct pl_tex_transfer_params *para
             // Download into an intermediate buffer first
             ok = pl_tex_download_texel(gpu, &slices[i]);
             ok = ok && pl_buf_read(gpu, tbuf, 0, ptr, slice_size);
-            if (!ok) {
+            if (!ok)
+            {
                 pl_buf_destroy(gpu, &tbuf);
                 goto error;
             }
         }
         pl_buf_destroy(gpu, &tbuf);
+    }
+    else
+    {
 
-    } else {
-
-        ID3D11DeviceContext_CopySubresourceRegion(p->imm,
-            (ID3D11Resource *) tex_p->staging, 0, params->rc.x0, params->rc.y0,
-            params->rc.z0, tex_p->res, tex_subresource(tex),
-            &pl_rect3d_to_box(params->rc));
+        ID3D11DeviceContext_CopySubresourceRegion(p->imm, (ID3D11Resource *)tex_p->staging, 0, params->rc.x0,
+                                                  params->rc.y0, params->rc.z0, tex_p->res, tex_subresource(tex),
+                                                  &pl_rect3d_to_box(params->rc));
 
         D3D11_MAPPED_SUBRESOURCE lock;
-        D3D(ID3D11DeviceContext_Map(p->imm, (ID3D11Resource *) tex_p->staging, 0,
-                                    D3D11_MAP_READ, 0, &lock));
+        D3D(ID3D11DeviceContext_Map(p->imm, (ID3D11Resource *)tex_p->staging, 0, D3D11_MAP_READ, 0, &lock));
 
         char *cdst = params->ptr;
         char *csrc = lock.pData;
         size_t line_size = pl_rect_w(params->rc) * tex->params.format->texel_size;
-        for (int z = 0; z < pl_rect_d(params->rc); z++) {
-            for (int y = 0; y < pl_rect_h(params->rc); y++) {
+        for (int z = 0; z < pl_rect_d(params->rc); ++z)
+        {
+            for (int y = 0; y < pl_rect_h(params->rc); ++y)
+            {
                 memcpy(cdst + z * params->depth_pitch + y * params->row_pitch,
-                    csrc + (params->rc.z0 + z) * lock.DepthPitch +
-                            (params->rc.y0 + y) * lock.RowPitch + params->rc.x0,
-                    line_size);
+                       csrc + (params->rc.z0 + z) * lock.DepthPitch + (params->rc.y0 + y) * lock.RowPitch +
+                           params->rc.x0,
+                       line_size);
             }
         }
 
-        ID3D11DeviceContext_Unmap(p->imm, (ID3D11Resource*)tex_p->staging, 0);
+        ID3D11DeviceContext_Unmap(p->imm, (ID3D11Resource *)tex_p->staging, 0);
     }
 
     ret = true;

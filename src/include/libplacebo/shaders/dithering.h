@@ -19,14 +19,14 @@
 #define LIBPLACEBO_SHADERS_DITHERING_H_
 
 // Dithering shaders
-
 #include <libplacebo/colorspace.h>
 #include <libplacebo/dither.h>
 #include <libplacebo/shaders.h>
 
 PL_API_BEGIN
 
-enum pl_dither_method {
+enum pl_dither_method
+{
     // Dither with blue noise. Very high quality, but requires the use of a
     // LUT. Warning: Computing a blue noise texture with a large size can be
     // very slow, however this only needs to be performed once. Even so, using
@@ -54,7 +54,8 @@ enum pl_dither_method {
     PL_DITHER_METHOD_COUNT,
 };
 
-struct pl_dither_params {
+struct pl_dither_params
+{
     // The source of the dither noise to use.
     enum pl_dither_method method;
 
@@ -73,13 +74,11 @@ struct pl_dither_params {
     enum pl_color_transfer transfer;
 };
 
-#define PL_DITHER_DEFAULTS                              \
-    .method     = PL_DITHER_BLUE_NOISE,                 \
-    .lut_size   = 6,                                    \
-    /* temporal dithering commonly flickers on LCDs */  \
-    .temporal   = false,
+#define PL_DITHER_DEFAULTS                                                                            \
+    .method = PL_DITHER_BLUE_NOISE, .lut_size = 6, /* temporal dithering commonly flickers on LCDs */ \
+        .temporal = false,
 
-#define pl_dither_params(...) (&(struct pl_dither_params) { PL_DITHER_DEFAULTS __VA_ARGS__ })
+#define pl_dither_params(...) (&(struct pl_dither_params){PL_DITHER_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_dither_params pl_dither_default_params;
 
 // Dither the colors to a lower depth, given in bits. This can be used on input
@@ -99,11 +98,11 @@ PL_API extern const struct pl_dither_params pl_dither_default_params;
 // of the resulting image. When doing low bit depth dithering for aesthetic
 // purposes, it's recommended that the user explicitly (de)linearize the colors
 // before and after this algorithm.
-PL_API void pl_shader_dither(pl_shader sh, int new_depth,
-                             pl_shader_obj *dither_state,
+PL_API void pl_shader_dither(pl_shader sh, int new_depth, pl_shader_obj *dither_state,
                              const struct pl_dither_params *params);
 
-struct pl_error_diffusion_params {
+struct pl_error_diffusion_params
+{
     // Both the input and output texture must be provided up-front, with the
     // same size. The output texture must be storable, and the input texture
     // must be sampleable.
@@ -118,13 +117,12 @@ struct pl_error_diffusion_params {
     const struct pl_error_diffusion_kernel *kernel;
 };
 
-#define pl_error_diffusion_params(...) (&(struct pl_error_diffusion_params) { __VA_ARGS__ })
+#define pl_error_diffusion_params(...) (&(struct pl_error_diffusion_params){__VA_ARGS__})
 
 // Computes the shared memory requirements for a given error diffusion kernel.
 // This can be used to test up-front whether or not error diffusion would be
 // supported or not, before having to initialize textures.
-PL_API size_t pl_error_diffusion_shmem_req(const struct pl_error_diffusion_kernel *kernel,
-                                           int height);
+PL_API size_t pl_error_diffusion_shmem_req(const struct pl_error_diffusion_kernel *kernel, int height);
 
 // Apply an error diffusion dithering kernel. This is a much more expensive and
 // heavy dithering method, and is not generally recommended for realtime usage

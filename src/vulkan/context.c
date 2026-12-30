@@ -21,33 +21,35 @@
 #include "gpu.h"
 
 #ifdef PL_HAVE_VK_PROC_ADDR
-VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(
-    VkInstance                                  instance,
-    const char*                                 pName);
+VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(VkInstance instance, const char *pName);
 #endif
 
 const struct pl_vk_inst_params pl_vk_inst_default_params = {0};
 
-struct vk_fun {
+struct vk_fun
+{
     const char *name;
     size_t offset;
     bool device_level;
 };
 
-struct vk_ext {
+struct vk_ext
+{
     const char *name;
     const struct vk_fun *funs;
 };
 
-#define PL_VK_INST_FUN(N)                   \
-    { .name = "vk" #N,                      \
-      .offset = offsetof(struct vk_ctx, N), \
+#define PL_VK_INST_FUN(N)                     \
+    {                                         \
+        .name = "vk" #N,                      \
+        .offset = offsetof(struct vk_ctx, N), \
     }
 
-#define PL_VK_DEV_FUN(N)                    \
-    { .name = "vk" #N,                      \
-      .offset = offsetof(struct vk_ctx, N), \
-      .device_level = true,                 \
+#define PL_VK_DEV_FUN(N)                      \
+    {                                         \
+        .name = "vk" #N,                      \
+        .offset = offsetof(struct vk_ctx, N), \
+        .device_level = true,                 \
     }
 
 // Table of optional vulkan instance extensions
@@ -93,129 +95,102 @@ static const struct vk_fun vk_inst_funs[] = {
 static const struct vk_ext vk_device_extensions[] = {
     {
         .name = VK_KHR_SWAPCHAIN_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(AcquireNextImageKHR),
-            PL_VK_DEV_FUN(CreateSwapchainKHR),
-            PL_VK_DEV_FUN(DestroySwapchainKHR),
-            PL_VK_DEV_FUN(GetSwapchainImagesKHR),
-            PL_VK_DEV_FUN(QueuePresentKHR),
-            {0}
-        },
-    }, {
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(AcquireNextImageKHR),
+                                        PL_VK_DEV_FUN(CreateSwapchainKHR),
+                                        PL_VK_DEV_FUN(DestroySwapchainKHR),
+                                        PL_VK_DEV_FUN(GetSwapchainImagesKHR),
+                                        PL_VK_DEV_FUN(QueuePresentKHR),
+                                        {0}},
+    },
+    {
         .name = VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(CmdPushDescriptorSetKHR),
-            {0}
-        },
-    }, {
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(CmdPushDescriptorSetKHR), {0}},
+    },
+    {
         .name = VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(GetMemoryFdKHR),
-            {0}
-        },
-    }, {
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(GetMemoryFdKHR), {0}},
+    },
+    {
         .name = VK_EXT_EXTERNAL_MEMORY_DMA_BUF_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(GetMemoryFdPropertiesKHR),
-            {0}
-        },
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(GetMemoryFdPropertiesKHR), {0}},
 #ifdef PL_HAVE_WIN32
-    }, {
+    },
+    {
         .name = VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(GetMemoryWin32HandleKHR),
-            {0}
-        },
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(GetMemoryWin32HandleKHR), {0}},
 #endif
-    }, {
+    },
+    {
         .name = VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(GetMemoryHostPointerPropertiesEXT),
-            {0}
-        },
-    }, {
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(GetMemoryHostPointerPropertiesEXT), {0}},
+    },
+    {
         .name = VK_KHR_EXTERNAL_SEMAPHORE_FD_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(GetSemaphoreFdKHR),
-            {0}
-        },
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(GetSemaphoreFdKHR), {0}},
 #ifdef PL_HAVE_WIN32
-    }, {
+    },
+    {
         .name = VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(GetSemaphoreWin32HandleKHR),
-            {0}
-        },
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(GetSemaphoreWin32HandleKHR), {0}},
 #endif
-    }, {
+    },
+    {
         .name = VK_EXT_PCI_BUS_INFO_EXTENSION_NAME,
-    }, {
+    },
+    {
         .name = VK_EXT_HDR_METADATA_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(SetHdrMetadataEXT),
-            {0}
-        },
-    }, {
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(SetHdrMetadataEXT), {0}},
+    },
+    {
         .name = VK_EXT_IMAGE_DRM_FORMAT_MODIFIER_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(GetImageDrmFormatModifierPropertiesEXT),
-            {0}
-        },
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(GetImageDrmFormatModifierPropertiesEXT), {0}},
 #ifdef VK_KHR_portability_subset
-    }, {
+    },
+    {
         .name = VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME,
 #endif
 #ifdef VK_EXT_metal_objects
-    }, {
+    },
+    {
         .name = VK_EXT_METAL_OBJECTS_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(ExportMetalObjectsEXT),
-            {0}
-        },
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(ExportMetalObjectsEXT), {0}},
 #endif
 #ifdef VK_EXT_full_screen_exclusive
-    }, {
+    },
+    {
         .name = VK_EXT_FULL_SCREEN_EXCLUSIVE_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(AcquireFullScreenExclusiveModeEXT),
-            {0}
-        },
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(AcquireFullScreenExclusiveModeEXT), {0}},
 #endif
-    }, {
+    },
+    {
         .name = VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(CmdPipelineBarrier2KHR),
-            PL_VK_DEV_FUN(QueueSubmit2KHR),
-            {0}
-        },
-    }, {
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(CmdPipelineBarrier2KHR), PL_VK_DEV_FUN(QueueSubmit2KHR), {0}},
+    },
+    {
         .name = VK_KHR_FORMAT_FEATURE_FLAGS_2_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            {0}
-        },
-    }, {
+        .funs = (const struct vk_fun[]){{0}},
+    },
+    {
         .name = VK_EXT_HOST_IMAGE_COPY_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(CopyImageToMemoryEXT),
-            PL_VK_DEV_FUN(CopyMemoryToImageEXT),
-            PL_VK_DEV_FUN(TransitionImageLayoutEXT),
-            {0}
-        },
-    }, {
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(CopyImageToMemoryEXT),
+                                        PL_VK_DEV_FUN(CopyMemoryToImageEXT),
+                                        PL_VK_DEV_FUN(TransitionImageLayoutEXT),
+                                        {0}},
+    },
+    {
         .name = VK_KHR_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME,
-    }, {
+    },
+    {
         .name = VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME,
-    }, {
+    },
+    {
         .name = VK_KHR_MAINTENANCE_4_EXTENSION_NAME,
-        .funs = (const struct vk_fun[]) {
-            PL_VK_DEV_FUN(GetDeviceImageMemoryRequirements),
-            {0}
-        },
+        .funs = (const struct vk_fun[]){PL_VK_DEV_FUN(GetDeviceImageMemoryRequirements), {0}},
     },
 };
 
 // Make sure to keep this in sync with the above!
-const char * const pl_vulkan_recommended_extensions[] = {
+const char *const pl_vulkan_recommended_extensions[] = {
     VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME,
     VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME,
     VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME,
@@ -245,12 +220,10 @@ const char * const pl_vulkan_recommended_extensions[] = {
     VK_KHR_MAINTENANCE_4_EXTENSION_NAME,
 };
 
-const int pl_vulkan_num_recommended_extensions =
-    PL_ARRAY_SIZE(pl_vulkan_recommended_extensions);
+const int pl_vulkan_num_recommended_extensions = PL_ARRAY_SIZE(pl_vulkan_recommended_extensions);
 
 // +1 because VK_KHR_swapchain is not automatically pulled in
-static_assert(PL_ARRAY_SIZE(pl_vulkan_recommended_extensions) + 1 ==
-              PL_ARRAY_SIZE(vk_device_extensions),
+static_assert(PL_ARRAY_SIZE(pl_vulkan_recommended_extensions) + 1 == PL_ARRAY_SIZE(vk_device_extensions),
               "pl_vulkan_recommended_extensions out of sync with "
               "vk_device_extensions?");
 
@@ -262,26 +235,26 @@ static const VkPhysicalDeviceVideoMaintenance2FeaturesKHR video_maintenance2 = {
 
 static const VkPhysicalDeviceVideoMaintenance1FeaturesKHR video_maintenance1 = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VIDEO_MAINTENANCE_1_FEATURES_KHR,
-    .pNext = (void *) &video_maintenance2,
+    .pNext = (void *)&video_maintenance2,
     .videoMaintenance1 = true,
 };
 
 static const VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR swapchain_maintenance1 = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR,
-    .pNext = (void *) &video_maintenance1,
+    .pNext = (void *)&video_maintenance1,
     .swapchainMaintenance1 = true,
 };
 
 static const VkPhysicalDeviceVulkan14Features recommended_vk14 = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES,
-    .pNext = (void *) &swapchain_maintenance1,
+    .pNext = (void *)&swapchain_maintenance1,
     .hostImageCopy = true,
     .pushDescriptor = true,
 };
 
 static const VkPhysicalDeviceVulkan13Features recommended_vk13 = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
-    .pNext = (void *) &recommended_vk14,
+    .pNext = (void *)&recommended_vk14,
     .computeFullSubgroups = true,
     .maintenance4 = true,
     .shaderZeroInitializeWorkgroupMemory = true,
@@ -290,7 +263,7 @@ static const VkPhysicalDeviceVulkan13Features recommended_vk13 = {
 
 static const VkPhysicalDeviceVulkan12Features recommended_vk12 = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
-    .pNext = (void *) &recommended_vk13,
+    .pNext = (void *)&recommended_vk13,
     .bufferDeviceAddress = true,
     .storagePushConstant8 = true,
     .shaderInt8 = true,
@@ -304,14 +277,14 @@ static const VkPhysicalDeviceVulkan12Features recommended_vk12 = {
 
 static const VkPhysicalDeviceVulkan11Features recommended_vk11 = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
-    .pNext = (void *) &recommended_vk12,
+    .pNext = (void *)&recommended_vk12,
     .samplerYcbcrConversion = true,
     .storagePushConstant16 = true,
 };
 
 const VkPhysicalDeviceFeatures2 pl_vulkan_recommended_features = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
-    .pNext = (void *) &recommended_vk11,
+    .pNext = (void *)&recommended_vk11,
     .features = {
         .shaderImageGatherExtended = true,
         .shaderStorageImageReadWithoutFormat = true,
@@ -321,8 +294,7 @@ const VkPhysicalDeviceFeatures2 pl_vulkan_recommended_features = {
         .fragmentStoresAndAtomics = true,
         .vertexPipelineStoresAndAtomics = true,
         .shaderInt64 = true,
-    }
-};
+    }};
 
 // Required features
 static const VkPhysicalDeviceVulkan12Features required_vk12 = {
@@ -333,33 +305,34 @@ static const VkPhysicalDeviceVulkan12Features required_vk12 = {
 
 static const VkPhysicalDeviceVulkan11Features required_vk11 = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
-    .pNext = (void *) &required_vk12,
+    .pNext = (void *)&required_vk12,
 };
 
 const VkPhysicalDeviceFeatures2 pl_vulkan_required_features = {
     .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
-    .pNext = (void *) &required_vk11,
+    .pNext = (void *)&required_vk11,
 };
 
 static bool check_required_features(struct vk_ctx *vk)
 {
-    #define CHECK_FEATURE(maj, min, feat) do {                                  \
-        const VkPhysicalDeviceVulkan##maj##min##Features *f;                    \
-        f = vk_find_struct(&vk->features,                                       \
-            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_##maj##_##min##_FEATURES); \
-        if (!f || !f->feat) {                                                   \
-            PL_ERR(vk, "Missing device feature: " #feat);                       \
-            return false;                                                       \
-        }                                                                       \
+#define CHECK_FEATURE(maj, min, feat)                                                                         \
+    do                                                                                                        \
+    {                                                                                                         \
+        const VkPhysicalDeviceVulkan##maj##min##Features *f;                                                  \
+        f = vk_find_struct(&vk->features, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_##maj##_##min##_FEATURES); \
+        if (!f || !f->feat)                                                                                   \
+        {                                                                                                     \
+            PL_ERR(vk, "Missing device feature: " #feat);                                                     \
+            return false;                                                                                     \
+        }                                                                                                     \
     } while (0)
 
     CHECK_FEATURE(1, 2, hostQueryReset);
     CHECK_FEATURE(1, 2, timelineSemaphore);
 
-    #undef CHECK_FEATURE
+#undef CHECK_FEATURE
     return true;
 }
-
 
 // List of mandatory device-level functions
 //
@@ -458,17 +431,21 @@ static const struct vk_fun vk_dev_funs[] = {
 
 static void load_vk_fun(struct vk_ctx *vk, const struct vk_fun *fun)
 {
-    PFN_vkVoidFunction *pfn = (void *) ((uintptr_t) vk + (ptrdiff_t) fun->offset);
+    PFN_vkVoidFunction *pfn = (void *)((uintptr_t)vk + (ptrdiff_t)fun->offset);
 
-    if (fun->device_level) {
+    if (fun->device_level)
+    {
         *pfn = vk->GetDeviceProcAddr(vk->dev, fun->name);
-    } else {
+    }
+    else
+    {
         *pfn = vk->GetInstanceProcAddr(vk->inst, fun->name);
     };
 }
 
 // Private struct for pl_vk_inst
-struct priv {
+struct priv
+{
     VkDebugUtilsMessengerEXT debug_utils_cb;
 };
 
@@ -476,28 +453,31 @@ void pl_vk_inst_destroy(pl_vk_inst *inst_ptr)
 {
     pl_vk_inst inst = *inst_ptr;
     if (!inst)
+    {
         return;
+    }
 
     struct priv *p = PL_PRIV(inst);
-    if (p->debug_utils_cb) {
+    if (p->debug_utils_cb)
+    {
         PL_VK_LOAD_FUN(inst->instance, DestroyDebugUtilsMessengerEXT, inst->get_proc_addr);
         DestroyDebugUtilsMessengerEXT(inst->instance, p->debug_utils_cb, PL_VK_ALLOC);
     }
 
     PL_VK_LOAD_FUN(inst->instance, DestroyInstance, inst->get_proc_addr);
     DestroyInstance(inst->instance, PL_VK_ALLOC);
-    pl_free_ptr((void **) inst_ptr);
+    pl_free_ptr((void **)inst_ptr);
 }
 
 static VkBool32 VKAPI_PTR vk_dbg_utils_cb(VkDebugUtilsMessageSeverityFlagBitsEXT sev,
                                           VkDebugUtilsMessageTypeFlagsEXT msgType,
-                                          const VkDebugUtilsMessengerCallbackDataEXT *data,
-                                          void *priv)
+                                          const VkDebugUtilsMessengerCallbackDataEXT *data, void *priv)
 {
     pl_log log = priv;
 
     // Ignore errors for messages that we consider false positives
-    switch (data->messageIdNumber) {
+    switch (data->messageIdNumber)
+    {
     case 0x7cd0911d: // VUID-VkSwapchainCreateInfoKHR-imageExtent-01274
     case 0x8928392f: // UNASSIGNED-BestPractices-NonSuccess-Result
     case 0xdc18ad6b: // UNASSIGNED-BestPractices-vkAllocateMemory-small-allocation
@@ -510,7 +490,9 @@ static VkBool32 VKAPI_PTR vk_dbg_utils_cb(VkDebugUtilsMessageSeverityFlagBitsEXT
 
     case 0x5f379b89: // UNASSIGNED-BestPractices-Error-Result
         if (strstr(data->pMessage, "VK_ERROR_FORMAT_NOT_SUPPORTED"))
+        {
             return false;
+        }
         break;
 
     case 0xf6a37cfa: // VUID-vkGetImageSubresourceLayout-format-04461
@@ -533,26 +515,30 @@ static VkBool32 VKAPI_PTR vk_dbg_utils_cb(VkDebugUtilsMessageSeverityFlagBitsEXT
     }
 
     enum pl_log_level lev;
-    switch (sev) {
-    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:     lev = PL_LOG_ERR;   break;
-    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT:   lev = PL_LOG_WARN;  break;
-    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT:      lev = PL_LOG_DEBUG; break;
-    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT:   lev = PL_LOG_TRACE; break;
-    default:                                                lev = PL_LOG_INFO;  break;
+    switch (sev)
+    {
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT: lev = PL_LOG_ERR; break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT: lev = PL_LOG_WARN; break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT: lev = PL_LOG_DEBUG; break;
+    case VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT: lev = PL_LOG_TRACE; break;
+    default: lev = PL_LOG_INFO; break;
     }
 
     pl_msg(log, lev, "vk %s", data->pMessage);
 
-    for (int i = 0; i < data->queueLabelCount; i++)
+    for (int i = 0; i < data->queueLabelCount; ++i)
+    {
         pl_msg(log, lev, "    during %s", data->pQueueLabels[i].pLabelName);
-    for (int i = 0; i < data->cmdBufLabelCount; i++)
+    }
+    for (int i = 0; i < data->cmdBufLabelCount; ++i)
+    {
         pl_msg(log, lev, "    inside %s", data->pCmdBufLabels[i].pLabelName);
-    for (int i = 0; i < data->objectCount; i++) {
+    }
+    for (int i = 0; i < data->objectCount; ++i)
+    {
         const VkDebugUtilsObjectNameInfoEXT *obj = &data->pObjects[i];
-        pl_msg(log, lev, "    using %s: %s (0x%llx)",
-               vk_obj_type(obj->objectType),
-               obj->pObjectName ? obj->pObjectName : "anon",
-               (unsigned long long) obj->objectHandle);
+        pl_msg(log, lev, "    using %s: %s (0x%llx)", vk_obj_type(obj->objectType),
+               obj->pObjectName ? obj->pObjectName : "anon", (unsigned long long)obj->objectHandle);
     }
 
     // The return value of this function determines whether the call will
@@ -562,7 +548,8 @@ static VkBool32 VKAPI_PTR vk_dbg_utils_cb(VkDebugUtilsMessageSeverityFlagBitsEXT
     bool is_error = (sev & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) &&
                     (msgType & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT);
 
-    if (is_error) {
+    if (is_error)
+    {
         pl_log_stack_trace(log, lev);
         pl_debug_abort();
         return true;
@@ -571,25 +558,23 @@ static VkBool32 VKAPI_PTR vk_dbg_utils_cb(VkDebugUtilsMessageSeverityFlagBitsEXT
     return false;
 }
 
-static PFN_vkGetInstanceProcAddr get_proc_addr_fallback(pl_log log,
-                                    PFN_vkGetInstanceProcAddr get_proc_addr)
+static PFN_vkGetInstanceProcAddr get_proc_addr_fallback(pl_log log, PFN_vkGetInstanceProcAddr get_proc_addr)
 {
     if (get_proc_addr)
+    {
         return get_proc_addr;
+    }
 
 #ifdef PL_HAVE_VK_PROC_ADDR
     return vkGetInstanceProcAddr;
 #else
     pl_fatal(log, "No `vkGetInstanceProcAddr` function provided, and "
-             "libplacebo built without linking against this function!");
+                  "libplacebo built without linking against this function!");
     return NULL;
 #endif
 }
 
-#define PRINTF_VER(ver) \
-    (int) VK_API_VERSION_MAJOR(ver), \
-    (int) VK_API_VERSION_MINOR(ver), \
-    (int) VK_API_VERSION_PATCH(ver)
+#define PRINTF_VER(ver) (int)VK_API_VERSION_MAJOR(ver), (int)VK_API_VERSION_MINOR(ver), (int)VK_API_VERSION_PATCH(ver)
 
 pl_vk_inst pl_vk_inst_create(pl_log log, const struct pl_vk_inst_params *params)
 {
@@ -602,24 +587,31 @@ pl_vk_inst pl_vk_inst_create(pl_log log, const struct pl_vk_inst_params *params)
 
     PFN_vkGetInstanceProcAddr get_addr;
     if (!(get_addr = get_proc_addr_fallback(log, params->get_proc_addr)))
+    {
         goto error;
+    }
 
     // Query instance version support
     uint32_t api_ver = VK_API_VERSION_1_0;
     PL_VK_LOAD_FUN(NULL, EnumerateInstanceVersion, get_addr);
-    if (EnumerateInstanceVersion && EnumerateInstanceVersion(&api_ver) != VK_SUCCESS)
+    if (EnumerateInstanceVersion && (EnumerateInstanceVersion(&api_ver) != VK_SUCCESS))
+    {
         goto error;
+    }
 
     pl_debug(log, "Available instance version: %d.%d.%d", PRINTF_VER(api_ver));
 
-    if (params->max_api_version) {
+    if (params->max_api_version)
+    {
         api_ver = PL_MIN(api_ver, params->max_api_version);
-        pl_info(log, "Restricting API version to %d.%d.%d... new version %d.%d.%d",
-                PRINTF_VER(params->max_api_version), PRINTF_VER(api_ver));
+        pl_info(log, "Restricting API version to %d.%d.%d... new version %d.%d.%d", PRINTF_VER(params->max_api_version),
+                PRINTF_VER(api_ver));
     }
 
-    if (api_ver < PL_VK_MIN_VERSION) {
-        pl_fatal(log, "Instance API version %d.%d.%d is lower than the minimum "
+    if (api_ver < PL_VK_MIN_VERSION)
+    {
+        pl_fatal(log,
+                 "Instance API version %d.%d.%d is lower than the minimum "
                  "required version of %d.%d.%d, cannot proceed!",
                  PRINTF_VER(api_ver), PRINTF_VER(PL_VK_MIN_VERSION));
         goto error;
@@ -627,10 +619,11 @@ pl_vk_inst pl_vk_inst_create(pl_log log, const struct pl_vk_inst_params *params)
 
     VkInstanceCreateInfo info = {
         .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
-        .pApplicationInfo = &(VkApplicationInfo) {
-            .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
-            .apiVersion = api_ver,
-        },
+        .pApplicationInfo =
+            &(VkApplicationInfo){
+                .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
+                .apiVersion = api_ver,
+            },
     };
 
     // Enumerate all supported layers
@@ -643,29 +636,31 @@ pl_vk_inst pl_vk_inst_create(pl_log log, const struct pl_vk_inst_params *params)
     pl_log_cpu_time(log, start, pl_clock_now(), "enumerating instance layers");
 
     pl_debug(log, "Available layers:");
-    for (int i = 0; i < num_layers_avail; i++) {
-        pl_debug(log, "    %s (v%d.%d.%d)", layers_avail[i].layerName,
-                 PRINTF_VER(layers_avail[i].specVersion));
+    for (int i = 0; i < num_layers_avail; ++i)
+    {
+        pl_debug(log, "    %s (v%d.%d.%d)", layers_avail[i].layerName, PRINTF_VER(layers_avail[i].specVersion));
     }
 
     PL_ARRAY(const char *) layers = {0};
-
 
     // This layer has to be initialized first, otherwise all sorts of weirdness
     // happens (random segfaults, yum)
     bool debug = params->debug;
     uint32_t debug_layer = 0; // layer idx of debug layer
     uint32_t debug_layer_version = 0;
-    if (debug) {
-        for (int n = 0; n < num_layers_avail; n++) {
-            const char * const layer = "VK_LAYER_KHRONOS_validation";
+    if (debug)
+    {
+        for (int n = 0; n < num_layers_avail; ++n)
+        {
+            const char *const layer = "VK_LAYER_KHRONOS_validation";
             if (strcmp(layer, layers_avail[n].layerName) != 0)
+            {
                 continue;
+            }
 
             debug_layer = n;
             debug_layer_version = layers_avail[n].specVersion;
-            pl_info(log, "Enabling debug layer: %s (v%d.%d.%d)",
-                    layer, PRINTF_VER(debug_layer_version));
+            pl_info(log, "Enabling debug layer: %s (v%d.%d.%d)", layer, PRINTF_VER(debug_layer_version));
             PL_ARRAY_APPEND(tmp, layers, layer);
             goto debug_layers_done;
         }
@@ -675,15 +670,20 @@ pl_vk_inst pl_vk_inst_create(pl_log log, const struct pl_vk_inst_params *params)
         debug = false;
     }
 
-debug_layers_done: ;
+debug_layers_done:;
 
-    for (int i = 0; i < params->num_layers; i++)
+    for (int i = 0; i < params->num_layers; ++i)
+    {
         PL_ARRAY_APPEND(tmp, layers, params->layers[i]);
+    }
 
-    for (int i = 0; i < params->num_opt_layers; i++) {
+    for (int i = 0; i < params->num_opt_layers; ++i)
+    {
         const char *layer = params->opt_layers[i];
-        for (int n = 0; n < num_layers_avail; n++) {
-            if (strcmp(layer, layers_avail[n].layerName) == 0) {
+        for (int n = 0; n < num_layers_avail; ++n)
+        {
+            if (strcmp(layer, layers_avail[n].layerName) == 0)
+            {
                 PL_ARRAY_APPEND(tmp, layers, layer);
                 break;
             }
@@ -698,13 +698,15 @@ debug_layers_done: ;
     VkExtensionProperties *exts_avail = pl_calloc_ptr(tmp, num_exts_avail, exts_avail);
     EnumerateInstanceExtensionProperties(NULL, &num_exts_avail, exts_avail);
 
-    struct {
+    struct
+    {
         VkExtensionProperties *exts;
         uint32_t num_exts;
     } *layer_exts = pl_calloc_ptr(tmp, num_layers_avail, layer_exts);
 
     // Enumerate extensions from layers
-    for (int i = 0; i < num_layers_avail; i++) {
+    for (int i = 0; i < num_layers_avail; ++i)
+    {
         VkExtensionProperties **lexts = &layer_exts[i].exts;
         uint32_t *num = &layer_exts[i].num_exts;
 
@@ -713,34 +715,45 @@ debug_layers_done: ;
         EnumerateInstanceExtensionProperties(layers_avail[i].layerName, num, *lexts);
 
         // Replace all extensions that are already available globally by {0}
-        for (int j = 0; j < *num; j++) {
-            for (int k = 0; k < num_exts_avail; k++) {
+        for (int j = 0; j < *num; ++j)
+        {
+            for (int k = 0; k < num_exts_avail; ++k)
+            {
                 if (strcmp((*lexts)[j].extensionName, exts_avail[k].extensionName) == 0)
-                    (*lexts)[j] = (VkExtensionProperties) {0};
+                {
+                    (*lexts)[j] = (VkExtensionProperties){0};
+                }
             }
         }
     }
 
     pl_log_cpu_time(log, start, pl_clock_now(), "enumerating instance extensions");
     pl_debug(log, "Available instance extensions:");
-    for (int i = 0; i < num_exts_avail; i++)
+    for (int i = 0; i < num_exts_avail; ++i)
+    {
         pl_debug(log, "    %s", exts_avail[i].extensionName);
-    for (int i = 0; i < num_layers_avail; i++) {
-        for (int j = 0; j < layer_exts[i].num_exts; j++) {
+    }
+    for (int i = 0; i < num_layers_avail; ++i)
+    {
+        for (int j = 0; j < layer_exts[i].num_exts; ++j)
+        {
             if (!layer_exts[i].exts[j].extensionName[0])
+            {
                 continue;
+            }
 
-            pl_debug(log, "    %s (via %s)",
-                     layer_exts[i].exts[j].extensionName,
-                     layers_avail[i].layerName);
+            pl_debug(log, "    %s (via %s)", layer_exts[i].exts[j].extensionName, layers_avail[i].layerName);
         }
     }
 
     // Add optional extensions
-    for (int i = 0; i < PL_ARRAY_SIZE(vk_instance_extensions); i++) {
+    for (int i = 0; i < PL_ARRAY_SIZE(vk_instance_extensions); ++i)
+    {
         const char *ext = vk_instance_extensions[i];
-        for (int n = 0; n < num_exts_avail; n++) {
-            if (strcmp(ext, exts_avail[n].extensionName) == 0) {
+        for (int n = 0; n < num_exts_avail; ++n)
+        {
+            if (strcmp(ext, exts_avail[n].extensionName) == 0)
+            {
                 PL_ARRAY_APPEND(tmp, exts, ext);
                 break;
             }
@@ -749,8 +762,10 @@ debug_layers_done: ;
 
 #ifdef VK_KHR_portability_enumeration
     // Required for macOS ( MoltenVK ) compatibility
-    for (int n = 0; n < num_exts_avail; n++) {
-        if (strcmp(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME, exts_avail[n].extensionName) == 0) {
+    for (int n = 0; n < num_exts_avail; ++n)
+    {
+        if (strcmp(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME, exts_avail[n].extensionName) == 0)
+        {
             PL_ARRAY_APPEND(tmp, exts, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
             info.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
             break;
@@ -759,40 +774,54 @@ debug_layers_done: ;
 #endif
 
     // Add extra user extensions
-    for (int i = 0; i < params->num_extensions; i++) {
+    for (int i = 0; i < params->num_extensions; ++i)
+    {
         const char *ext = params->extensions[i];
         PL_ARRAY_APPEND(tmp, exts, ext);
 
         // Enable any additional layers that are required for this extension
-        for (int n = 0; n < num_layers_avail; n++) {
-            for (int j = 0; j < layer_exts[n].num_exts; j++) {
+        for (int n = 0; n < num_layers_avail; ++n)
+        {
+            for (int j = 0; j < layer_exts[n].num_exts; ++j)
+            {
                 if (!layer_exts[n].exts[j].extensionName[0])
+                {
                     continue;
-                if (strcmp(ext, layer_exts[n].exts[j].extensionName) == 0) {
+                }
+                if (strcmp(ext, layer_exts[n].exts[j].extensionName) == 0)
+                {
                     PL_ARRAY_APPEND(tmp, layers, layers_avail[n].layerName);
                     goto next_user_ext;
                 }
             }
         }
 
-next_user_ext: ;
+    next_user_ext:;
     }
 
     // Add extra optional user extensions
-    for (int i = 0; i < params->num_opt_extensions; i++) {
+    for (int i = 0; i < params->num_opt_extensions; ++i)
+    {
         const char *ext = params->opt_extensions[i];
-        for (int n = 0; n < num_exts_avail; n++) {
-            if (strcmp(ext, exts_avail[n].extensionName) == 0) {
+        for (int n = 0; n < num_exts_avail; ++n)
+        {
+            if (strcmp(ext, exts_avail[n].extensionName) == 0)
+            {
                 PL_ARRAY_APPEND(tmp, exts, ext);
                 goto next_opt_user_ext;
             }
         }
 
-        for (int n = 0; n < num_layers_avail; n++) {
-            for (int j = 0; j < layer_exts[n].num_exts; j++) {
+        for (int n = 0; n < num_layers_avail; ++n)
+        {
+            for (int j = 0; j < layer_exts[n].num_exts; ++j)
+            {
                 if (!layer_exts[n].exts[j].extensionName[0])
+                {
                     continue;
-                if (strcmp(ext, layer_exts[n].exts[j].extensionName) == 0) {
+                }
+                if (strcmp(ext, layer_exts[n].exts[j].extensionName) == 0)
+                {
                     PL_ARRAY_APPEND(tmp, exts, ext);
                     PL_ARRAY_APPEND(tmp, layers, layers_avail[n].layerName);
                     goto next_opt_user_ext;
@@ -800,35 +829,38 @@ next_user_ext: ;
             }
         }
 
-next_opt_user_ext: ;
+    next_opt_user_ext:;
     }
 
     const VkDebugUtilsMessengerCreateInfoEXT dinfo = {
         .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT,
-        .messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT |
-                            VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
-                            VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
-                            VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
-        .messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
-                        VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-                        VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
+        .messageSeverity =
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_INFO_BIT_EXT |
+            VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT,
+        .messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
+                       VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT,
         .pfnUserCallback = vk_dbg_utils_cb,
-        .pUserData = (void *) log,
+        .pUserData = (void *)log,
     };
 
     // If debugging is enabled, load the necessary debug utils extension
-    if (debug) {
-        const char * const ext = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
-        for (int n = 0; n < num_exts_avail; n++) {
-            if (strcmp(ext, exts_avail[n].extensionName) == 0) {
+    if (debug)
+    {
+        const char *const ext = VK_EXT_DEBUG_UTILS_EXTENSION_NAME;
+        for (int n = 0; n < num_exts_avail; ++n)
+        {
+            if (strcmp(ext, exts_avail[n].extensionName) == 0)
+            {
                 PL_ARRAY_APPEND(tmp, exts, ext);
                 vk_link_struct(&info, &dinfo);
                 goto debug_ext_done;
             }
         }
 
-        for (int n = 0; n < layer_exts[debug_layer].num_exts; n++) {
-            if (strcmp(ext, layer_exts[debug_layer].exts[n].extensionName) == 0) {
+        for (int n = 0; n < layer_exts[debug_layer].num_exts; ++n)
+        {
+            if (strcmp(ext, layer_exts[debug_layer].exts[n].extensionName) == 0)
+            {
                 PL_ARRAY_APPEND(tmp, exts, ext);
                 vk_link_struct(&info, &dinfo);
                 goto debug_ext_done;
@@ -837,15 +869,20 @@ next_opt_user_ext: ;
 
         // No extension found
         pl_warn(log, "API debug layers enabled but no debug report extension "
-                "found... ignoring. Debug messages may be spilling to "
-                "stdout/stderr!");
+                     "found... ignoring. Debug messages may be spilling to "
+                     "stdout/stderr!");
         debug = false;
     }
 
-debug_ext_done: ;
+debug_ext_done:;
 
-    #define ENABLE_BOOL(name) \
-        {"VK_LAYER_KHRONOS_validation", name, VK_LAYER_SETTING_TYPE_BOOL32_EXT, 1, &(VkBool32){VK_TRUE}}
+#define ENABLE_BOOL(name)                                                                     \
+    {                                                                                         \
+        "VK_LAYER_KHRONOS_validation", name, VK_LAYER_SETTING_TYPE_BOOL32_EXT, 1, &(VkBool32) \
+        {                                                                                     \
+            VK_TRUE                                                                           \
+        }                                                                                     \
+    }
     const VkLayerSettingEXT debug_settings[] = {
         ENABLE_BOOL("validate_best_practices"),
 
@@ -865,31 +902,33 @@ debug_ext_done: ;
     };
 
     // Limit this to 1.3.296+ because of bugs in older versions.
-    if (debug && params->debug_extra &&
-        debug_layer_version >= VK_MAKE_API_VERSION(0, 1, 3, 296))
+    if (debug && params->debug_extra && (debug_layer_version >= VK_MAKE_API_VERSION(0, 1, 3, 296)))
     {
-        const char * const ext = VK_EXT_LAYER_SETTINGS_EXTENSION_NAME;
-        for (int n = 0; n < num_exts_avail; n++) {
-            if (strcmp(ext, exts_avail[n].extensionName) == 0) {
+        const char *const ext = VK_EXT_LAYER_SETTINGS_EXTENSION_NAME;
+        for (int n = 0; n < num_exts_avail; ++n)
+        {
+            if (strcmp(ext, exts_avail[n].extensionName) == 0)
+            {
                 PL_ARRAY_APPEND(tmp, exts, ext);
                 vk_link_struct(&info, &debug_layer_settings);
                 goto debug_extra_ext_done;
             }
         }
 
-        for (int n = 0; n < layer_exts[debug_layer].num_exts; n++) {
-            if (strcmp(ext, layer_exts[debug_layer].exts[n].extensionName) == 0) {
+        for (int n = 0; n < layer_exts[debug_layer].num_exts; ++n)
+        {
+            if (strcmp(ext, layer_exts[debug_layer].exts[n].extensionName) == 0)
+            {
                 PL_ARRAY_APPEND(tmp, exts, ext);
                 vk_link_struct(&info, &debug_layer_settings);
                 goto debug_extra_ext_done;
             }
         }
 
-        pl_warn(log, "%s not available, debug_extra options were not applied.",
-                VK_EXT_LAYER_SETTINGS_EXTENSION_NAME);
+        pl_warn(log, "%s not available, debug_extra options were not applied.", VK_EXT_LAYER_SETTINGS_EXTENSION_NAME);
     }
 
-debug_extra_ext_done: ;
+debug_extra_ext_done:;
 
     info.ppEnabledExtensionNames = exts.elem;
     info.enabledExtensionCount = exts.num;
@@ -897,27 +936,33 @@ debug_extra_ext_done: ;
     info.enabledLayerCount = layers.num;
 
     pl_info(log, "Creating vulkan instance%s", exts.num ? " with extensions:" : "");
-    for (int i = 0; i < exts.num; i++)
+    for (int i = 0; i < exts.num; ++i)
+    {
         pl_info(log, "    %s", exts.elem[i]);
+    }
 
-    if (layers.num) {
+    if (layers.num)
+    {
         pl_info(log, "  and layers:");
-        for (int i = 0; i < layers.num; i++)
+        for (int i = 0; i < layers.num; ++i)
+        {
             pl_info(log, "    %s", layers.elem[i]);
+        }
     }
 
     start = pl_clock_now();
     PL_VK_LOAD_FUN(NULL, CreateInstance, get_addr);
     VkResult res = CreateInstance(&info, PL_VK_ALLOC, &inst);
     pl_log_cpu_time(log, start, pl_clock_now(), "creating vulkan instance");
-    if (res != VK_SUCCESS) {
+    if (res != VK_SUCCESS)
+    {
         pl_fatal(log, "Failed creating instance: %s", vk_res_str(res));
         goto error;
     }
 
     struct pl_vk_inst_t *pl_vk = pl_zalloc_obj(NULL, pl_vk, struct priv);
     struct priv *p = PL_PRIV(pl_vk);
-    *pl_vk = (struct pl_vk_inst_t) {
+    *pl_vk = (struct pl_vk_inst_t){
         .instance = inst,
         .api_version = api_ver,
         .get_proc_addr = get_addr,
@@ -928,7 +973,8 @@ debug_extra_ext_done: ;
     };
 
     // Set up a debug callback to catch validation messages
-    if (debug) {
+    if (debug)
+    {
         PL_VK_LOAD_FUN(inst, CreateDebugUtilsMessengerEXT, get_addr);
         CreateDebugUtilsMessengerEXT(inst, &dinfo, PL_VK_ALLOC, &p->debug_utils_cb);
     }
@@ -938,7 +984,8 @@ debug_extra_ext_done: ;
 
 error:
     pl_fatal(log, "Failed initializing vulkan instance");
-    if (inst) {
+    if (inst)
+    {
         PL_VK_LOAD_FUN(inst, DestroyInstance, get_addr);
         DestroyInstance(inst, PL_VK_ALLOC);
     }
@@ -946,16 +993,20 @@ error:
     return NULL;
 }
 
-const struct pl_vulkan_params pl_vulkan_default_params = { PL_VULKAN_DEFAULTS };
+const struct pl_vulkan_params pl_vulkan_default_params = {PL_VULKAN_DEFAULTS};
 
 void pl_vulkan_destroy(pl_vulkan *pl_vk)
 {
     if (!*pl_vk)
+    {
         return;
+    }
 
     struct vk_ctx *vk = PL_PRIV(*pl_vk);
-    if (vk->dev) {
-        if ((*pl_vk)->gpu) {
+    if (vk->dev)
+    {
+        if ((*pl_vk)->gpu)
+        {
             PL_DEBUG(vk, "Waiting for remaining commands...");
             pl_gpu_finish((*pl_vk)->gpu);
             pl_assert(vk->cmds_pending.num == 0);
@@ -963,51 +1014,65 @@ void pl_vulkan_destroy(pl_vulkan *pl_vk)
             pl_gpu_destroy((*pl_vk)->gpu);
         }
         vk_malloc_destroy(&vk->ma);
-        for (int i = 0; i < vk->pools.num; i++)
+        for (int i = 0; i < vk->pools.num; ++i)
+        {
             vk_cmdpool_destroy(vk->pools.elem[i]);
+        }
 
         if (!vk->imported)
+        {
             vk->DestroyDevice(vk->dev, PL_VK_ALLOC);
+        }
     }
 
-    for (int i = 0; i < vk->queue_locks.num; i++) {
-        for (int n = 0; n < vk->queue_locks.elem[i].num; n++)
+    for (int i = 0; i < vk->queue_locks.num; ++i)
+    {
+        for (int n = 0; n < vk->queue_locks.elem[i].num; ++n)
+        {
             pl_mutex_destroy(&vk->queue_locks.elem[i].elem[n]);
+        }
     }
 
     pl_vk_inst_destroy(&vk->internal_instance);
     pl_mutex_destroy(&vk->lock);
-    pl_free_ptr((void **) pl_vk);
+    pl_free_ptr((void **)pl_vk);
 }
 
-static bool supports_surf(pl_log log, VkInstance inst,
-                          PFN_vkGetInstanceProcAddr get_addr,
-                          VkPhysicalDevice physd, VkSurfaceKHR surf)
+static bool supports_surf(pl_log log, VkInstance inst, PFN_vkGetInstanceProcAddr get_addr, VkPhysicalDevice physd,
+                          VkSurfaceKHR surf)
 {
     // Hack for the VK macro's logging to work
-    struct { pl_log log; } *vk = (void *) &log;
+    struct
+    {
+        pl_log log;
+    } *vk = (void *)&log;
 
     PL_VK_LOAD_FUN(inst, GetPhysicalDeviceQueueFamilyProperties, get_addr);
     PL_VK_LOAD_FUN(inst, GetPhysicalDeviceSurfaceSupportKHR, get_addr);
     uint32_t qfnum = 0;
     GetPhysicalDeviceQueueFamilyProperties(physd, &qfnum, NULL);
 
-    for (int i = 0; i < qfnum; i++) {
+    for (int i = 0; i < qfnum; ++i)
+    {
         VkBool32 sup = false;
         VK(GetPhysicalDeviceSurfaceSupportKHR(physd, i, surf, &sup));
         if (sup)
+        {
             return true;
+        }
     }
 
 error:
     return false;
 }
 
-VkPhysicalDevice pl_vulkan_choose_device(pl_log log,
-                                const struct pl_vulkan_device_params *params)
+VkPhysicalDevice pl_vulkan_choose_device(pl_log log, const struct pl_vulkan_device_params *params)
 {
     // Hack for the VK macro's logging to work
-    struct { pl_log log; } *vk = (void *) &log;
+    struct
+    {
+        pl_log log;
+    } *vk = (void *)&log;
     PL_INFO(vk, "Probing for vulkan devices:");
 
     pl_assert(params->instance);
@@ -1016,7 +1081,9 @@ VkPhysicalDevice pl_vulkan_choose_device(pl_log log,
 
     PFN_vkGetInstanceProcAddr get_addr;
     if (!(get_addr = get_proc_addr_fallback(log, params->get_proc_addr)))
+    {
         return NULL;
+    }
 
     PL_VK_LOAD_FUN(inst, EnumeratePhysicalDevices, get_addr);
     PL_VK_LOAD_FUN(inst, GetPhysicalDeviceProperties2, get_addr);
@@ -1030,19 +1097,24 @@ VkPhysicalDevice pl_vulkan_choose_device(pl_log log,
     VK(EnumeratePhysicalDevices(inst, &num, devices));
     pl_log_cpu_time(log, start, pl_clock_now(), "enumerating physical devices");
 
-    static const struct { const char *name; int priority; } types[] = {
-        [VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU]   = {"discrete",   5},
+    static const struct
+    {
+        const char *name;
+        int priority;
+    } types[] = {
+        [VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU] = {"discrete", 5},
         [VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU] = {"integrated", 4},
-        [VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU]    = {"virtual",    3},
-        [VK_PHYSICAL_DEVICE_TYPE_CPU]            = {"software",   2},
-        [VK_PHYSICAL_DEVICE_TYPE_OTHER]          = {"other",      1},
+        [VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU] = {"virtual", 3},
+        [VK_PHYSICAL_DEVICE_TYPE_CPU] = {"software", 2},
+        [VK_PHYSICAL_DEVICE_TYPE_OTHER] = {"other", 1},
     };
 
     static const uint8_t nil[VK_UUID_SIZE] = {0};
     bool uuid_set = memcmp(params->device_uuid, nil, VK_UUID_SIZE) != 0;
 
     int best = -1;
-    for (int i = 0; i < num; i++) {
+    for (int i = 0; i < num; ++i)
+    {
         VkPhysicalDeviceIDPropertiesKHR id_props = {
             .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES_KHR,
         };
@@ -1059,43 +1131,60 @@ VkPhysicalDevice pl_vulkan_choose_device(pl_log log,
                 PRINTF_VER(prop.properties.apiVersion), dtype);
         PL_INFO(vk, "           uuid: %s", PRINT_UUID(id_props.deviceUUID));
 
-        if (params->surface) {
-            if (!supports_surf(log, inst, get_addr, devices[i], params->surface)) {
+        if (params->surface)
+        {
+            if (!supports_surf(log, inst, get_addr, devices[i], params->surface))
+            {
                 PL_DEBUG(vk, "      -> excluding due to lack of surface support");
                 continue;
             }
         }
 
-        if (uuid_set) {
-            if (memcmp(id_props.deviceUUID, params->device_uuid, VK_UUID_SIZE) == 0) {
+        if (uuid_set)
+        {
+            if (memcmp(id_props.deviceUUID, params->device_uuid, VK_UUID_SIZE) == 0)
+            {
                 dev = devices[i];
                 continue;
-            } else {
+            }
+            else
+            {
                 PL_DEBUG(vk, "     -> excluding due to UUID mismatch");
                 continue;
             }
-        } else if (params->device_name && params->device_name[0] != '\0') {
-            if (strcmp(params->device_name, prop.properties.deviceName) == 0) {
-                dev = devices[i];
-                continue;
-            } else {
-                PL_DEBUG(vk, "      -> excluding due to name mismatch");
-                continue;
+        }
+        else
+        {
+            if (params->device_name && (params->device_name[0] != '\0'))
+            {
+                if (strcmp(params->device_name, prop.properties.deviceName) == 0)
+                {
+                    dev = devices[i];
+                    continue;
+                }
+                else
+                {
+                    PL_DEBUG(vk, "      -> excluding due to name mismatch");
+                    continue;
+                }
             }
         }
 
-        if (!params->allow_software && t == VK_PHYSICAL_DEVICE_TYPE_CPU) {
+        if (!params->allow_software && (t == VK_PHYSICAL_DEVICE_TYPE_CPU))
+        {
             PL_DEBUG(vk, "      -> excluding due to !params->allow_software");
             continue;
         }
 
-        if (prop.properties.apiVersion < PL_VK_MIN_VERSION) {
+        if (prop.properties.apiVersion < PL_VK_MIN_VERSION)
+        {
             PL_DEBUG(vk, "      -> excluding due to too low API version");
             continue;
         }
 
         int priority = t < PL_ARRAY_SIZE(types) ? types[t].priority : 0;
-        if (priority > best) {
+        if (priority > best)
+        {
             dev = devices[i];
             best = priority;
         }
@@ -1106,7 +1195,9 @@ error:
     return dev;
 }
 
-static void queue_lock_noop(void *priv, uint32_t qf, uint32_t qidx) {}
+static void queue_lock_noop(void *priv, uint32_t qf, uint32_t qidx)
+{
+}
 
 static void lock_queue_internal(void *priv, uint32_t qf, uint32_t qidx)
 {
@@ -1123,30 +1214,33 @@ static void unlock_queue_internal(void *priv, uint32_t qf, uint32_t qidx)
 static bool has_synchronized_queues(const VkPhysicalDeviceFeatures2 *features)
 {
 #ifdef VK_KHR_internally_synchronized_queues
-    const VkPhysicalDeviceInternallySynchronizedQueuesFeaturesKHR *isq = vk_find_struct(features,
-            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INTERNALLY_SYNCHRONIZED_QUEUES_FEATURES_KHR);
+    const VkPhysicalDeviceInternallySynchronizedQueuesFeaturesKHR *isq =
+        vk_find_struct(features, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_INTERNALLY_SYNCHRONIZED_QUEUES_FEATURES_KHR);
     return isq && isq->internallySynchronizedQueues;
 #else
     return false;
 #endif
 }
 
-static void init_queue_locks(struct vk_ctx *vk, uint32_t qfnum,
-                             const VkQueueFamilyProperties *qfs)
+static void init_queue_locks(struct vk_ctx *vk, uint32_t qfnum, const VkQueueFamilyProperties *qfs)
 {
-    if (has_synchronized_queues(&vk->features)) {
+    if (has_synchronized_queues(&vk->features))
+    {
         vk->lock_queue = queue_lock_noop;
         vk->unlock_queue = queue_lock_noop;
         return;
     }
     vk->queue_locks.elem = pl_calloc_ptr(vk->alloc, qfnum, vk->queue_locks.elem);
     vk->queue_locks.num = qfnum;
-    for (int i = 0; i < qfnum; i++) {
+    for (int i = 0; i < qfnum; ++i)
+    {
         const uint32_t qnum = qfs[i].queueCount;
         vk->queue_locks.elem[i].elem = pl_calloc(vk->alloc, qnum, sizeof(pl_mutex));
         vk->queue_locks.elem[i].num = qnum;
-        for (int n = 0; n < qnum; n++)
+        for (int n = 0; n < qnum; ++n)
+        {
             pl_mutex_init(&vk->queue_locks.elem[i].elem[n]);
+        }
     }
 
     vk->lock_queue = lock_queue_internal;
@@ -1160,23 +1254,27 @@ static void init_queue_locks(struct vk_ctx *vk, uint32_t qfnum,
 static int find_qf(VkQueueFamilyProperties *qfs, int qfnum, VkQueueFlags flags)
 {
     int idx = -1;
-    for (int i = 0; i < qfnum; i++) {
+    for (int i = 0; i < qfnum; ++i)
+    {
         if ((qfs[i].queueFlags & flags) != flags)
+        {
             continue;
+        }
 
         // QF is more specialized. Since we don't care about other bits like
         // SPARSE_BIT, mask the ones we're interestew in
-        const VkQueueFlags mask = VK_QUEUE_GRAPHICS_BIT |
-                                  VK_QUEUE_TRANSFER_BIT |
-                                  VK_QUEUE_COMPUTE_BIT;
+        const VkQueueFlags mask = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_TRANSFER_BIT | VK_QUEUE_COMPUTE_BIT;
 
-        if (idx < 0 || (qfs[i].queueFlags & mask) < (qfs[idx].queueFlags & mask))
+        if ((idx < 0) || ((qfs[i].queueFlags & mask) < (qfs[idx].queueFlags & mask)))
+        {
             idx = i;
+        }
 
         // QF has more queues (at the same specialization level)
-        if (qfs[i].queueFlags == qfs[idx].queueFlags &&
-            qfs[i].queueCount > qfs[idx].queueCount)
+        if ((qfs[i].queueFlags == qfs[idx].queueFlags) && (qfs[i].queueCount > qfs[idx].queueCount))
+        {
             idx = i;
+        }
     }
 
     return idx;
@@ -1186,10 +1284,12 @@ static const struct vk_fun *promote_vk_fun(void *parent, const struct vk_fun *f)
 {
     // Functions get their extension suffix stripped when promoted
     // to core. Strip the suffixes to query core alias of the function.
-    static const char *const ext_suffixes[] = { "KHR", "EXT" };
+    static const char *const ext_suffixes[] = {"KHR", "EXT"};
     pl_str fun_name = pl_str0(f->name);
-    for (int i = 0; i < PL_ARRAY_SIZE(ext_suffixes); i++) {
-        if (pl_str_eatend0(&fun_name, ext_suffixes[i])) {
+    for (int i = 0; i < PL_ARRAY_SIZE(ext_suffixes); ++i)
+    {
+        if (pl_str_eatend0(&fun_name, ext_suffixes[i]))
+        {
             struct vk_fun *pf = (struct vk_fun *)pl_memdup_ptr(parent, f);
             pf->name = pl_strdup0(pf, fun_name);
             return pf;
@@ -1210,42 +1310,55 @@ static bool device_init(struct vk_ctx *vk, const struct pl_vulkan_params *params
     vk->GetPhysicalDeviceQueueFamilyProperties(vk->physd, &qfnum, qfs);
 
     PL_DEBUG(vk, "Queue families supported by device:");
-    for (int i = 0; i < qfnum; i++) {
-        PL_DEBUG(vk, "    %d: flags 0x%"PRIx32" num %"PRIu32, i,
-                 qfs[i].queueFlags, qfs[i].queueCount);
+    for (int i = 0; i < qfnum; ++i)
+    {
+        PL_DEBUG(vk, "    %d: flags 0x%" PRIx32 " num %" PRIu32, i, qfs[i].queueFlags, qfs[i].queueCount);
     }
 
     VkQueueFlagBits gfx_flags = VK_QUEUE_GRAPHICS_BIT;
     if (!params->async_compute)
+    {
         gfx_flags |= VK_QUEUE_COMPUTE_BIT;
+    }
 
-    int idx_gfx  = find_qf(qfs, qfnum, gfx_flags);
+    int idx_gfx = find_qf(qfs, qfnum, gfx_flags);
     int idx_comp = find_qf(qfs, qfnum, VK_QUEUE_COMPUTE_BIT);
-    int idx_tf   = find_qf(qfs, qfnum, VK_QUEUE_TRANSFER_BIT);
+    int idx_tf = find_qf(qfs, qfnum, VK_QUEUE_TRANSFER_BIT);
     if (idx_tf < 0)
+    {
         idx_tf = idx_comp;
+    }
 
     if (!params->async_compute)
+    {
         idx_comp = idx_gfx;
+    }
     if (!params->async_transfer)
+    {
         idx_tf = idx_gfx;
+    }
 
     PL_DEBUG(vk, "Using graphics queue %d", idx_gfx);
     if (idx_tf != idx_gfx)
+    {
         PL_INFO(vk, "Using async transfer (queue %d)", idx_tf);
+    }
     if (idx_comp != idx_gfx)
+    {
         PL_INFO(vk, "Using async compute (queue %d)", idx_comp);
+    }
 
     // Vulkan requires at least one GRAPHICS+COMPUTE queue, so if this fails
     // something is horribly wrong.
-    pl_assert(idx_gfx >= 0 && idx_comp >= 0 && idx_tf >= 0);
+    pl_assert((idx_gfx >= 0) && (idx_comp >= 0) && (idx_tf >= 0));
 
     // If needed, ensure we can actually present to the surface using this queue
-    if (params->surface) {
+    if (params->surface)
+    {
         VkBool32 sup = false;
-        VK(vk->GetPhysicalDeviceSurfaceSupportKHR(vk->physd, idx_gfx,
-                                                  params->surface, &sup));
-        if (!sup) {
+        VK(vk->GetPhysicalDeviceSurfaceSupportKHR(vk->physd, idx_gfx, params->surface, &sup));
+        if (!sup)
+        {
             PL_FATAL(vk, "Queue family does not support surface presentation!");
             goto error;
         }
@@ -1260,55 +1373,70 @@ static bool device_init(struct vk_ctx *vk, const struct pl_vulkan_params *params
     pl_log_cpu_time(vk->log, start, pl_clock_now(), "enumerating device extensions");
 
     PL_DEBUG(vk, "Available device extensions:");
-    for (int i = 0; i < num_exts_avail; i++)
+    for (int i = 0; i < num_exts_avail; ++i)
+    {
         PL_DEBUG(vk, "    %s", exts_avail[i].extensionName);
+    }
 
     // Add all extensions we need
     if (params->surface)
+    {
         PL_ARRAY_APPEND(vk->alloc, vk->exts, VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+    }
 
     // Keep track of all optional function pointers associated with extensions
     PL_ARRAY(const struct vk_fun *) ext_funs = {0};
 
     // Add all optional device-level extensions extensions
-    for (int i = 0; i < PL_ARRAY_SIZE(vk_device_extensions); i++) {
+    for (int i = 0; i < PL_ARRAY_SIZE(vk_device_extensions); ++i)
+    {
         const struct vk_ext *ext = &vk_device_extensions[i];
         uint32_t core_ver = vk_ext_promoted_ver(ext->name);
-        if (core_ver && vk->api_ver >= core_ver) {
+        if (core_ver && (vk->api_ver >= core_ver))
+        {
             // Layer is already implicitly enabled by the API version
-            for (const struct vk_fun *f = ext->funs; f && f->name; f++)
+            for (const struct vk_fun *f = ext->funs; f && f->name; ++f)
+            {
                 PL_ARRAY_APPEND(tmp, ext_funs, promote_vk_fun(tmp, f));
+            }
             continue;
         }
 
-        for (int n = 0; n < num_exts_avail; n++) {
-            if (strcmp(ext->name, exts_avail[n].extensionName) == 0) {
+        for (int n = 0; n < num_exts_avail; ++n)
+        {
+            if (strcmp(ext->name, exts_avail[n].extensionName) == 0)
+            {
                 PL_ARRAY_APPEND(vk->alloc, vk->exts, ext->name);
-                for (const struct vk_fun *f = ext->funs; f && f->name; f++)
+                for (const struct vk_fun *f = ext->funs; f && f->name; ++f)
+                {
                     PL_ARRAY_APPEND(tmp, ext_funs, f);
+                }
                 break;
             }
         }
     }
 
     // Add extra user extensions
-    for (int i = 0; i < params->num_extensions; i++)
+    for (int i = 0; i < params->num_extensions; ++i)
+    {
         PL_ARRAY_APPEND(vk->alloc, vk->exts, params->extensions[i]);
+    }
 
     // Add optional extra user extensions
-    for (int i = 0; i < params->num_opt_extensions; i++) {
+    for (int i = 0; i < params->num_opt_extensions; ++i)
+    {
         const char *ext = params->opt_extensions[i];
-        for (int n = 0; n < num_exts_avail; n++) {
-            if (strcmp(ext, exts_avail[n].extensionName) == 0) {
+        for (int n = 0; n < num_exts_avail; ++n)
+        {
+            if (strcmp(ext, exts_avail[n].extensionName) == 0)
+            {
                 PL_ARRAY_APPEND(vk->alloc, vk->exts, ext);
                 break;
             }
         }
     }
 
-    VkPhysicalDeviceFeatures2 features = {
-        .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2_KHR
-    };
+    VkPhysicalDeviceFeatures2 features = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2_KHR};
 
     vk_features_normalize(tmp, &pl_vulkan_required_features, vk->api_ver, &features);
     vk_features_normalize(tmp, &pl_vulkan_recommended_features, vk->api_ver, &features);
@@ -1317,8 +1445,10 @@ static bool device_init(struct vk_ctx *vk, const struct pl_vulkan_params *params
     // Explicitly clear the features struct before querying feature support
     // from the driver. This way, we don't mistakenly mark as supported
     // features coming from structs the driver doesn't have support for.
-    VkPhysicalDeviceFeatures2 *features_sup = vk_chain_memdup(tmp, &features);;
-    for (VkBaseOutStructure *out = (void *) features_sup; out; out = out->pNext) {
+    VkPhysicalDeviceFeatures2 *features_sup = vk_chain_memdup(tmp, &features);
+    ;
+    for (VkBaseOutStructure *out = (void *)features_sup; out; out = out->pNext)
+    {
         const size_t size = vk_struct_size(out->sType);
         memset(&out[1], 0, size - sizeof(out[0]));
     }
@@ -1326,19 +1456,23 @@ static bool device_init(struct vk_ctx *vk, const struct pl_vulkan_params *params
     vk->GetPhysicalDeviceFeatures2(vk->physd, features_sup);
 
     // Filter out unsupported features
-    for (VkBaseOutStructure *f = (VkBaseOutStructure *) &features; f; f = f->pNext) {
+    for (VkBaseOutStructure *f = (VkBaseOutStructure *)&features; f; f = f->pNext)
+    {
         const VkBaseInStructure *sup = vk_find_struct(features_sup, f->sType);
-        VkBool32 *flags = (VkBool32 *) &f[1];
-        const VkBool32 *flags_sup = (const VkBool32 *) &sup[1];
+        VkBool32 *flags = (VkBool32 *)&f[1];
+        const VkBool32 *flags_sup = (const VkBool32 *)&sup[1];
         const size_t size = vk_struct_size(f->sType) - sizeof(VkBaseOutStructure);
-        for (int i = 0; i < size / sizeof(VkBool32); i++)
+        for (int i = 0; i < size / sizeof(VkBool32); ++i)
+        {
             flags[i] &= flags_sup[i];
+        }
     }
 
     // Construct normalized output chain
     vk->features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
     vk_features_normalize(vk->alloc, &features, vk->api_ver, &vk->features);
-    if (!check_required_features(vk)) {
+    if (!check_required_features(vk))
+    {
         PL_FATAL(vk, "Vulkan device does not support all required features!");
         goto error;
     }
@@ -1346,24 +1480,30 @@ static bool device_init(struct vk_ctx *vk, const struct pl_vulkan_params *params
     VkDeviceQueueCreateFlags qflags = 0;
 #ifdef VK_KHR_internally_synchronized_queues
     if (has_synchronized_queues(&vk->features))
+    {
         qflags |= VK_DEVICE_QUEUE_CREATE_INTERNALLY_SYNCHRONIZED_BIT_KHR;
+    }
 #endif
 
     // Enable all queues at device creation time, to maximize compatibility
     // with other API users (e.g. FFmpeg)
     PL_ARRAY(VkDeviceQueueCreateInfo) qinfos = {0};
-    for (int i = 0; i < qfnum; i++) {
-        bool use_qf = i == idx_gfx || i == idx_comp || i == idx_tf;
+    for (int i = 0; i < qfnum; ++i)
+    {
+        bool use_qf = (i == idx_gfx) || (i == idx_comp) || (i == idx_tf);
         use_qf |= qfs[i].queueFlags & params->extra_queues;
         if (!use_qf)
+        {
             continue;
-        PL_ARRAY_APPEND(tmp, qinfos, (VkDeviceQueueCreateInfo) {
-            .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
-            .flags = qflags,
-            .queueFamilyIndex = i,
-            .queueCount = qfs[i].queueCount,
-            .pQueuePriorities = pl_calloc(tmp, qfs[i].queueCount, sizeof(float)),
-        });
+        }
+        PL_ARRAY_APPEND(tmp, qinfos,
+                        (VkDeviceQueueCreateInfo){
+                            .sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO,
+                            .flags = qflags,
+                            .queueFamilyIndex = i,
+                            .queueCount = qfs[i].queueCount,
+                            .pQueuePriorities = pl_calloc(tmp, qfs[i].queueCount, sizeof(float)),
+                        });
     }
 
     VkDeviceCreateInfo dinfo = {
@@ -1378,55 +1518,72 @@ static bool device_init(struct vk_ctx *vk, const struct pl_vulkan_params *params
     init_queue_locks(vk, qfnum, qfs);
 
     PL_INFO(vk, "Creating vulkan device%s", vk->exts.num ? " with extensions:" : "");
-    for (int i = 0; i < vk->exts.num; i++)
+    for (int i = 0; i < vk->exts.num; ++i)
+    {
         PL_INFO(vk, "    %s", vk->exts.elem[i]);
+    }
 
     start = pl_clock_now();
     VK(vk->CreateDevice(vk->physd, &dinfo, PL_VK_ALLOC, &vk->dev));
     pl_log_cpu_time(vk->log, start, pl_clock_now(), "creating vulkan device");
 
     // Load all mandatory device-level functions
-    for (int i = 0; i < PL_ARRAY_SIZE(vk_dev_funs); i++)
+    for (int i = 0; i < PL_ARRAY_SIZE(vk_dev_funs); ++i)
+    {
         load_vk_fun(vk, &vk_dev_funs[i]);
+    }
 
     // Load all of the optional functions from the extensions we enabled
-    for (int i = 0; i < ext_funs.num; i++)
+    for (int i = 0; i < ext_funs.num; ++i)
+    {
         load_vk_fun(vk, ext_funs.elem[i]);
+    }
 
     // Create the command pools for the queues we care about
     const uint32_t qmax = PL_DEF(params->queue_count, UINT32_MAX);
-    for (int i = 0; i < qfnum; i++) {
-        if (i != idx_gfx && i != idx_tf && i != idx_comp)
+    for (int i = 0; i < qfnum; ++i)
+    {
+        if ((i != idx_gfx) && (i != idx_tf) && (i != idx_comp))
+        {
             continue; // ignore QFs not used internally
+        }
 
         int qnum = qfs[i].queueCount;
-        if (qmax < qnum) {
+        if (qmax < qnum)
+        {
             PL_DEBUG(vk, "Restricting QF %d from %d queues to %d", i, qnum, qmax);
             qnum = qmax;
         }
 
         struct vk_cmdpool *pool = vk_cmdpool_create(vk, i, qnum, qfs[i], qflags);
         if (!pool)
+        {
             goto error;
+        }
         PL_ARRAY_APPEND(vk->alloc, vk->pools, pool);
 
         // Update the pool_* pointers based on the corresponding index
         const char *qf_name = NULL;
-        if (i == idx_tf) {
+        if (i == idx_tf)
+        {
             vk->pool_transfer = pool;
             qf_name = "transfer";
         }
-        if (i == idx_comp) {
+        if (i == idx_comp)
+        {
             vk->pool_compute = pool;
             qf_name = "compute";
         }
-        if (i == idx_gfx) {
+        if (i == idx_gfx)
+        {
             vk->pool_graphics = pool;
             qf_name = "graphics";
         }
 
-        for (int n = 0; n < pool->num_queues; n++)
+        for (int n = 0; n < pool->num_queues; ++n)
+        {
             PL_VK_NAME_HANDLE(QUEUE, pool->queues[n], qf_name);
+        }
     }
 
     pl_free(tmp);
@@ -1451,8 +1608,7 @@ static void unlock_queue(pl_vulkan pl_vk, uint32_t qf, uint32_t qidx)
     vk->unlock_queue(vk->queue_ctx, qf, qidx);
 }
 
-static bool finalize_context(struct pl_vulkan_t *pl_vk, int max_glsl_version,
-                             bool no_compute)
+static bool finalize_context(struct pl_vulkan_t *pl_vk, int max_glsl_version, bool no_compute)
 {
     struct vk_ctx *vk = PL_PRIV(pl_vk);
 
@@ -1462,19 +1618,23 @@ static bool finalize_context(struct pl_vulkan_t *pl_vk, int max_glsl_version,
 
     vk->ma = vk_malloc_create(vk);
     if (!vk->ma)
+    {
         return false;
+    }
 
     pl_vk->gpu = pl_gpu_create_vk(vk);
     if (!pl_vk->gpu)
+    {
         return false;
+    }
 
     // Blacklist / restrict features
-    struct pl_glsl_version *glsl = (struct pl_glsl_version *) &pl_vk->gpu->glsl;
-    if (max_glsl_version) {
+    struct pl_glsl_version *glsl = (struct pl_glsl_version *)&pl_vk->gpu->glsl;
+    if (max_glsl_version)
+    {
         glsl->version = PL_MIN(glsl->version, max_glsl_version);
         glsl->version = PL_MAX(glsl->version, 140); // required for GL_KHR_vulkan_glsl
-        PL_INFO(vk, "Restricting GLSL version to %d... new version is %d",
-                max_glsl_version, glsl->version);
+        PL_INFO(vk, "Restricting GLSL version to %d... new version is %d", max_glsl_version, glsl->version);
     }
 
     glsl->compute &= !no_compute;
@@ -1493,20 +1653,27 @@ static bool finalize_context(struct pl_vulkan_t *pl_vk, int max_glsl_version,
     pl_vk->lock_queue = lock_queue;
     pl_vk->unlock_queue = unlock_queue;
 
-    for (int i = 0; i < vk->pools.num; i++) {
-        struct pl_vulkan_queue *queues = (struct pl_vulkan_queue *) pl_vk->queues;
-        queues[i] = (struct pl_vulkan_queue) {
+    for (int i = 0; i < vk->pools.num; ++i)
+    {
+        struct pl_vulkan_queue *queues = (struct pl_vulkan_queue *)pl_vk->queues;
+        queues[i] = (struct pl_vulkan_queue){
             .index = vk->pools.elem[i]->qf,
             .count = vk->pools.elem[i]->num_queues,
             .flags = vk->pools.elem[i]->flags,
         };
 
         if (vk->pools.elem[i] == vk->pool_graphics)
+        {
             pl_vk->queue_graphics = queues[i];
+        }
         if (vk->pools.elem[i] == vk->pool_compute)
+        {
             pl_vk->queue_compute = queues[i];
+        }
         if (vk->pools.elem[i] == vk->pool_transfer)
+        {
             pl_vk->queue_transfer = queues[i];
+        }
     }
 
     pl_assert(vk->lock_queue);
@@ -1514,25 +1681,21 @@ static bool finalize_context(struct pl_vulkan_t *pl_vk, int max_glsl_version,
     return true;
 }
 
-static void print_device_props(struct vk_ctx *vk,
-                               const VkPhysicalDeviceIDPropertiesKHR *id_props)
+static void print_device_props(struct vk_ctx *vk, const VkPhysicalDeviceIDPropertiesKHR *id_props)
 {
     const VkPhysicalDeviceProperties *props = &vk->props;
     const VkPhysicalDeviceDriverProperties *driver_props = &vk->driver_props;
 
     PL_INFO(vk, "    Device Name: %s", props->deviceName);
-    PL_INFO(vk, "    Device ID: %"PRIx32":%"PRIx32, props->vendorID,
-            props->deviceID);
+    PL_INFO(vk, "    Device ID: %" PRIx32 ":%" PRIx32, props->vendorID, props->deviceID);
     PL_INFO(vk, "    Device UUID: %s", PRINT_UUID(id_props->deviceUUID));
-    PL_INFO(vk, "    Driver version: %"PRIx32, props->driverVersion);
+    PL_INFO(vk, "    Driver version: %" PRIx32, props->driverVersion);
     PL_INFO(vk, "    API version: %d.%d.%d", PRINTF_VER(props->apiVersion));
     PL_INFO(vk, "    Driver ID: %s", vk_driver_id_name(driver_props->driverID));
     PL_INFO(vk, "    Driver name: %s", driver_props->driverName);
     PL_INFO(vk, "    Driver info: %s", driver_props->driverInfo);
-    PL_INFO(vk, "    Conformance version: %u.%u.%u.%u",
-            driver_props->conformanceVersion.major,
-            driver_props->conformanceVersion.minor,
-            driver_props->conformanceVersion.subminor,
+    PL_INFO(vk, "    Conformance version: %u.%u.%u.%u", driver_props->conformanceVersion.major,
+            driver_props->conformanceVersion.minor, driver_props->conformanceVersion.subminor,
             driver_props->conformanceVersion.patch);
     PL_INFO(vk, "    Driver UUID: %s", PRINT_UUID(id_props->driverUUID));
 }
@@ -1542,7 +1705,7 @@ pl_vulkan pl_vulkan_create(pl_log log, const struct pl_vulkan_params *params)
     params = PL_DEF(params, &pl_vulkan_default_params);
     struct pl_vulkan_t *pl_vk = pl_zalloc_obj(NULL, pl_vk, struct vk_ctx);
     struct vk_ctx *vk = PL_PRIV(pl_vk);
-    *vk = (struct vk_ctx) {
+    *vk = (struct vk_ctx){
         .vulkan = pl_vk,
         .alloc = pl_vk,
         .log = log,
@@ -1552,9 +1715,12 @@ pl_vulkan pl_vulkan_create(pl_log log, const struct pl_vulkan_params *params)
 
     pl_mutex_init_type(&vk->lock, PL_MUTEX_RECURSIVE);
     if (!vk->GetInstanceProcAddr)
+    {
         goto error;
+    }
 
-    if (!vk->inst) {
+    if (!vk->inst)
+    {
         pl_assert(!params->surface);
         pl_assert(!params->device);
         PL_DEBUG(vk, "No VkInstance provided, creating one...");
@@ -1565,31 +1731,39 @@ pl_vulkan pl_vulkan_create(pl_log log, const struct pl_vulkan_params *params)
         iparams.get_proc_addr = params->get_proc_addr;
         vk->internal_instance = pl_vk_inst_create(log, &iparams);
         if (!vk->internal_instance)
+        {
             goto error;
+        }
         vk->inst = vk->internal_instance->instance;
     }
 
     // Directly load all mandatory instance-level function pointers, since
     // these will be required for all further device creation logic
-    for (int i = 0; i < PL_ARRAY_SIZE(vk_inst_funs); i++)
+    for (int i = 0; i < PL_ARRAY_SIZE(vk_inst_funs); ++i)
+    {
         load_vk_fun(vk, &vk_inst_funs[i]);
+    }
 
     // Choose the physical device
-    if (params->device) {
+    if (params->device)
+    {
         PL_DEBUG(vk, "Using specified VkPhysicalDevice");
         vk->physd = params->device;
-    } else {
+    }
+    else
+    {
         struct pl_vulkan_device_params dparams = {
-            .instance       = vk->inst,
-            .get_proc_addr  = params->get_proc_addr,
-            .surface        = params->surface,
-            .device_name    = params->device_name,
+            .instance = vk->inst,
+            .get_proc_addr = params->get_proc_addr,
+            .surface = params->surface,
+            .device_name = params->device_name,
             .allow_software = params->allow_software,
         };
         memcpy(dparams.device_uuid, params->device_uuid, VK_UUID_SIZE);
 
         vk->physd = pl_vulkan_choose_device(log, &dparams);
-        if (!vk->physd) {
+        if (!vk->physd)
+        {
             PL_FATAL(vk, "Found no suitable device, giving up.");
             goto error;
         }
@@ -1618,14 +1792,17 @@ pl_vulkan pl_vulkan_create(pl_log log, const struct pl_vulkan_params *params)
 
     // Needed by device_init
     vk->api_ver = prop.properties.apiVersion;
-    if (params->max_api_version) {
+    if (params->max_api_version)
+    {
         vk->api_ver = PL_MIN(vk->api_ver, params->max_api_version);
-        PL_INFO(vk, "Restricting API version to %d.%d.%d... new version %d.%d.%d",
-                PRINTF_VER(params->max_api_version), PRINTF_VER(vk->api_ver));
+        PL_INFO(vk, "Restricting API version to %d.%d.%d... new version %d.%d.%d", PRINTF_VER(params->max_api_version),
+                PRINTF_VER(vk->api_ver));
     }
 
-    if (vk->api_ver < PL_VK_MIN_VERSION) {
-        PL_FATAL(vk, "Device API version %d.%d.%d is lower than the minimum "
+    if (vk->api_ver < PL_VK_MIN_VERSION)
+    {
+        PL_FATAL(vk,
+                 "Device API version %d.%d.%d is lower than the minimum "
                  "required version of %d.%d.%d, cannot proceed!",
                  PRINTF_VER(vk->api_ver), PRINTF_VER(PL_VK_MIN_VERSION));
         goto error;
@@ -1633,16 +1810,20 @@ pl_vulkan pl_vulkan_create(pl_log log, const struct pl_vulkan_params *params)
 
     // Finally, initialize the logical device and the rest of the vk_ctx
     if (!device_init(vk, params))
+    {
         goto error;
+    }
 
     if (!finalize_context(pl_vk, params->max_glsl_version, params->no_compute))
+    {
         goto error;
+    }
 
     return pl_vk;
 
 error:
     PL_FATAL(vk, "Failed initializing vulkan device");
-    pl_vulkan_destroy((pl_vulkan *) &pl_vk);
+    pl_vulkan_destroy((pl_vulkan *)&pl_vk);
     return NULL;
 }
 
@@ -1652,7 +1833,7 @@ pl_vulkan pl_vulkan_import(pl_log log, const struct pl_vulkan_import_params *par
 
     struct pl_vulkan_t *pl_vk = pl_zalloc_obj(NULL, pl_vk, struct vk_ctx);
     struct vk_ctx *vk = PL_PRIV(pl_vk);
-    *vk = (struct vk_ctx) {
+    *vk = (struct vk_ctx){
         .vulkan = pl_vk,
         .alloc = pl_vk,
         .log = log,
@@ -1668,10 +1849,14 @@ pl_vulkan pl_vulkan_import(pl_log log, const struct pl_vulkan_import_params *par
 
     pl_mutex_init_type(&vk->lock, PL_MUTEX_RECURSIVE);
     if (!vk->GetInstanceProcAddr)
+    {
         goto error;
+    }
 
-    for (int i = 0; i < PL_ARRAY_SIZE(vk_inst_funs); i++)
+    for (int i = 0; i < PL_ARRAY_SIZE(vk_inst_funs); ++i)
+    {
         load_vk_fun(vk, &vk_inst_funs[i]);
+    }
 
     VkPhysicalDeviceDriverProperties driver_props = {
         .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
@@ -1696,14 +1881,17 @@ pl_vulkan pl_vulkan_import(pl_log log, const struct pl_vulkan_import_params *par
     print_device_props(vk, &id_props);
 
     vk->api_ver = prop.properties.apiVersion;
-    if (params->max_api_version) {
+    if (params->max_api_version)
+    {
         vk->api_ver = PL_MIN(vk->api_ver, params->max_api_version);
-        PL_INFO(vk, "Restricting API version to %d.%d.%d... new version %d.%d.%d",
-                PRINTF_VER(params->max_api_version), PRINTF_VER(vk->api_ver));
+        PL_INFO(vk, "Restricting API version to %d.%d.%d... new version %d.%d.%d", PRINTF_VER(params->max_api_version),
+                PRINTF_VER(vk->api_ver));
     }
 
-    if (vk->api_ver < PL_VK_MIN_VERSION) {
-        PL_FATAL(vk, "Device API version %d.%d.%d is lower than the minimum "
+    if (vk->api_ver < PL_VK_MIN_VERSION)
+    {
+        PL_FATAL(vk,
+                 "Device API version %d.%d.%d is lower than the minimum "
                  "required version of %d.%d.%d, cannot proceed!",
                  PRINTF_VER(vk->api_ver), PRINTF_VER(PL_VK_MIN_VERSION));
         goto error;
@@ -1711,115 +1899,143 @@ pl_vulkan pl_vulkan_import(pl_log log, const struct pl_vulkan_import_params *par
 
     vk->features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
     vk_features_normalize(vk->alloc, params->features, 0, &vk->features);
-    if (!check_required_features(vk)) {
+    if (!check_required_features(vk))
+    {
         PL_FATAL(vk, "Imported Vulkan device was not created with all required "
-                 "features!");
+                     "features!");
         goto error;
     }
 
     // Load all mandatory device-level functions
-    for (int i = 0; i < PL_ARRAY_SIZE(vk_dev_funs); i++)
+    for (int i = 0; i < PL_ARRAY_SIZE(vk_dev_funs); ++i)
+    {
         load_vk_fun(vk, &vk_dev_funs[i]);
+    }
 
     // Load all of the optional functions from the extensions enabled
-    for (int i = 0; i < PL_ARRAY_SIZE(vk_device_extensions); i++) {
+    for (int i = 0; i < PL_ARRAY_SIZE(vk_device_extensions); ++i)
+    {
         const struct vk_ext *ext = &vk_device_extensions[i];
         if (!vk_ext_features_enabled(ext->name, &vk->features))
-            continue;
-        uint32_t core_ver = vk_ext_promoted_ver(ext->name);
-        if (core_ver && vk->api_ver >= core_ver) {
-            for (const struct vk_fun *f = ext->funs; f && f->name; f++)
-                load_vk_fun(vk, promote_vk_fun(tmp, f));
+        {
             continue;
         }
-        for (int n = 0; n < params->num_extensions; n++) {
-            if (strcmp(ext->name, params->extensions[n]) == 0) {
-                for (const struct vk_fun *f = ext->funs; f && f->name; f++)
+        uint32_t core_ver = vk_ext_promoted_ver(ext->name);
+        if (core_ver && (vk->api_ver >= core_ver))
+        {
+            for (const struct vk_fun *f = ext->funs; f && f->name; ++f)
+            {
+                load_vk_fun(vk, promote_vk_fun(tmp, f));
+            }
+            continue;
+        }
+        for (int n = 0; n < params->num_extensions; ++n)
+        {
+            if (strcmp(ext->name, params->extensions[n]) == 0)
+            {
+                for (const struct vk_fun *f = ext->funs; f && f->name; ++f)
+                {
                     load_vk_fun(vk, f);
+                }
                 break;
             }
         }
     }
 
-    for (int i = 0; i < params->num_extensions; i++)
+    for (int i = 0; i < params->num_extensions; ++i)
+    {
         PL_ARRAY_APPEND(vk->alloc, vk->exts, params->extensions[i]);
+    }
 
     uint32_t qfnum = 0;
     vk->GetPhysicalDeviceQueueFamilyProperties(vk->physd, &qfnum, NULL);
     VkQueueFamilyProperties *qfs = pl_calloc_ptr(tmp, qfnum, qfs);
     vk->GetPhysicalDeviceQueueFamilyProperties(vk->physd, &qfnum, qfs);
     if (!params->lock_queue)
+    {
         init_queue_locks(vk, qfnum, qfs);
+    }
 
     // Create the command pools for each unique qf that exists
-    struct {
+    struct
+    {
         const struct pl_vulkan_queue *info;
         struct vk_cmdpool **pool;
         VkQueueFlagBits flags; // *any* of these flags provide the cap
-    } qinfos[] = {
-        {
-            .info = &params->queue_graphics,
-            .pool = &vk->pool_graphics,
-            .flags = VK_QUEUE_GRAPHICS_BIT,
-        }, {
-            .info = &params->queue_compute,
-            .pool = &vk->pool_compute,
-            .flags = VK_QUEUE_COMPUTE_BIT,
-        }, {
-            .info = &params->queue_transfer,
-            .pool = &vk->pool_transfer,
-            .flags = VK_QUEUE_TRANSFER_BIT |
-                     VK_QUEUE_GRAPHICS_BIT |
-                     VK_QUEUE_COMPUTE_BIT,
-        }
-    };
+    } qinfos[] = {{
+                      .info = &params->queue_graphics,
+                      .pool = &vk->pool_graphics,
+                      .flags = VK_QUEUE_GRAPHICS_BIT,
+                  },
+                  {
+                      .info = &params->queue_compute,
+                      .pool = &vk->pool_compute,
+                      .flags = VK_QUEUE_COMPUTE_BIT,
+                  },
+                  {
+                      .info = &params->queue_transfer,
+                      .pool = &vk->pool_transfer,
+                      .flags = VK_QUEUE_TRANSFER_BIT | VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT,
+                  }};
 
-    for (int i = 0; i < PL_ARRAY_SIZE(qinfos); i++) {
+    for (int i = 0; i < PL_ARRAY_SIZE(qinfos); ++i)
+    {
         int qf = qinfos[i].info->index;
         struct vk_cmdpool **pool = qinfos[i].pool;
         if (!qinfos[i].info->count)
+        {
             continue;
+        }
 
         // API sanity check
         pl_assert(qfs[qf].queueFlags & qinfos[i].flags);
 
         // See if we already created a pool for this queue family
-        for (int j = 0; j < i; j++) {
-            if (qinfos[j].info->count && qinfos[j].info->index == qf) {
+        for (int j = 0; j < i; ++j)
+        {
+            if (qinfos[j].info->count && (qinfos[j].info->index == qf))
+            {
                 *pool = *qinfos[j].pool;
                 goto next_qf;
             }
         }
 
-        *pool = vk_cmdpool_create(vk, qf, qinfos[i].info->count, qfs[qf],
-                                  qinfos[i].info->flags);
+        *pool = vk_cmdpool_create(vk, qf, qinfos[i].info->count, qfs[qf], qinfos[i].info->flags);
         if (!*pool)
+        {
             goto error;
+        }
         PL_ARRAY_APPEND(vk->alloc, vk->pools, *pool);
 
         // Pre-emptively set "lower priority" pools as well
-        for (int j = i+1; j < PL_ARRAY_SIZE(qinfos); j++) {
+        for (int j = i + 1; j < PL_ARRAY_SIZE(qinfos); ++j)
+        {
             if (qfs[qf].queueFlags & qinfos[j].flags)
+            {
                 *qinfos[j].pool = *pool;
+            }
         }
 
-next_qf: ;
+    next_qf:;
     }
 
-    if (!vk->pool_graphics) {
+    if (!vk->pool_graphics)
+    {
         PL_ERR(vk, "No valid queues provided?");
         goto error;
     }
 
     if (!finalize_context(pl_vk, params->max_glsl_version, params->no_compute))
+    {
         goto error;
+    }
 
     pl_free(tmp);
     return pl_vk;
 
 error:
     PL_FATAL(vk, "Failed importing vulkan device");
-    pl_vulkan_destroy((pl_vulkan *) &pl_vk);
+    pl_vulkan_destroy((pl_vulkan *)&pl_vk);
     pl_free(tmp);
     return NULL;
 }

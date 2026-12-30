@@ -21,7 +21,8 @@
 
 #include <libplacebo/gpu.h>
 
-struct d3d_format {
+struct d3d_format
+{
     DXGI_FORMAT dxfmt;
     int minor; // The D3D11 minor version number which supports this format
     struct pl_fmt_t fmt;
@@ -37,10 +38,8 @@ static inline DXGI_FORMAT fmt_to_dxgi(pl_fmt fmt)
 
 // Returns whether the device knows a format, and its D3D11_FORMAT_SUPPORT and
 // D3D11_FORMAT_SUPPORT2 flags
-typedef bool (*d3d_format_support_fn)(pl_gpu gpu, const struct d3d_format *fmt,
-                                      UINT *sup, UINT *sup2);
+typedef bool (*d3d_format_support_fn)(pl_gpu gpu, const struct d3d_format *fmt, UINT *sup, UINT *sup2);
 
 // `blit_compute` says whether blits are emulated with a compute pass, which
 // needs storable textures, or with a raster pass
-void pl_dxgi_setup_formats(struct pl_gpu_t *gpu,
-                           d3d_format_support_fn get_support, bool blit_compute);
+void pl_dxgi_setup_formats(struct pl_gpu_t *gpu, d3d_format_support_fn get_support, bool blit_compute);

@@ -39,27 +39,29 @@ PL_API_BEGIN
 typedef struct pl_renderer_t *pl_renderer;
 
 // Enum values used in pl_renderer_errors_t as a bit positions for error flags
-enum pl_render_error {
-    PL_RENDER_ERR_NONE              = 0,
-    PL_RENDER_ERR_FBO               = 1 << 0,
-    PL_RENDER_ERR_SAMPLING          = 1 << 1,
-    PL_RENDER_ERR_DEBANDING         = 1 << 2,
-    PL_RENDER_ERR_BLENDING          = 1 << 3,
-    PL_RENDER_ERR_OVERLAY           = 1 << 4,
-    PL_RENDER_ERR_PEAK_DETECT       = 1 << 5,
-    PL_RENDER_ERR_FILM_GRAIN        = 1 << 6,
-    PL_RENDER_ERR_FRAME_MIXING      = 1 << 7,
-    PL_RENDER_ERR_DEINTERLACING     = 1 << 8,
-    PL_RENDER_ERR_ERROR_DIFFUSION   = 1 << 9,
-    PL_RENDER_ERR_HOOKS             = 1 << 10,
+enum pl_render_error
+{
+    PL_RENDER_ERR_NONE = 0,
+    PL_RENDER_ERR_FBO = 1 << 0,
+    PL_RENDER_ERR_SAMPLING = 1 << 1,
+    PL_RENDER_ERR_DEBANDING = 1 << 2,
+    PL_RENDER_ERR_BLENDING = 1 << 3,
+    PL_RENDER_ERR_OVERLAY = 1 << 4,
+    PL_RENDER_ERR_PEAK_DETECT = 1 << 5,
+    PL_RENDER_ERR_FILM_GRAIN = 1 << 6,
+    PL_RENDER_ERR_FRAME_MIXING = 1 << 7,
+    PL_RENDER_ERR_DEINTERLACING = 1 << 8,
+    PL_RENDER_ERR_ERROR_DIFFUSION = 1 << 9,
+    PL_RENDER_ERR_HOOKS = 1 << 10,
     PL_RENDER_ERR_CONTRAST_RECOVERY = 1 << 11,
-    PL_RENDER_ERR_BLUR              = 1 << 12,
+    PL_RENDER_ERR_BLUR = 1 << 12,
     PL_RENDER_ERR_FRAME_INTERPOLATION = 1 << 13,
 };
 
 // Struct describing current renderer state, including internal processing errors,
 // as well as list of signatures of disabled hooks.
-struct pl_render_errors {
+struct pl_render_errors
+{
     enum pl_render_error errors;
     // List containing signatures of disabled hooks
     const uint64_t *disabled_hooks;
@@ -79,14 +81,14 @@ PL_API struct pl_render_errors pl_renderer_get_errors(pl_renderer rr);
 // be cleared. Otherwise only selected errors/hooks will be cleared.
 // If `PL_RENDER_ERR_HOOKS` is set and `num_disabled_hooks` is 0, clear all hooks.
 // Otherwise only selected hooks will be cleard based on `disabled_hooks` array.
-PL_API void pl_renderer_reset_errors(pl_renderer rr,
-                                     const struct pl_render_errors *errors);
+PL_API void pl_renderer_reset_errors(pl_renderer rr, const struct pl_render_errors *errors);
 
-enum pl_lut_type {
+enum pl_lut_type
+{
     PL_LUT_UNKNOWN = 0,
-    PL_LUT_NATIVE,      // applied to raw image contents (after fixing bit depth)
-    PL_LUT_NORMALIZED,  // applied to normalized (HDR) RGB values
-    PL_LUT_CONVERSION,  // LUT fully replaces color conversion
+    PL_LUT_NATIVE,     // applied to raw image contents (after fixing bit depth)
+    PL_LUT_NORMALIZED, // applied to normalized (HDR) RGB values
+    PL_LUT_CONVERSION, // LUT fully replaces color conversion
 
     // Note: When using a PL_LUT_CONVERSION to replace the YUV->RGB conversion,
     // `pl_render_params.color_adjustment` is no longer applied. Similarly,
@@ -100,7 +102,8 @@ enum pl_lut_type {
     // LUT's tagged metadata, and otherwise falls back to PL_LUT_NATIVE.
 };
 
-enum pl_clear_mode {
+enum pl_clear_mode
+{
     PL_CLEAR_COLOR = 0, // set texture to a solid color
     PL_CLEAR_TILES,     // set texture to a tiled pattern
     PL_CLEAR_SKIP,      // skip the clearing pass (no-op)
@@ -108,16 +111,18 @@ enum pl_clear_mode {
     PL_CLEAR_MODE_COUNT,
 };
 
-enum pl_render_stage {
+enum pl_render_stage
+{
     PL_RENDER_STAGE_FRAME,  // full frame redraws, for fresh/uncached frames
     PL_RENDER_STAGE_BLEND,  // the output blend pass (only for pl_render_image_mix)
     PL_RENDER_STAGE_MOTION, // the motion estimation pass
     PL_RENDER_STAGE_COUNT,
 };
 
-struct pl_render_info {
-    const struct pl_dispatch_info *pass;    // information about the shader
-    enum pl_render_stage stage;             // the associated render stage
+struct pl_render_info
+{
+    const struct pl_dispatch_info *pass; // information about the shader
+    enum pl_render_stage stage;          // the associated render stage
 
     // This specifies the chronological index of this pass within the frame and
     // stage (starting at `index == 0`).
@@ -130,7 +135,8 @@ struct pl_render_info {
 
 // Represents the options used for rendering. These affect the quality of
 // the result.
-struct pl_render_params {
+struct pl_render_params
+{
     // Configures the algorithms used for upscaling and downscaling,
     // respectively. If left as NULL, then libplacebo will only use inexpensive
     // sampling (bilinear or nearest neighbour depending on the capabilities
@@ -246,7 +252,7 @@ struct pl_render_params {
 
     // List of custom user shaders / hooks.
     // See <libplacebo/shaders/custom.h> for more information.
-    const struct pl_hook * const *hooks;
+    const struct pl_hook *const *hooks;
     int num_hooks;
 
     // Color mapping LUT. If present, this will be applied as part of the
@@ -384,26 +390,22 @@ struct pl_render_params {
     void *info_priv;
 
     // --- Deprecated/removed fields
-    PL_DEPRECATED_IN(v6.254) bool allow_delayed_peak_detect; // moved to pl_peak_detect_params
+    PL_DEPRECATED_IN(v6.254) bool allow_delayed_peak_detect;         // moved to pl_peak_detect_params
     PL_DEPRECATED_IN(v6.327) const struct pl_icc_params *icc_params; // use pl_frame.icc
-    PL_DEPRECATED_IN(v6.328) bool ignore_icc_profiles; // non-functional, just set pl_frame.icc to NULL
-    PL_DEPRECATED_IN(v6.335) int lut_entries; // hard-coded as 256
-    PL_DEPRECATED_IN(v6.335) float polar_cutoff; // hard-coded as 1e-3
-    PL_DEPRECATED_IN(v7.346) bool skip_target_clearing; // `border = PL_CLEAR_SKIP`
-    PL_DEPRECATED_IN(v7.346) bool blend_against_tiles; // `background = PL_CLEAR_TILES`
+    PL_DEPRECATED_IN(v6.328) bool ignore_icc_profiles;               // non-functional, just set pl_frame.icc to NULL
+    PL_DEPRECATED_IN(v6.335) int lut_entries;                        // hard-coded as 256
+    PL_DEPRECATED_IN(v6.335) float polar_cutoff;                     // hard-coded as 1e-3
+    PL_DEPRECATED_IN(v7.346) bool skip_target_clearing;              // `border = PL_CLEAR_SKIP`
+    PL_DEPRECATED_IN(v7.346) bool blend_against_tiles;               // `background = PL_CLEAR_TILES`
 };
 
 // Bare minimum parameters, with no features enabled. This is the fastest
 // possible configuration, and should therefore be fine on any system.
-#define PL_RENDER_DEFAULTS                              \
-    .color_map_params   = &pl_color_map_default_params, \
-    .color_adjustment   = &pl_color_adjustment_neutral, \
-    .tile_colors        = {{0.93, 0.93, 0.93},          \
-                           {0.87, 0.87, 0.87}},         \
-    .tile_size          = 32,                           \
-    .blur_radius        = 16.0,
+#define PL_RENDER_DEFAULTS                                                                              \
+    .color_map_params = &pl_color_map_default_params, .color_adjustment = &pl_color_adjustment_neutral, \
+    .tile_colors = {{0.93, 0.93, 0.93}, {0.87, 0.87, 0.87}}, .tile_size = 32, .blur_radius = 16.0,
 
-#define pl_render_params(...) (&(struct pl_render_params) { PL_RENDER_DEFAULTS __VA_ARGS__ })
+#define pl_render_params(...) (&(struct pl_render_params){PL_RENDER_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_render_params pl_render_fast_params;
 
 // This contains the default/recommended options for reasonable image quality,
@@ -427,7 +429,8 @@ PL_API extern const struct pl_render_params pl_render_high_quality_params;
 
 // High level description of a single slice of an image. This basically
 // represents a single 2D plane, with any number of components
-struct pl_plane {
+struct pl_plane
+{
     // The texture underlying this plane. The texture must be 2D, and must
     // have specific parameters set depending on what the plane is being used
     // for (see `pl_render_image`).
@@ -497,13 +500,15 @@ struct pl_plane {
     float shift_x, shift_y;
 };
 
-enum pl_overlay_mode {
+enum pl_overlay_mode
+{
     PL_OVERLAY_NORMAL = 0, // treat the texture as a normal, full-color texture
     PL_OVERLAY_MONOCHROME, // treat the texture as a single-component alpha map
     PL_OVERLAY_MODE_COUNT,
 };
 
-enum pl_overlay_coords {
+enum pl_overlay_coords
+{
     PL_OVERLAY_COORDS_AUTO = 0,  // equal to SRC/DST_FRAME, respectively
     PL_OVERLAY_COORDS_SRC_FRAME, // relative to the raw src frame
     PL_OVERLAY_COORDS_SRC_CROP,  // relative to the src frame crop
@@ -517,7 +522,8 @@ enum pl_overlay_coords {
     // DST_CROP will not.
 };
 
-struct pl_overlay_part {
+struct pl_overlay_part
+{
     pl_rect2df src; // source coordinate with respect to `pl_overlay.tex`
     pl_rect2df dst; // target coordinates with respect to `pl_overlay.coords`
 
@@ -529,7 +535,8 @@ struct pl_overlay_part {
 
 // A struct representing an image overlay (e.g. for subtitles or on-screen
 // status messages, controls, ...)
-struct pl_overlay {
+struct pl_overlay
+{
     // The texture containing the backing data for overlay parts. Must have
     // `params.sampleable` set.
     pl_tex tex;
@@ -551,7 +558,8 @@ struct pl_overlay {
 };
 
 // High-level description of a complete frame, including metadata and planes
-struct pl_frame {
+struct pl_frame
+{
     // Each frame is split up into some number of planes, each of which may
     // carry several components and be of any size / offset.
     int num_planes;
@@ -711,12 +719,10 @@ struct pl_frame {
 // Helper function to infer the chroma location offset for each plane in a
 // frame. This is equivalent to calling `pl_chroma_location_offset` on all
 // subsampled planes' shift_x/shift_y variables.
-PL_API void pl_frame_set_chroma_location(struct pl_frame *frame,
-                                         enum pl_chroma_location chroma_loc);
+PL_API void pl_frame_set_chroma_location(struct pl_frame *frame, enum pl_chroma_location chroma_loc);
 
 // Fills in a `pl_frame` based on a swapchain frame's FBO and metadata.
-PL_API void pl_frame_from_swapchain(struct pl_frame *out_frame,
-                                    const struct pl_swapchain_frame *frame);
+PL_API void pl_frame_from_swapchain(struct pl_frame *out_frame, const struct pl_swapchain_frame *frame);
 
 // Helper function to get the canonical / reference size of a frame.
 PL_API void pl_frame_size(const struct pl_frame *frame, int *w, int *h);
@@ -729,20 +735,18 @@ PL_API bool pl_frame_is_cropped(const struct pl_frame *frame);
 // Helper function to reset a frame to a given RGB color. If the frame's
 // color representation is something other than RGB, the clear color will
 // be adjusted accordingly. `clear_color` should be non-premultiplied.
-PL_API void pl_frame_clear_rgba(pl_gpu gpu, const struct pl_frame *frame,
-                                const float clear_color[4]);
+PL_API void pl_frame_clear_rgba(pl_gpu gpu, const struct pl_frame *frame, const float clear_color[4]);
 
 // Like `pl_frame_clear_rgba` but without an alpha channel.
-static inline void pl_frame_clear(pl_gpu gpu, const struct pl_frame *frame,
-                                  const float clear_color[3])
+static inline void pl_frame_clear(pl_gpu gpu, const struct pl_frame *frame, const float clear_color[3])
 {
-    const float clear_color_rgba[4] = { clear_color[0], clear_color[1], clear_color[2], 1.0 };
+    const float clear_color_rgba[4] = {clear_color[0], clear_color[1], clear_color[2], 1.0};
     pl_frame_clear_rgba(gpu, frame, clear_color_rgba);
 }
 
 // Helper function to clear a frame to a fully tiled background.
-PL_API void pl_frame_clear_tiles(pl_gpu gpu, const struct pl_frame *frame,
-                                 const float tile_colors[2][3], int tile_size);
+PL_API void pl_frame_clear_tiles(pl_gpu gpu, const struct pl_frame *frame, const float tile_colors[2][3],
+                                 int tile_size);
 
 // Helper functions to return the fixed/inferred pl_frame parameters used
 // for rendering internally. Mutates `image` and `target` in-place to hold
@@ -761,9 +765,7 @@ PL_API void pl_frame_clear_tiles(pl_gpu gpu, const struct pl_frame *frame,
 // Warning: This does *not* call pl_frame.acquire/release, and so the returned
 // metadata *may* be incorrect if the acquire callback mutates the pl_frame in
 // nontrivial ways, in particular the crop and color space fields.
-PL_API void pl_frames_infer(pl_renderer rr, struct pl_frame *image,
-                            struct pl_frame *target);
-
+PL_API void pl_frames_infer(pl_renderer rr, struct pl_frame *image, struct pl_frame *target);
 
 // Render a single image to a target using the given parameters. This is
 // fully dynamic, i.e. the params can change at any time. libplacebo will
@@ -785,8 +787,7 @@ PL_API void pl_frames_infer(pl_renderer rr, struct pl_frame *image,
 //
 // Note: `image` may be NULL, in which case `target.overlays` will still be
 // rendered, but nothing else.
-PL_API bool pl_render_image(pl_renderer rr, const struct pl_frame *image,
-                            const struct pl_frame *target,
+PL_API bool pl_render_image(pl_renderer rr, const struct pl_frame *image, const struct pl_frame *target,
                             const struct pl_render_params *params);
 
 // Flushes the internal state of this renderer. This is normally not needed,
@@ -807,14 +808,14 @@ PL_API void pl_renderer_reset(pl_renderer rr);
 // Mirrors `pl_get_detected_hdr_metadata`, giving you the current internal peak
 // detection HDR metadata (when peak detection is active). Returns false if no
 // information is available (e.g. not HDR source, peak detection disabled).
-PL_API bool pl_renderer_get_hdr_metadata(pl_renderer rr,
-                                         struct pl_hdr_metadata *metadata);
+PL_API bool pl_renderer_get_hdr_metadata(pl_renderer rr, struct pl_hdr_metadata *metadata);
 
 // Represents a mixture of input frames, distributed temporally.
 //
 // NOTE: Frames must be sorted by timestamp, i.e. `timestamps` must be
 // monotonically increasing.
-struct pl_frame_mix {
+struct pl_frame_mix
+{
     // The number of frames in this mixture. The number of frames should be
     // sufficient to meet the needs of the configured frame mixer. See the
     // section below for more information.
@@ -886,11 +887,15 @@ static inline float pl_frame_mix_radius(const struct pl_render_params *params)
     // For backwards compatibility, allow !frame_mixer->kernel
     const struct pl_filter_config *mixer = params->frame_mixer;
     if (!mixer || !mixer->kernel)
+    {
         return 0.0;
+    }
 
     float radius = mixer->kernel->radius;
     if (mixer->radius && mixer->kernel->resizable)
+    {
         radius = mixer->radius;
+    }
     return mixer->blur > 0.0 ? radius * mixer->blur : radius;
 }
 
@@ -908,16 +913,15 @@ PL_API const struct pl_frame *pl_frame_mix_nearest(const struct pl_frame_mix *mi
 // This allows libplacebo to perform rudimentary frame mixing / interpolation,
 // in order to eliminate judder artifacts typically associated with
 // source/display frame rate mismatch.
-PL_API bool pl_render_image_mix(pl_renderer rr, const struct pl_frame_mix *images,
-                                const struct pl_frame *target,
+PL_API bool pl_render_image_mix(pl_renderer rr, const struct pl_frame_mix *images, const struct pl_frame *target,
                                 const struct pl_render_params *params);
 
 // Analog of `pl_frame_infer` corresponding to `pl_render_image_mix`. This
 // function will *not* mutate the frames contained in `mix`, and instead
 // return an adjusted copy of the "reference" frame for that image mix in
 // `out_refimage`, or {0} if the mix is empty.
-PL_API void pl_frames_infer_mix(pl_renderer rr, const struct pl_frame_mix *mix,
-                                struct pl_frame *target, struct pl_frame *out_ref);
+PL_API void pl_frames_infer_mix(pl_renderer rr, const struct pl_frame_mix *mix, struct pl_frame *target,
+                                struct pl_frame *out_ref);
 
 // Backwards compatibility with old filters API, may be deprecated.
 // Redundant with pl_filter_configs and masking `allowed` for

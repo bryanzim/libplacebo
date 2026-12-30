@@ -25,15 +25,16 @@
 
 // To avoid having to include drm_fourcc.h
 #ifndef DRM_FORMAT_MOD_LINEAR
-#define DRM_FORMAT_MOD_LINEAR   UINT64_C(0x0)
-#define DRM_FORMAT_MOD_INVALID  ((UINT64_C(1) << 56) - 1)
+#define DRM_FORMAT_MOD_LINEAR UINT64_C(0x0)
+#define DRM_FORMAT_MOD_INVALID ((UINT64_C(1) << 56) - 1)
 #endif
 
 // This struct must be the first member of the gpu's priv struct. The `pl_gpu`
 // helpers will cast the priv struct to this struct!
 
 #define GPU_PFN(name) __typeof__(pl_##name) *name
-struct pl_gpu_fns {
+struct pl_gpu_fns
+{
     // This is a pl_dispatch used (on the pl_gpu itself!) for the purposes of
     // dispatching compute shaders for performing various emulation tasks (e.g.
     // partial clears, blits or emulated texture transfers, see below).
@@ -55,8 +56,8 @@ struct pl_gpu_fns {
 
     GPU_PFN(tex_create);
     GPU_PFN(tex_invalidate); // optional
-    GPU_PFN(tex_clear_ex); // optional if no blittable formats
-    GPU_PFN(tex_blit); // optional if no blittable formats
+    GPU_PFN(tex_clear_ex);   // optional if no blittable formats
+    GPU_PFN(tex_blit);       // optional if no blittable formats
     GPU_PFN(tex_upload);
     GPU_PFN(tex_download);
     GPU_PFN(tex_poll); // optional: if NULL, textures are always free to use
@@ -65,13 +66,13 @@ struct pl_gpu_fns {
     GPU_PFN(buf_read);
     GPU_PFN(buf_copy);
     GPU_PFN(buf_export); // optional if !gpu->export_caps.buf
-    GPU_PFN(buf_poll); // optional: if NULL, buffers are always free to use
+    GPU_PFN(buf_poll);   // optional: if NULL, buffers are always free to use
     GPU_PFN(desc_namespace);
     GPU_PFN(pass_create);
     GPU_PFN(pass_run);
     GPU_PFN(timer_create); // optional
-    GPU_PFN(timer_query); // optional
-    GPU_PFN(gpu_flush); // optional
+    GPU_PFN(timer_query);  // optional
+    GPU_PFN(gpu_flush);    // optional
     GPU_PFN(gpu_finish);
     GPU_PFN(gpu_is_failed); // optional
 };
@@ -85,12 +86,8 @@ void pl_gpu_destroy(pl_gpu gpu);
 // the case if at least one of `gpu->export/import_caps` is nonzero.
 static inline bool pl_gpu_supports_interop(pl_gpu gpu)
 {
-    return gpu->export_caps.tex ||
-           gpu->import_caps.tex ||
-           gpu->export_caps.buf ||
-           gpu->import_caps.buf ||
-           gpu->export_caps.sync ||
-           gpu->import_caps.sync;
+    return gpu->export_caps.tex || gpu->import_caps.tex || gpu->export_caps.buf || gpu->import_caps.buf ||
+           gpu->export_caps.sync || gpu->import_caps.sync;
 }
 
 // A backend sets this when pl_pass_create failed only because the shader is
@@ -137,8 +134,7 @@ size_t pl_tex_transfer_size(const struct pl_tex_transfer_params *par);
 //
 // Returns the number of slices, or 0 on error (e.g. no SSBOs available).
 // `out_slices` must be freed by caller (on success).
-int pl_tex_transfer_slices(pl_gpu gpu, pl_fmt texel_fmt,
-                           const struct pl_tex_transfer_params *params,
+int pl_tex_transfer_slices(pl_gpu gpu, pl_fmt texel_fmt, const struct pl_tex_transfer_params *params,
                            struct pl_tex_transfer_params **out_slices);
 
 // Helper that wraps pl_tex_upload/download using texture upload buffers to
@@ -161,7 +157,8 @@ void pl_tex_blit_raster(pl_gpu gpu, const struct pl_tex_blit_params *params);
 //
 // Note: `src` and `dst` can be the same buffer, for an in-place operation. In
 // this case, `src_offset` and `dst_offset` must be the same.
-struct pl_buf_copy_swap_params {
+struct pl_buf_copy_swap_params
+{
     // Source of the copy operation. Must be `storable`.
     pl_buf src;
     size_t src_offset;
@@ -188,7 +185,8 @@ struct pl_pass_params pl_pass_params_copy(void *alloc, const struct pl_pass_para
 // Helper to compute the size of an index buffer
 static inline size_t pl_index_buf_size(const struct pl_pass_run_params *params)
 {
-    switch (params->index_fmt) {
+    switch (params->index_fmt)
+    {
     case PL_INDEX_UINT16: return params->vertex_count * sizeof(uint16_t);
     case PL_INDEX_UINT32: return params->vertex_count * sizeof(uint32_t);
     case PL_INDEX_FORMAT_COUNT: break;
@@ -202,17 +200,12 @@ size_t pl_vertex_buf_size(const struct pl_pass_run_params *params);
 
 // Utility function for pretty-printing UUIDs
 #define UUID_SIZE 16
-#define PRINT_UUID(uuid) (print_uuid((char[3 * UUID_SIZE]){0}, (uuid)))
+#define PRINT_UUID(uuid) (print_uuid((char[3 *UUID_SIZE]){0}, (uuid)))
 const char *print_uuid(char buf[3 * UUID_SIZE], const uint8_t uuid[UUID_SIZE]);
 
 // Helper to pretty-print fourcc codes
-#define PRINT_FOURCC(fcc)       \
-    (!(fcc) ? "" : (char[5]) {  \
-        (fcc) & 0xFF,           \
-        ((fcc) >> 8) & 0xFF,    \
-        ((fcc) >> 16) & 0xFF,   \
-        ((fcc) >> 24) & 0xFF    \
-    })
+#define PRINT_FOURCC(fcc) \
+    (!(fcc) ? "" : (char[5]){(fcc) & 0xFF, ((fcc) >> 8) & 0xFF, ((fcc) >> 16) & 0xFF, ((fcc) >> 24) & 0xFF})
 
 #define DRM_MOD_SIZE 26
 #define PRINT_DRM_MOD(mod) (print_drm_mod((char[DRM_MOD_SIZE]){0}, (mod)))

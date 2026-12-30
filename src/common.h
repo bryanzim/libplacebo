@@ -37,11 +37,9 @@
 #include <inttypes.h>
 
 #if defined(__MINGW32__) && !defined(__clang__)
-#define PL_PRINTF(fmt, va) __attribute__ ((format(gnu_printf, fmt, va))) \
-                           __attribute__ ((nonnull(fmt)))
+#define PL_PRINTF(fmt, va) __attribute__((format(gnu_printf, fmt, va))) __attribute__((nonnull(fmt)))
 #elif defined(__GNUC__)
-#define PL_PRINTF(fmt, va) __attribute__ ((format(printf, fmt, va))) \
-                           __attribute__ ((nonnull(fmt)))
+#define PL_PRINTF(fmt, va) __attribute__((format(printf, fmt, va))) __attribute__((nonnull(fmt)))
 #else
 #define PL_PRINTF(fmt, va)
 #endif
@@ -96,7 +94,7 @@
 #define PL_ALIGN2(x, align) (((x) + (align) - 1) & ~((align) - 1))
 
 // Returns the log base 2 of an unsigned long long
-#define PL_LOG2(x) ((unsigned) (8*sizeof (unsigned long long) - __builtin_clzll((x)) - 1))
+#define PL_LOG2(x) ((unsigned)(8 * sizeof(unsigned long long) - __builtin_clzll((x)) - 1))
 
 // Rounds a number up to the nearest power of two
 #define PL_ALIGN_POT(x) (0x1LLU << (PL_LOG2((x) - 1) + 1))
@@ -111,16 +109,16 @@
 #define PL_ARRAY_SIZE(s) (sizeof(s) / sizeof((s)[0]))
 
 // Swaps two variables
-#define PL_SWAP(a, b)              \
-    do {                           \
-        __typeof__ (a) _tmp = (a); \
-        (a) = (b);                 \
-        (b) = _tmp;                \
+#define PL_SWAP(a, b)             \
+    do                            \
+    {                             \
+        __typeof__(a) _tmp = (a); \
+        (a) = (b);                \
+        (b) = _tmp;               \
     } while (0)
 
 // Helper functions for transposing a matrix in-place.
-#define PL_TRANSPOSE_DIM(d, m) \
-    pl_transpose((d), (float[(d)*(d)]){0}, (const float *)(m))
+#define PL_TRANSPOSE_DIM(d, m) pl_transpose((d), (float[(d) * (d)]){0}, (const float *)(m))
 
 #define PL_TRANSPOSE_2X2(m) PL_TRANSPOSE_DIM(2, m)
 #define PL_TRANSPOSE_3X3(m) PL_TRANSPOSE_DIM(3, m)
@@ -128,9 +126,12 @@
 
 static inline float *pl_transpose(int dim, float *out, const float *in)
 {
-    for (int i = 0; i < dim; i++) {
-        for (int j = 0; j < dim; j++)
+    for (int i = 0; i < dim; ++i)
+    {
+        for (int j = 0; j < dim; ++j)
+        {
             out[i * dim + j] = in[j * dim + i];
+        }
     }
 
     return out;
@@ -150,7 +151,9 @@ static inline float *pl_transpose(int dim, float *out, const float *in)
 static inline float pl_smoothstep(float edge0, float edge1, float x)
 {
     if (edge0 == edge1)
+    {
         return x >= edge0;
+    }
     x = (x - edge0) / (edge1 - edge0);
     x = PL_CLAMP(x, 0.0f, 1.0f);
     return x * x * (3.0f - 2.0f * x);
@@ -160,7 +163,8 @@ static inline float pl_smoothstep(float edge0, float edge1, float x)
 static inline size_t pl_gcd(size_t x, size_t y)
 {
     assert(x && y);
-    while (y) {
+    while (y)
+    {
         size_t tmp = y;
         y = x % y;
         x = tmp;
@@ -177,35 +181,41 @@ static inline size_t pl_lcm(size_t x, size_t y)
 
 // Conditional abort() macro that depends on the configuration option
 #ifdef PL_DEBUG_ABORT
-# define pl_debug_abort() do {                          \
-    fprintf(stderr, "pl_debug_abort() triggered!\n");   \
-    abort();                                            \
-} while (0)
+#define pl_debug_abort()                                  \
+    do                                                    \
+    {                                                     \
+        fprintf(stderr, "pl_debug_abort() triggered!\n"); \
+        abort();                                          \
+    } while (0)
 #else
-# define pl_debug_abort() do {} while (0)
+#define pl_debug_abort() \
+    do                   \
+    {                    \
+    } while (0)
 #endif
 
 #ifdef PL_HAVE_STDATOMIC
 
 // Refcounting helpers
 typedef atomic_uint_fast32_t pl_rc_t;
-#define pl_rc_init(rc)  atomic_init(rc, 1)
-#define pl_rc_ref(rc)   ((void) atomic_fetch_add_explicit(rc, 1, memory_order_acquire))
+#define pl_rc_init(rc) atomic_init(rc, 1)
+#define pl_rc_ref(rc) ((void)atomic_fetch_add_explicit(rc, 1, memory_order_acquire))
 #define pl_rc_deref(rc) (atomic_fetch_sub_explicit(rc, 1, memory_order_release) == 1)
-#define pl_rc_count(rc)  atomic_load(rc)
+#define pl_rc_count(rc) atomic_load(rc)
 
 #endif
 
 #define pl_unreachable() (assert(!"unreachable"), __builtin_unreachable())
 
 // Helper for parameter validation
-#define pl_require(ctx, expr)                                   \
-  do {                                                          \
-      if (!(expr)) {                                            \
-          PL_ERR(ctx, "Validation failed: %s (%s:%d)",          \
-                  #expr, __FILE__, __LINE__);                   \
-          pl_log_stack_trace(ctx->log, PL_LOG_ERR);             \
-          pl_debug_abort();                                     \
-          goto error;                                           \
-      }                                                         \
-  } while (0)
+#define pl_require(ctx, expr)                                                        \
+    do                                                                               \
+    {                                                                                \
+        if (!(expr))                                                                 \
+        {                                                                            \
+            PL_ERR(ctx, "Validation failed: %s (%s:%d)", #expr, __FILE__, __LINE__); \
+            pl_log_stack_trace(ctx->log, PL_LOG_ERR);                                \
+            pl_debug_abort();                                                        \
+            goto error;                                                              \
+        }                                                                            \
+    } while (0)

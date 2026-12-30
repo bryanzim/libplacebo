@@ -23,16 +23,16 @@
 #include <libdovi/rpu_parser.h>
 #endif
 
-void pl_hdr_metadata_from_dovi_rpu(struct pl_hdr_metadata *out,
-                                   const uint8_t *buf, size_t size)
+void pl_hdr_metadata_from_dovi_rpu(struct pl_hdr_metadata *out, const uint8_t *buf, size_t size)
 {
 #ifdef PL_HAVE_LIBDOVI
-    if (buf && size) {
-        DoviRpuOpaque *rpu =
-            dovi_parse_unspec62_nalu(buf, size);
+    if (buf && size)
+    {
+        DoviRpuOpaque *rpu = dovi_parse_unspec62_naLU(buf, size);
         const DoviRpuDataHeader *header = dovi_rpu_get_header(rpu);
 
-        if (header && header->vdr_dm_metadata_present_flag) {
+        if (header && header->vdr_dm_metadata_present_flag)
+        {
             // Profile 4 reshaping isn't done as it is a dual layer format.
             // However there are still unknowns on its EOTF, so it cannot be enabled.
             //
@@ -41,12 +41,14 @@ void pl_hdr_metadata_from_dovi_rpu(struct pl_hdr_metadata *out,
             // with the exception of some titles that require the enhancement layer
             // to be processed to restore the intended brightness, which would then
             // match the metadata values.
-            if (header->guessed_profile == 4) {
+            if (header->guessed_profile == 4)
+            {
                 goto done;
             }
 
             const DoviVdrDmData *vdr_dm_data = dovi_rpu_get_vdr_dm_data(rpu);
-            if (vdr_dm_data->dm_data.level1) {
+            if (vdr_dm_data->dm_data.level1)
+            {
                 const DoviExtMetadataBlockLevel1 *l1 = vdr_dm_data->dm_data.level1;
                 out->max_pq_y = l1->max_pq / 4095.0f;
                 out->avg_pq_y = l1->avg_pq / 4095.0f;

@@ -30,18 +30,16 @@ int pl_pyramid_max_levels(int w, int h);
 
 // Resize `pyramid` to hold exactly `levels` textures, destroying the levels
 // beyond that and leaving new levels to be allocated by `pl_tex_recreate`.
-void pl_pyramid_resize(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid,
-                       int levels);
+void pl_pyramid_resize(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid, int levels);
 
 // Allocate or resize `pyramid` to hold exactly `levels` textures created with
 // `params`, the dimensions of level `i` being those of `params` halved `i`
 // times (rounding up). Levels that already fit are kept, contents included.
-bool pl_pyramid_recreate(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid,
-                         int levels, const struct pl_tex_params *params);
+bool pl_pyramid_recreate(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid, int levels,
+                         const struct pl_tex_params *params);
 
 // Fills every level of `pyramid` but the first by reducing the level before it.
-bool pl_pyramid_build(pl_gpu gpu, pl_dispatch dispatch,
-                      const pl_tex_pyramid *pyramid);
+bool pl_pyramid_build(pl_gpu gpu, pl_dispatch dispatch, const pl_tex_pyramid *pyramid);
 
 // Returns the coarsest (smallest) element of the pyramid
 static inline pl_tex pl_pyramid_tip(const pl_tex_pyramid pyramid)

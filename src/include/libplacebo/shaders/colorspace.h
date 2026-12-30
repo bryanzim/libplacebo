@@ -20,7 +20,6 @@
 
 // Color space transformation shaders. These all input and output a color
 // value (PL_SHADER_SIG_COLOR).
-
 #include <libplacebo/colorspace.h>
 #include <libplacebo/gamut_mapping.h>
 #include <libplacebo/tone_mapping.h>
@@ -34,8 +33,7 @@ PL_API_BEGIN
 // Transform the input color, in its given representation, to ensure
 // compatibility with the indicated alpha mode. Mutates `repr` to reflect the
 // change. Note that this is a no-op if the input is PL_ALPHA_UNKNOWN.
-PL_API void pl_shader_set_alpha(pl_shader sh, struct pl_color_repr *repr,
-                                enum pl_alpha_mode mode);
+PL_API void pl_shader_set_alpha(pl_shader sh, struct pl_color_repr *repr, enum pl_alpha_mode mode);
 
 // Colorspace reshaping for PL_COLOR_SYSTEM_DOLBYVISION. The input color holds
 // the base layer sample codes divided by 2^BL_bit_depth. Note that this is done
@@ -43,7 +41,8 @@ PL_API void pl_shader_set_alpha(pl_shader sh, struct pl_color_repr *repr,
 PL_API void pl_shader_dovi_reshape(pl_shader sh, const struct pl_dovi_metadata *data);
 
 // Arguments for the `pl_shader_decode_color_ex` call.
-struct pl_color_decode_args {
+struct pl_color_decode_args
+{
     // Input color representation. Mutated to reflect the decode. Required.
     struct pl_color_repr *repr;
 
@@ -63,7 +62,7 @@ struct pl_color_decode_args {
     enum pl_color_primaries primaries;
 };
 
-#define pl_color_decode_args(...) (&(struct pl_color_decode_args) { __VA_ARGS__ })
+#define pl_color_decode_args(...) (&(struct pl_color_decode_args){__VA_ARGS__})
 
 // Decode the color into normalized RGB, given a specified color_repr. This
 // also takes care of additional pre- and post-conversions requires for the
@@ -76,15 +75,14 @@ struct pl_color_decode_args {
 // Note: For XYZ decoding, the input is expected to be linear (use
 // `pl_shader_linearize` before calling this function), and the output is
 // linear RGB with the primaries given by `args->primaries`.
-PL_API void pl_shader_decode_color_ex(pl_shader sh,
-                                      const struct pl_color_decode_args *args);
+PL_API void pl_shader_decode_color_ex(pl_shader sh, const struct pl_color_decode_args *args);
 
 // Backwards compatibility wrapper around `pl_shader_decode_color_ex`.
 PL_DEPRECATED_IN(v7.368)
-PL_API void pl_shader_decode_color(pl_shader sh, struct pl_color_repr *repr,
-                                   const struct pl_color_adjustment *params);
+PL_API void pl_shader_decode_color(pl_shader sh, struct pl_color_repr *repr, const struct pl_color_adjustment *params);
 
-struct pl_color_encode_args {
+struct pl_color_encode_args
+{
     // The color representation to encode into. Required.
     const struct pl_color_repr *repr;
 
@@ -94,7 +92,7 @@ struct pl_color_encode_args {
     enum pl_color_primaries primaries;
 };
 
-#define pl_color_encode_args(...) (&(struct pl_color_encode_args) { __VA_ARGS__ })
+#define pl_color_encode_args(...) (&(struct pl_color_encode_args){__VA_ARGS__})
 
 // Encodes a color from normalized, PC-range, independent alpha RGB into a
 // given representation. That is, this performs the inverse operation of
@@ -102,8 +100,7 @@ struct pl_color_encode_args {
 //
 // Note: For XYZ encoding, the input is expected to be linear RGB with the
 // primaries given by `args->primaries`, and the output is linear XYZ.
-PL_API void pl_shader_encode_color_ex(pl_shader sh,
-                                      const struct pl_color_encode_args *args);
+PL_API void pl_shader_encode_color_ex(pl_shader sh, const struct pl_color_encode_args *args);
 
 // Convenience wrapper around `pl_shader_encode_color_ex`.
 PL_API void pl_shader_encode_color(pl_shader sh, const struct pl_color_repr *repr);
@@ -116,7 +113,8 @@ PL_API void pl_shader_linearize(pl_shader sh, const struct pl_color_space *csp);
 // of `pl_color_delinearize`.
 PL_API void pl_shader_delinearize(pl_shader sh, const struct pl_color_space *csp);
 
-struct pl_sigmoid_params {
+struct pl_sigmoid_params
+{
     // The center (bias) of the sigmoid curve. Must be between 0.0 and 1.0.
     // If left as NULL, defaults to 0.75
     float center;
@@ -126,11 +124,9 @@ struct pl_sigmoid_params {
     float slope;
 };
 
-#define PL_SIGMOID_DEFAULTS \
-    .center = 0.75,         \
-    .slope  = 6.50,
+#define PL_SIGMOID_DEFAULTS .center = 0.75, .slope = 6.50,
 
-#define pl_sigmoid_params(...) (&(struct pl_sigmoid_params) { PL_SIGMOID_DEFAULTS __VA_ARGS__ })
+#define pl_sigmoid_params(...) (&(struct pl_sigmoid_params){PL_SIGMOID_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_sigmoid_params pl_sigmoid_default_params;
 
 // Applies a sigmoidal color transform to all channels. This helps avoid
@@ -148,7 +144,8 @@ PL_API void pl_shader_sigmoidize(pl_shader sh, const struct pl_sigmoid_params *p
 // This performs the inverse operation to `pl_shader_sigmoidize`.
 PL_API void pl_shader_unsigmoidize(pl_shader sh, const struct pl_sigmoid_params *params);
 
-struct pl_peak_detect_params {
+struct pl_peak_detect_params
+{
     // Smoothing coefficient for the detected values. This controls the time
     // parameter (tau) of an IIR low pass filter. In other words, it represent
     // the cutoff period (= 1 / cutoff frequency) in frames. Frequencies below
@@ -197,18 +194,13 @@ struct pl_peak_detect_params {
     PL_DEPRECATED_IN(v6.313) float minimum_peak;
 };
 
-#define PL_PEAK_DETECT_DEFAULTS         \
-    .smoothing_period       = 20.0f,    \
-    .scene_threshold_low    = 1.0f,     \
-    .scene_threshold_high   = 3.0f,     \
-    .percentile             = 100.0f,   \
-    .black_cutoff           = 1.0f,
+#define PL_PEAK_DETECT_DEFAULTS                                                                                 \
+    .smoothing_period = 20.0f, .scene_threshold_low = 1.0f, .scene_threshold_high = 3.0f, .percentile = 100.0f, \
+    .black_cutoff = 1.0f,
 
-#define PL_PEAK_DETECT_HQ_DEFAULTS      \
-    PL_PEAK_DETECT_DEFAULTS             \
-    .percentile             = 99.995f,
+#define PL_PEAK_DETECT_HQ_DEFAULTS PL_PEAK_DETECT_DEFAULTS.percentile = 99.995f,
 
-#define pl_peak_detect_params(...) (&(struct pl_peak_detect_params) { PL_PEAK_DETECT_DEFAULTS __VA_ARGS__ })
+#define pl_peak_detect_params(...) (&(struct pl_peak_detect_params){PL_PEAK_DETECT_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_peak_detect_params pl_peak_detect_default_params;
 PL_API extern const struct pl_peak_detect_params pl_peak_detect_high_quality_params;
 
@@ -227,8 +219,7 @@ PL_API extern const struct pl_peak_detect_params pl_peak_detect_high_quality_par
 // The parameter `csp` holds the representation of the color values that are
 // the input to this function. (They must already be in decoded RGB form, i.e.
 // alternate color representations are not supported)
-PL_API bool pl_shader_detect_peak(pl_shader sh, struct pl_color_space csp,
-                                  pl_shader_obj *state,
+PL_API bool pl_shader_detect_peak(pl_shader sh, struct pl_color_space csp, pl_shader_obj *state,
                                   const struct pl_peak_detect_params *params);
 
 // After dispatching the above shader, this function can be used to retrieve
@@ -237,8 +228,7 @@ PL_API bool pl_shader_detect_peak(pl_shader sh, struct pl_color_space csp,
 // written. If not, the values are left untouched, so this can be used to
 // safely update `pl_hdr_metadata` values in-place. This function may or may
 // not block, depending on the previous setting of `allow_delayed`.
-PL_API bool pl_get_detected_hdr_metadata(const pl_shader_obj state,
-                                         struct pl_hdr_metadata *metadata);
+PL_API bool pl_get_detected_hdr_metadata(const pl_shader_obj state, struct pl_hdr_metadata *metadata);
 
 // Resets the peak detection state in a given tone mapping state object. This
 // is not equal to `pl_shader_obj_destroy`, because it does not destroy any
@@ -253,25 +243,28 @@ PL_API void pl_shader_extract_features(pl_shader sh, struct pl_color_space csp);
 // Deprecated and unused. Libplacebo now always performs a variant of the old
 // hybrid tone-mapping, mixing together the intensity (I) and per-channel (LMS)
 // results.
-enum pl_tone_map_mode {
-    PL_TONE_MAP_AUTO    PL_DEPRECATED_ENUM_IN(v6.269),
-    PL_TONE_MAP_RGB     PL_DEPRECATED_ENUM_IN(v6.269),
-    PL_TONE_MAP_MAX     PL_DEPRECATED_ENUM_IN(v6.269),
-    PL_TONE_MAP_HYBRID  PL_DEPRECATED_ENUM_IN(v6.269),
-    PL_TONE_MAP_LUMA    PL_DEPRECATED_ENUM_IN(v6.269),
+enum pl_tone_map_mode
+{
+    PL_TONE_MAP_AUTO PL_DEPRECATED_ENUM_IN(v6.269),
+    PL_TONE_MAP_RGB PL_DEPRECATED_ENUM_IN(v6.269),
+    PL_TONE_MAP_MAX PL_DEPRECATED_ENUM_IN(v6.269),
+    PL_TONE_MAP_HYBRID PL_DEPRECATED_ENUM_IN(v6.269),
+    PL_TONE_MAP_LUMA PL_DEPRECATED_ENUM_IN(v6.269),
     PL_TONE_MAP_MODE_COUNT,
 };
 
 // Deprecated by <libplacebo/gamut_mapping.h>
-enum pl_gamut_mode {
-    PL_GAMUT_CLIP       PL_DEPRECATED_ENUM_IN(v6.269), // pl_gamut_map_clip
-    PL_GAMUT_WARN       PL_DEPRECATED_ENUM_IN(v6.269), // pl_gamut_map_highlight
-    PL_GAMUT_DARKEN     PL_DEPRECATED_ENUM_IN(v6.269), // pl_gamut_map_darken
+enum pl_gamut_mode
+{
+    PL_GAMUT_CLIP PL_DEPRECATED_ENUM_IN(v6.269),       // pl_gamut_map_clip
+    PL_GAMUT_WARN PL_DEPRECATED_ENUM_IN(v6.269),       // pl_gamut_map_highlight
+    PL_GAMUT_DARKEN PL_DEPRECATED_ENUM_IN(v6.269),     // pl_gamut_map_darken
     PL_GAMUT_DESATURATE PL_DEPRECATED_ENUM_IN(v6.269), // pl_gamut_map_desaturate
     PL_GAMUT_MODE_COUNT,
 };
 
-struct pl_color_map_params {
+struct pl_color_map_params
+{
     // --- Gamut mapping options
 
     // Gamut mapping function to use to handle out-of-gamut colors, including
@@ -369,8 +362,8 @@ struct pl_color_map_params {
     pl_rect2df visualize_rect;
 
     // Controls the rotation of the 3DLUT visualization.
-    float visualize_hue;    // useful range [-pi, pi]
-    float visualize_theta;  // useful range [0, pi/2]
+    float visualize_hue;   // useful range [-pi, pi]
+    float visualize_theta; // useful range [0, pi/2]
 
     // Graphically highlight hard-clipped pixels during tone-mapping (i.e.
     // pixels that exceed the claimed source luminance range).
@@ -378,38 +371,30 @@ struct pl_color_map_params {
 
     // --- Deprecated fields
     PL_DEPRECATED_IN(v6.269) enum pl_tone_map_mode tone_mapping_mode; // removed
-    PL_DEPRECATED_IN(v6.311) float tone_mapping_param;        // see `tone_constants`
-    PL_DEPRECATED_IN(v6.269) float tone_mapping_crosstalk;    // now hard-coded as 0.04
-    PL_DEPRECATED_IN(v6.269) enum pl_rendering_intent intent; // see `gamut_mapping`
-    PL_DEPRECATED_IN(v6.269) enum pl_gamut_mode gamut_mode;   // see `gamut_mapping`
-    PL_DEPRECATED_IN(v6.290) float hybrid_mix;                // removed
+    PL_DEPRECATED_IN(v6.311) float tone_mapping_param;                // see `tone_constants`
+    PL_DEPRECATED_IN(v6.269) float tone_mapping_crosstalk;            // now hard-coded as 0.04
+    PL_DEPRECATED_IN(v6.269) enum pl_rendering_intent intent;         // see `gamut_mapping`
+    PL_DEPRECATED_IN(v6.269) enum pl_gamut_mode gamut_mode;           // see `gamut_mapping`
+    PL_DEPRECATED_IN(v6.290) float hybrid_mix;                        // removed
 };
 
-#define PL_COLOR_MAP_DEFAULTS                                   \
-    .gamut_mapping          = &pl_gamut_map_perceptual,         \
-    .tone_mapping_function  = &pl_tone_map_spline,              \
-    .gamut_constants        = { PL_GAMUT_MAP_CONSTANTS },       \
-    .tone_constants         = { PL_TONE_MAP_CONSTANTS },        \
-    .metadata               = PL_HDR_METADATA_ANY,              \
-    .mastering_clip         = 1.0f,                             \
-    .film_strength          = 0.3f,                             \
-    .lut3d_size             = {48, 32, 256},                    \
-    .lut_size               = 256,                              \
-    .visualize_rect         = {0, 0, 1, 1},                     \
-    .contrast_smoothness    = 3.5f,
+#define PL_COLOR_MAP_DEFAULTS                                                                                    \
+    .gamut_mapping = &pl_gamut_map_perceptual, .tone_mapping_function = &pl_tone_map_spline,                     \
+    .gamut_constants = {PL_GAMUT_MAP_CONSTANTS}, .tone_constants = {PL_TONE_MAP_CONSTANTS},                      \
+    .metadata = PL_HDR_METADATA_ANY, .mastering_clip = 1.0f, .film_strength = 0.3f, .lut3d_size = {48, 32, 256}, \
+    .lut_size = 256, .visualize_rect = {0, 0, 1, 1}, .contrast_smoothness = 3.5f,
 
-#define PL_COLOR_MAP_HQ_DEFAULTS                                \
-    PL_COLOR_MAP_DEFAULTS                                       \
-    .contrast_recovery      = 0.30f,
+#define PL_COLOR_MAP_HQ_DEFAULTS PL_COLOR_MAP_DEFAULTS.contrast_recovery = 0.30f,
 
-#define pl_color_map_params(...) (&(struct pl_color_map_params) { PL_COLOR_MAP_DEFAULTS __VA_ARGS__ })
+#define pl_color_map_params(...) (&(struct pl_color_map_params){PL_COLOR_MAP_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_color_map_params pl_color_map_default_params;
 PL_API extern const struct pl_color_map_params pl_color_map_high_quality_params;
 
 // Execution arguments for the `pl_shader_color_map_ex` call. Distinct from
 // `pl_color_map_params` because it is filled by internally-provided execution
 // metadata, instead of user-tunable aesthetic parameters.
-struct pl_color_map_args {
+struct pl_color_map_args
+{
     // Input/output color space for the mapping.
     struct pl_color_space src;
     struct pl_color_space dst;
@@ -431,25 +416,22 @@ struct pl_color_map_args {
     pl_tex feature_map;
 };
 
-#define pl_color_map_args(...) (&(struct pl_color_map_args) { __VA_ARGS__ })
+#define pl_color_map_args(...) (&(struct pl_color_map_args){__VA_ARGS__})
 
 // Maps `vec4 color` from one color space to another color space according
 // to the parameters (described in greater depth above). If `params` is left
 // as NULL, it defaults to `&pl_color_map_default_params`
-PL_API void pl_shader_color_map_ex(pl_shader sh,
-                                   const struct pl_color_map_params *params,
+PL_API void pl_shader_color_map_ex(pl_shader sh, const struct pl_color_map_params *params,
                                    const struct pl_color_map_args *args);
 
 // Backwards compatibility wrapper around `pl_shader_color_map_ex`
-PL_API void pl_shader_color_map(pl_shader sh, const struct pl_color_map_params *params,
-                                struct pl_color_space src, struct pl_color_space dst,
-                                pl_shader_obj *state, bool prelinearized);
+PL_API void pl_shader_color_map(pl_shader sh, const struct pl_color_map_params *params, struct pl_color_space src,
+                                struct pl_color_space dst, pl_shader_obj *state, bool prelinearized);
 
 // Applies a set of cone distortion parameters to `vec4 color` in a given color
 // space. This can be used to simulate color blindness. See `pl_cone_params`
 // for more information.
-PL_API void pl_shader_cone_distort(pl_shader sh, struct pl_color_space csp,
-                                   const struct pl_cone_params *params);
+PL_API void pl_shader_cone_distort(pl_shader sh, struct pl_color_space csp, const struct pl_cone_params *params);
 
 PL_API_END
 

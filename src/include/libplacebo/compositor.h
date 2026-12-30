@@ -25,7 +25,8 @@
 
 PL_API_BEGIN
 
-enum pl_fit_mode {
+enum pl_fit_mode
+{
     PL_FIT_CONTAIN = 0, // Largest size contained within the canvas, preserving aspect
     PL_FIT_COVER,       // Smallest size that covers the canvas, preserving aspect
     PL_FIT_FILL,        // Image is stretched to the exact output size, ignoring aspect
@@ -38,7 +39,8 @@ enum pl_fit_mode {
 // Note: PL_PTS_ROUND_DOWN and PL_PTS_ROUND_NEAREST require knowing the output
 // frame rate. If `pl_queue_params.vsync_duration` is not set, they are
 // ignored and treated as PL_PTS_ROUND_UP instead.
-enum pl_pts_round_mode {
+enum pl_pts_round_mode
+{
     PL_PTS_ROUND_NEAREST = 0, // Round to the nearest output frame (ties round up)
     PL_PTS_ROUND_UP,          // Round up to the nearest output frame
     PL_PTS_ROUND_DOWN,        // Round down to the nearest output frame
@@ -46,7 +48,8 @@ enum pl_pts_round_mode {
 };
 
 // Thread-safety: Unsafe
-typedef struct pl_input_t {
+typedef struct pl_input_t
+{
     // Output timestamps at which the input becomes visible and invisible again,
     // in the same timebase as `pl_queue_params.pts`.
     double start_pts; // inclusive bound, defaults to 0.0
@@ -117,8 +120,7 @@ typedef struct pl_input_t {
     //
     // The user can alternatively push frames using pl_queue_push() on `queue`,
     // whenever pl_input_update() returns PL_QUEUE_MORE.
-    enum pl_queue_status (*get_frame)(struct pl_input_t *input,
-                                      struct pl_source_frame *out_frame,
+    enum pl_queue_status (*get_frame)(struct pl_input_t *input, struct pl_source_frame *out_frame,
                                       const struct pl_queue_params *params);
 
     // Queue of frames for this input. Should be fed with frames by the user
@@ -143,7 +145,8 @@ typedef struct pl_input_t {
 } *pl_input;
 
 // Thread-safety: Unsafe
-typedef struct pl_compositor_t {
+typedef struct pl_compositor_t
+{
     // Inputs, in the order they were attached. Read-only; may be re-allocated
     // by `pl_compositor_input_create()`.
     pl_input *inputs;
@@ -173,8 +176,7 @@ typedef struct pl_compositor_t {
 
     // Optional callback invoked for every shader pass. `input` is set to the
     // active input, or NULL for the final composition output pass.
-    void (*info_callback)(void *priv, pl_input input,
-                          const struct pl_render_info *info);
+    void (*info_callback)(void *priv, pl_input input, const struct pl_render_info *info);
     void *info_priv;
 } *pl_compositor;
 
@@ -206,7 +208,8 @@ PL_API void pl_compositor_input_destroy(pl_compositor comp, pl_input *input);
 PL_API void pl_compositor_options_set(pl_compositor comp, pl_options opts);
 
 // Extra metadata returned by `pl_input_update()`.
-struct pl_input_status {
+struct pl_input_status
+{
     // The status of the input's queue, as returned by `pl_input_update()`.
     enum pl_queue_status status;
 
@@ -247,12 +250,12 @@ struct pl_input_status {
 //
 // Note: `params->get_frame` and `params->radius` are ignored, in favor of
 // `pl_input.get_frame` and the radius of the input's frame mixer.
-PL_API enum pl_queue_status pl_input_update(pl_input input,
-                                    struct pl_input_status *out_status,
-                                    const struct pl_queue_params *params);
+PL_API enum pl_queue_status pl_input_update(pl_input input, struct pl_input_status *out_status,
+                                            const struct pl_queue_params *params);
 
 // Extra metadata returned by `pl_compositor_render()`.
-struct pl_compositor_status {
+struct pl_compositor_status
+{
     // Combined status of all inputs: PL_QUEUE_ERR if any input failed,
     // otherwise PL_QUEUE_MORE if any input needs more frames, PL_QUEUE_EOF if
     // all inputs (if any) have reached EOF, and PL_QUEUE_OK otherwise.
@@ -287,8 +290,7 @@ struct pl_compositor_status {
 // using `pl_input.get_frame`. Alternatively, `out_status` (optional) can be
 // used to check whether this was the case.
 PL_API bool pl_compositor_render(pl_compositor comp, const struct pl_frame *target,
-                                 const struct pl_queue_params *params,
-                                 struct pl_compositor_status *out_status);
+                                 const struct pl_queue_params *params, struct pl_compositor_status *out_status);
 
 // Input placement logic. Computes the adjusted src and dst rects for a
 // given input/output, as crop-relative rectangles in the same (rotated)
@@ -296,13 +298,11 @@ PL_API bool pl_compositor_render(pl_compositor comp, const struct pl_frame *targ
 // rects are empty if the image is placed entirely outside of `dst_rect`.
 //
 // Note: Fields besides `crop`, `pixel_aspect_ratio` and `rotation` are ignored.
-PL_API void pl_input_place(pl_input input,
-                           const struct pl_frame *image,
-                           const struct pl_frame *target,
-                           struct pl_rect2df *out_src,
-                           struct pl_rect2df *out_dst);
+PL_API void pl_input_place(pl_input input, const struct pl_frame *image, const struct pl_frame *target,
+                           struct pl_rect2df *out_src, struct pl_rect2df *out_dst);
 
-struct pl_canvas_size {
+struct pl_canvas_size
+{
     // see `pl_frame` for the meaning of these fields
     float width;
     float height;
@@ -310,7 +310,7 @@ struct pl_canvas_size {
     pl_rotation rotation;
 };
 
-#define pl_canvas_size(...) (&(struct pl_canvas_size) { __VA_ARGS__ })
+#define pl_canvas_size(...) (&(struct pl_canvas_size){__VA_ARGS__})
 
 // Update all inputs for the current instance in time, exactly like
 // `pl_compositor_render()` would, but without rendering anything. This can
@@ -319,24 +319,22 @@ struct pl_canvas_size {
 //
 // Note: If the canvas size is not specified, the result may include inputs
 // that would normally be obscured by a higher layer, or placed off-canvas.
-PL_API struct pl_compositor_status pl_compositor_update(pl_compositor comp,
-                                    const struct pl_queue_params *params,
-                                    const struct pl_canvas_size *canvas);
+PL_API struct pl_compositor_status pl_compositor_update(pl_compositor comp, const struct pl_queue_params *params,
+                                                        const struct pl_canvas_size *canvas);
 
 // Returns the "current" reference frame (visible base layer) for the current
 // instance in time, as determined by `pl_compositor_update()`.
-PL_API const struct pl_frame *pl_compositor_current_frame(pl_compositor comp,
-                                    const struct pl_queue_params *params,
-                                    const struct pl_canvas_size *canvas);
+PL_API const struct pl_frame *pl_compositor_current_frame(pl_compositor comp, const struct pl_queue_params *params,
+                                                          const struct pl_canvas_size *canvas);
 
 // See `pl_renderer_get_errors` and `pl_renderer_reset_errors`.
 PL_API struct pl_render_errors pl_compositor_get_errors(pl_compositor comp);
-PL_API void pl_compositor_reset_errors(pl_compositor comp,
-                                       const struct pl_render_errors *errors);
+PL_API void pl_compositor_reset_errors(pl_compositor comp, const struct pl_render_errors *errors);
 
 // A scene is a high-level wrapper around pl_compositor, that can be
 // automatically initialized from a JSON description.
-typedef const struct pl_scene_t {
+typedef const struct pl_scene_t
+{
     // Note: The scene owns `pl_compositor.params`, as well as the `params` of
     // every input. Inputs may not be added to or removed from the compositor.
     pl_compositor comp;
@@ -359,8 +357,7 @@ PL_API void pl_scene_destroy(pl_scene *scene);
 PL_API void pl_scene_update(pl_scene scene, double pts);
 
 // Helper function to both update a scene and render it.
-static inline bool pl_scene_render(pl_scene scene, const struct pl_frame *target,
-                                   const struct pl_queue_params *params,
+static inline bool pl_scene_render(pl_scene scene, const struct pl_frame *target, const struct pl_queue_params *params,
                                    struct pl_compositor_status *out_status)
 {
     pl_scene_update(scene, params->pts);

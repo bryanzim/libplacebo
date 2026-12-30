@@ -21,13 +21,15 @@
 #include "debug.h"
 #include "utils.h"
 
-struct dxgi_csp_mapping {
+struct dxgi_csp_mapping
+{
     DXGI_COLOR_SPACE_TYPE csp;
-    DXGI_FORMAT           fmt;
+    DXGI_FORMAT fmt;
     struct pl_color_space out_csp;
 };
 
-struct dxgi_swapchain {
+struct dxgi_swapchain
+{
     struct pl_sw_fns impl;
     struct dxgi_debug *dbg;
     IDXGISwapChain *swapchain;
@@ -56,7 +58,8 @@ struct dxgi_swapchain {
     BOOL fullscreen;
 };
 
-struct dxgi_swapchain_params {
+struct dxgi_swapchain_params
+{
     IUnknown *device;
     IDXGIFactory1 *factory;
 
@@ -77,11 +80,8 @@ struct dxgi_swapchain_params {
 
 // The functions of `struct pl_sw_fns`
 bool pl_dxgi_sw_resize(pl_swapchain sw, int *width, int *height);
-bool pl_dxgi_sw_start_frame(pl_swapchain sw,
-                            struct pl_swapchain_frame *out_frame);
+bool pl_dxgi_sw_start_frame(pl_swapchain sw, struct pl_swapchain_frame *out_frame);
 void pl_dxgi_sw_swap_buffers(pl_swapchain sw);
-void pl_dxgi_sw_colorspace_hint(pl_swapchain sw,
-                                const struct pl_color_space *csp);
-bool pl_dxgi_sw_create(pl_swapchain sw,
-                       const struct dxgi_swapchain_params *params);
+void pl_dxgi_sw_colorspace_hint(pl_swapchain sw, const struct pl_color_space *csp);
+bool pl_dxgi_sw_create(pl_swapchain sw, const struct dxgi_swapchain_params *params);
 void pl_dxgi_sw_init(pl_swapchain sw);

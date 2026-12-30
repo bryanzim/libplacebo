@@ -19,13 +19,13 @@
 
 #include "os.h"
 
-enum pl_mutex_type {
+enum pl_mutex_type
+{
     PL_MUTEX_NORMAL = 0,
     PL_MUTEX_RECURSIVE,
 };
 
-#define pl_mutex_init(mutex) \
-    pl_mutex_init_type(mutex, PL_MUTEX_NORMAL)
+#define pl_mutex_init(mutex) pl_mutex_init_type(mutex, PL_MUTEX_NORMAL)
 
 // Note: This is never compiled, and only documents the API. The actual
 // implementations of these prototypes may be macros.

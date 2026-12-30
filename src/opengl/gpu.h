@@ -25,7 +25,8 @@ pl_gpu pl_gpu_create_gl(pl_log log, pl_opengl gl, const struct pl_opengl_params 
 
 // --- pl_gpu internal structs and functions
 
-struct pl_gl {
+struct pl_gl
+{
     struct pl_gpu_fns impl;
     pl_opengl gl;
     uint64_t sig; // hash of GL_VERSION, GL_VENDOR, GL_RENDERER
@@ -46,7 +47,6 @@ struct pl_gl {
 
     // Formats of wrapped framebuffers
     PL_ARRAY(pl_fmt) fb_formats;
-
 
     // Incrementing counters to keep track of object uniqueness
     int buf_id;
@@ -80,7 +80,8 @@ void gl_timer_end(pl_gpu gpu, pl_timer timer);
 static inline bool _make_current(pl_gpu gpu)
 {
     struct pl_gl *p = PL_PRIV(gpu);
-    if (!gl_make_current(p->gl)) {
+    if (!gl_make_current(p->gl))
+    {
         p->failed = true;
         return false;
     }
@@ -97,7 +98,8 @@ static inline void _release_current(pl_gpu gpu)
 #define MAKE_CURRENT() _make_current(gpu)
 #define RELEASE_CURRENT() _release_current(gpu)
 
-struct pl_tex_gl {
+struct pl_tex_gl
+{
     GLenum target;
     GLuint texture;
     bool wrapped_tex;
@@ -123,7 +125,8 @@ void gl_tex_blit(pl_gpu, const struct pl_tex_blit_params *);
 bool gl_tex_upload(pl_gpu, const struct pl_tex_transfer_params *);
 bool gl_tex_download(pl_gpu, const struct pl_tex_transfer_params *);
 
-struct pl_buf_gl {
+struct pl_buf_gl
+{
     uint64_t id; // unique per buffer
     GLuint buffer;
     size_t offset;
@@ -136,8 +139,7 @@ pl_buf gl_buf_create(pl_gpu, const struct pl_buf_params *);
 void gl_buf_destroy(pl_gpu, pl_buf);
 void gl_buf_write(pl_gpu, pl_buf, size_t offset, const void *src, size_t size);
 bool gl_buf_read(pl_gpu, pl_buf, size_t offset, void *dst, size_t size);
-void gl_buf_copy(pl_gpu, pl_buf dst, size_t dst_offset,
-                 pl_buf src, size_t src_offset, size_t size);
+void gl_buf_copy(pl_gpu, pl_buf dst, size_t dst_offset, pl_buf src, size_t src_offset, size_t size);
 bool gl_buf_poll(pl_gpu, pl_buf, uint64_t timeout);
 
 struct pl_pass_gl;

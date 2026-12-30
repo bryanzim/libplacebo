@@ -60,7 +60,8 @@
 void *init(void);
 void uninit(void *priv);
 
-struct format {
+struct format
+{
     // For simplicity let's make a few assumptions here, since configuring the
     // texture format is not the point of this example. (In practice you can
     // go nuts with the `utils/upload.h` helpers)
@@ -74,7 +75,8 @@ struct format {
     int bitdepth;
 };
 
-struct plane {
+struct plane
+{
     int subx, suby; // subsampling shift
     struct format fmt;
     size_t stride;
@@ -83,7 +85,8 @@ struct plane {
 
 #define MAX_PLANES 4
 
-struct image {
+struct image
+{
     int width, height;
     int num_planes;
     struct plane planes[MAX_PLANES];
@@ -91,7 +94,6 @@ struct image {
     // For API #2, the associated mapped buffer (if any)
     struct api2_buf *associated_buf;
 };
-
 
 // Example API design #1: synchronous, blocking, double-copy (bad!)
 //
@@ -107,7 +109,6 @@ struct image {
 
 bool api1_reconfig(void *priv, const struct image *proxy);
 bool api1_filter(void *priv, struct image *dst, struct image *src);
-
 
 // Example API design #2: asynchronous, streaming, queued, zero-copy (good!)
 //
@@ -134,21 +135,23 @@ bool api1_filter(void *priv, struct image *dst, struct image *src);
 // Finally, this API is designed to be fully dynamic: The image parameters
 // could change at any time, and we must be equipped to handle that.
 
-enum api2_status {
+enum api2_status
+{
     // Negative values are used to signal error conditions
-    API2_ERR_FMT = -2,          // incompatible / unsupported format
-    API2_ERR_UNKNOWN = -1,      // some other error happened
-    API2_OK = 0,                // no error, no status - everything's good
+    API2_ERR_FMT = -2,     // incompatible / unsupported format
+    API2_ERR_UNKNOWN = -1, // some other error happened
+    API2_OK = 0,           // no error, no status - everything's good
 
     // Positive values represent a mask of status conditions
-    API2_WANT_MORE = (1 << 0),  // we want more frames, please feed some more!
-    API2_HAVE_MORE = (1 << 1),  // we have more frames but they're not ready
+    API2_WANT_MORE = (1 << 0), // we want more frames, please feed some more!
+    API2_HAVE_MORE = (1 << 1), // we have more frames but they're not ready
 };
 
 enum api2_status api2_process(void *priv);
 
 // Functions for creating persistently mapped buffers
-struct api2_buf {
+struct api2_buf
+{
     void *data;
     size_t size;
     void *priv;
@@ -165,16 +168,15 @@ void put_image(struct image *img);
 void image_lock(struct image *img);
 void image_unlock(struct image *img);
 
-
 /////////////////////////////////
 /// libplacebo implementation ///
 /////////////////////////////////
 
-
 // For API #2:
 #define PARALLELISM 8
 
-struct entry {
+struct entry
+{
     pl_buf buf; // to stream the download
     pl_tex tex_in[MAX_PLANES];
     pl_tex tex_out[MAX_PLANES];
@@ -187,7 +189,8 @@ struct entry {
 };
 
 // For both APIs:
-struct priv {
+struct priv
+{
     pl_log log;
     pl_vulkan vk;
     pl_gpu gpu;
@@ -215,25 +218,24 @@ struct priv {
     struct entry entries[PARALLELISM];
 };
 
-void *init(void) {
+void *init(void)
+{
     struct priv *p = calloc(1, sizeof(struct priv));
     if (!p)
+    {
         return NULL;
+    }
 
-    p->log = pl_log_create(PL_API_VER, pl_log_params(
-        .log_cb = pl_log_simple,
-        .log_level = PL_LOG_WARN,
-    ));
+    p->log = pl_log_create(PL_API_VER, pl_log_params(.log_cb = pl_log_simple, .log_level = PL_LOG_WARN, ));
 
-    p->vk = pl_vulkan_create(p->log, pl_vulkan_params(
-        // Note: This is for API #2. In API #1 you could just pass params=NULL
-        // and it wouldn't really matter much.
-        .async_transfer = true,
-        .async_compute = true,
-        .queue_count = PARALLELISM,
-    ));
+    p->vk =
+        pl_vulkan_create(p->log, pl_vulkan_params(
+                                         // Note: This is for API #2. In API #1 you could just pass params=NULL
+                                         // and it wouldn't really matter much.
+                                         .async_transfer = true, .async_compute = true, .queue_count = PARALLELISM, ));
 
-    if (!p->vk) {
+    if (!p->vk)
+    {
         fprintf(stderr, "Failed creating vulkan context\n");
         goto error;
     }
@@ -242,7 +244,8 @@ void *init(void) {
     p->gpu = p->vk->gpu;
 
     p->dp = pl_dispatch_create(p->log, p->gpu);
-    if (!p->dp) {
+    if (!p->dp)
+    {
         fprintf(stderr, "Failed creating shader dispatch object\n");
         goto error;
     }
@@ -263,20 +266,25 @@ void uninit(void *priv)
     struct priv *p = priv;
 
     // API #1
-    for (int i = 0; i < MAX_PLANES; i++) {
+    for (int i = 0; i < MAX_PLANES; ++i)
+    {
         pl_tex_destroy(p->gpu, &p->tex_in[i]);
         pl_tex_destroy(p->gpu, &p->tex_out[i]);
     }
 
     // API #2
-    for (int i = 0; i < PARALLELISM; i++) {
+    for (int i = 0; i < PARALLELISM; ++i)
+    {
         pl_buf_destroy(p->gpu, &p->entries[i].buf);
-        for (int j = 0; j < MAX_PLANES; j++) {
+        for (int j = 0; j < MAX_PLANES; ++j)
+        {
             pl_tex_destroy(p->gpu, &p->entries[i].tex_in[j]);
             pl_tex_destroy(p->gpu, &p->entries[i].tex_out[j]);
         }
         if (p->entries[i].held_image)
+        {
             image_unlock(p->entries[i].held_image);
+        }
     }
 
     pl_timer_destroy(p->gpu, &p->render_timer);
@@ -292,13 +300,13 @@ void uninit(void *priv)
 }
 
 // Helper function to set up the `pl_plane_data` struct from the image params
-static void setup_plane_data(const struct image *img,
-                             struct pl_plane_data out[MAX_PLANES])
+static void setup_plane_data(const struct image *img, struct pl_plane_data out[MAX_PLANES])
 {
-    for (int i = 0; i < img->num_planes; i++) {
+    for (int i = 0; i < img->num_planes; ++i)
+    {
         const struct plane *plane = &img->planes[i];
 
-        out[i] = (struct pl_plane_data) {
+        out[i] = (struct pl_plane_data){
             .type = PL_FMT_UNORM,
             .width = img->width >> plane->subx,
             .height = img->height >> plane->suby,
@@ -308,14 +316,16 @@ static void setup_plane_data(const struct image *img,
         };
 
         // For API 2 (direct rendering)
-        if (img->associated_buf) {
+        if (img->associated_buf)
+        {
             pl_buf buf = img->associated_buf->priv;
             out[i].pixels = NULL;
             out[i].buf = buf;
-            out[i].buf_offset = (uintptr_t) plane->data - (uintptr_t) buf->data;
+            out[i].buf_offset = (uintptr_t)plane->data - (uintptr_t)buf->data;
         }
 
-        for (int c = 0; c < plane->fmt.num_comps; c++) {
+        for (int c = 0; c < plane->fmt.num_comps; ++c)
+        {
             out[i].component_size[c] = plane->fmt.bitdepth;
             out[i].component_pad[c] = 0;
             out[i].component_map[c] = c;
@@ -330,32 +340,31 @@ static bool do_plane(struct priv *p, pl_tex dst, pl_tex src)
     // Do some debanding, and then also make sure to dither to the new depth
     // so that our debanded gradients are actually preserved well
     pl_shader sh = pl_dispatch_begin(p->dp);
-    pl_shader_deband(sh, pl_sample_src( .tex = src ), NULL);
+    pl_shader_deband(sh, pl_sample_src(.tex = src), NULL);
     pl_shader_dither(sh, new_depth, &p->dither_state, NULL);
-    return pl_dispatch_finish(p->dp, pl_dispatch_params(
-        .shader = &sh,
-        .target = dst,
-        .timer  = p->render_timer,
-    ));
+    return pl_dispatch_finish(p->dp, pl_dispatch_params(.shader = &sh, .target = dst, .timer = p->render_timer, ));
 }
 
 static void check_timers(struct priv *p)
 {
     uint64_t ret;
 
-    while ((ret = pl_timer_query(p->gpu, p->render_timer))) {
+    while ((ret = pl_timer_query(p->gpu, p->render_timer)))
+    {
         p->render_sum += ret;
-        p->render_count++;
+        ++p->render_count;
     }
 
-    while ((ret = pl_timer_query(p->gpu, p->upload_timer))) {
+    while ((ret = pl_timer_query(p->gpu, p->upload_timer)))
+    {
         p->upload_sum += ret;
-        p->upload_count++;
+        ++p->upload_count;
     }
 
-    while ((ret = pl_timer_query(p->gpu, p->download_timer))) {
+    while ((ret = pl_timer_query(p->gpu, p->download_timer)))
+    {
         p->download_sum += ret;
-        p->download_count++;
+        ++p->download_count;
     }
 }
 
@@ -372,31 +381,26 @@ bool api1_reconfig(void *priv, const struct image *proxy)
     struct pl_plane_data data[MAX_PLANES];
     setup_plane_data(proxy, data);
 
-    for (int i = 0; i < proxy->num_planes; i++) {
+    for (int i = 0; i < proxy->num_planes; ++i)
+    {
         pl_fmt fmt = pl_plane_find_fmt(p->gpu, NULL, &data[i]);
-        if (!fmt) {
+        if (!fmt)
+        {
             fprintf(stderr, "Failed configuring filter: no good texture format!\n");
             return false;
         }
 
         bool ok = true;
-        ok &= pl_tex_recreate(p->gpu, &p->tex_in[i], pl_tex_params(
-            .w = data[i].width,
-            .h = data[i].height,
-            .format = fmt,
-            .sampleable = true,
-            .host_writable = true,
-        ));
+        ok &= pl_tex_recreate(p->gpu, &p->tex_in[i],
+                              pl_tex_params(.w = data[i].width, .h = data[i].height, .format = fmt, .sampleable = true,
+                                            .host_writable = true, ));
 
-        ok &= pl_tex_recreate(p->gpu, &p->tex_out[i], pl_tex_params(
-            .w = data[i].width,
-            .h = data[i].height,
-            .format = fmt,
-            .renderable = true,
-            .host_readable = true,
-        ));
+        ok &= pl_tex_recreate(p->gpu, &p->tex_out[i],
+                              pl_tex_params(.w = data[i].width, .h = data[i].height, .format = fmt, .renderable = true,
+                                            .host_readable = true, ));
 
-        if (!ok) {
+        if (!ok)
+        {
             fprintf(stderr, "Failed creating GPU textures!\n");
             return false;
         }
@@ -412,38 +416,37 @@ bool api1_filter(void *priv, struct image *dst, struct image *src)
     setup_plane_data(src, data);
 
     // Upload planes
-    for (int i = 0; i < src->num_planes; i++) {
-        bool ok = pl_tex_upload(p->gpu, pl_tex_transfer_params(
-            .tex = p->tex_in[i],
-            .row_pitch = data[i].row_stride,
-            .ptr = src->planes[i].data,
-            .timer = p->upload_timer,
-        ));
+    for (int i = 0; i < src->num_planes; ++i)
+    {
+        bool ok = pl_tex_upload(p->gpu, pl_tex_transfer_params(.tex = p->tex_in[i], .row_pitch = data[i].row_stride,
+                                                               .ptr = src->planes[i].data, .timer = p->upload_timer, ));
 
-        if (!ok) {
+        if (!ok)
+        {
             fprintf(stderr, "Failed uploading data to the GPU!\n");
             return false;
         }
     }
 
     // Process planes
-    for (int i = 0; i < src->num_planes; i++) {
-        if (!do_plane(p, p->tex_out[i], p->tex_in[i])) {
+    for (int i = 0; i < src->num_planes; ++i)
+    {
+        if (!do_plane(p, p->tex_out[i], p->tex_in[i]))
+        {
             fprintf(stderr, "Failed processing planes!\n");
             return false;
         }
     }
 
     // Download planes
-    for (int i = 0; i < src->num_planes; i++) {
-        bool ok = pl_tex_download(p->gpu, pl_tex_transfer_params(
-            .tex = p->tex_out[i],
-            .row_pitch = dst->planes[i].stride,
-            .ptr = dst->planes[i].data,
-            .timer = p->download_timer,
-        ));
+    for (int i = 0; i < src->num_planes; ++i)
+    {
+        bool ok =
+            pl_tex_download(p->gpu, pl_tex_transfer_params(.tex = p->tex_out[i], .row_pitch = dst->planes[i].stride,
+                                                           .ptr = dst->planes[i].data, .timer = p->download_timer, ));
 
-        if (!ok) {
+        if (!ok)
+        {
             fprintf(stderr, "Failed downloading data from the GPU!\n");
             return false;
         }
@@ -452,7 +455,6 @@ bool api1_filter(void *priv, struct image *dst, struct image *src)
     check_timers(p);
     return true;
 }
-
 
 // API #2 implementation:
 //
@@ -465,12 +467,12 @@ bool api1_filter(void *priv, struct image *dst, struct image *src)
 // Align up to the nearest multiple of a power of two
 #define ALIGN2(x, align) (((x) + (align) - 1) & ~((align) - 1))
 
-static enum api2_status submit_work(struct priv *p, struct entry *e,
-                                    struct image *img)
+static enum api2_status submit_work(struct priv *p, struct entry *e, struct image *img)
 {
     // If the image comes from a mapped buffer, we have to take a lock
     // while our upload is in progress
-    if (img->associated_buf) {
+    if (img->associated_buf)
+    {
         assert(!e->held_image);
         image_lock(img);
         e->held_image = img;
@@ -481,31 +483,37 @@ static enum api2_status submit_work(struct priv *p, struct entry *e,
     struct pl_plane_data data[MAX_PLANES];
     setup_plane_data(img, data);
 
-    for (int i = 0; i < img->num_planes; i++) {
+    for (int i = 0; i < img->num_planes; ++i)
+    {
         pl_fmt fmt = pl_plane_find_fmt(p->gpu, NULL, &data[i]);
         if (!fmt)
+        {
             return API2_ERR_FMT;
+        }
 
         // FIXME: can we plumb a `pl_timer` in here somehow?
         if (!pl_upload_plane(p->gpu, NULL, &e->tex_in[i], &data[i]))
+        {
             return API2_ERR_UNKNOWN;
+        }
 
         // Re-create the target FBO as well with this format if necessary
-        bool ok = pl_tex_recreate(p->gpu, &e->tex_out[i], pl_tex_params(
-            .w = data[i].width,
-            .h = data[i].height,
-            .format = fmt,
-            .renderable = true,
-            .host_readable = true,
-        ));
+        bool ok = pl_tex_recreate(p->gpu, &e->tex_out[i],
+                                  pl_tex_params(.w = data[i].width, .h = data[i].height, .format = fmt,
+                                                .renderable = true, .host_readable = true, ));
         if (!ok)
+        {
             return API2_ERR_UNKNOWN;
+        }
     }
 
     // Dispatch the work for this image
-    for (int i = 0; i < img->num_planes; i++) {
+    for (int i = 0; i < img->num_planes; ++i)
+    {
         if (!do_plane(p, e->tex_out[i], e->tex_in[i]))
+        {
             return API2_ERR_UNKNOWN;
+        }
     }
 
     // Set up the resulting `struct image` that will hold our target
@@ -513,12 +521,12 @@ static enum api2_status submit_work(struct priv *p, struct entry *e,
     memcpy(&e->image, img, sizeof(struct image));
 
     size_t offset[MAX_PLANES], stride[MAX_PLANES], total_size = 0;
-    for (int i = 0; i < img->num_planes; i++) {
+    for (int i = 0; i < img->num_planes; ++i)
+    {
         // For performance, we want to make sure we align the stride
         // to a multiple of the GPU's preferred texture transfer stride
         // (This is entirely optional)
-        stride[i] = ALIGN2(img->planes[i].stride,
-                           p->gpu->limits.align_tex_xfer_pitch);
+        stride[i] = ALIGN2(img->planes[i].stride, p->gpu->limits.align_tex_xfer_pitch);
         int height = img->height >> img->planes[i].suby;
 
         // Round up the offset to the nearest multiple of the optimal
@@ -528,23 +536,20 @@ static enum api2_status submit_work(struct priv *p, struct entry *e,
     }
 
     // Dispatch the asynchronous download into a mapped buffer
-    bool ok = pl_buf_recreate(p->gpu, &e->buf, pl_buf_params(
-        .size = total_size,
-        .host_mapped = true,
-    ));
+    bool ok = pl_buf_recreate(p->gpu, &e->buf, pl_buf_params(.size = total_size, .host_mapped = true, ));
     if (!ok)
+    {
         return API2_ERR_UNKNOWN;
+    }
 
-    for (int i = 0; i < img->num_planes; i++) {
-        ok = pl_tex_download(p->gpu, pl_tex_transfer_params(
-            .tex = e->tex_out[i],
-            .row_pitch = stride[i],
-            .buf = e->buf,
-            .buf_offset = offset[i],
-            .timer = p->download_timer,
-        ));
+    for (int i = 0; i < img->num_planes; ++i)
+    {
+        ok = pl_tex_download(p->gpu, pl_tex_transfer_params(.tex = e->tex_out[i], .row_pitch = stride[i], .buf = e->buf,
+                                                            .buf_offset = offset[i], .timer = p->download_timer, ));
         if (!ok)
+        {
             return API2_ERR_UNKNOWN;
+        }
 
         // Update the output fields
         e->image.planes[i].data = e->buf->data + offset[i];
@@ -565,9 +570,11 @@ enum api2_status api2_process(void *priv)
     // Opportunistically release any held images. We do this across the ring
     // buffer, rather than doing this as part of the following loop, because
     // we want to release images ahead-of-time (no FIFO constraints)
-    for (int i = 0; i < PARALLELISM; i++) {
+    for (int i = 0; i < PARALLELISM; ++i)
+    {
         struct entry *e = &p->entries[i];
-        if (e->held_image && !pl_buf_poll(p->gpu, e->held_buf, 0)) {
+        if (e->held_image && !pl_buf_poll(p->gpu, e->held_buf, 0))
+        {
             // upload buffer is no longer in use, release it
             image_unlock(e->held_image);
             e->held_image = NULL;
@@ -576,12 +583,16 @@ enum api2_status api2_process(void *priv)
     }
 
     // Poll the status of existing entries and dequeue the ones that are done
-    while (p->idx_out != p->idx_in) {
+    while (p->idx_out != p->idx_in)
+    {
         struct entry *e = &p->entries[p->idx_out];
         if (pl_buf_poll(p->gpu, e->buf, 0))
+        {
             break;
+        }
 
-        if (e->held_image) {
+        if (e->held_image)
+        {
             image_unlock(e->held_image);
             e->held_image = NULL;
             e->held_buf = NULL;
@@ -594,22 +605,28 @@ enum api2_status api2_process(void *priv)
 
     // Fill up the queue with more work
     int last_free_idx = (p->idx_out ? p->idx_out : PARALLELISM) - 1;
-    while (p->idx_in != last_free_idx) {
+    while (p->idx_in != last_free_idx)
+    {
         struct image *img = get_image();
-        if (!img) {
+        if (!img)
+        {
             ret |= API2_WANT_MORE;
             break;
         }
 
         enum api2_status err = submit_work(p, &p->entries[p->idx_in], img);
         if (err < 0)
+        {
             return err;
+        }
 
         p->idx_in = (p->idx_in + 1) % PARALLELISM;
     }
 
     if (p->idx_out != p->idx_in)
+    {
         ret |= API2_HAVE_MORE;
+    }
 
     return ret;
 }
@@ -617,21 +634,22 @@ enum api2_status api2_process(void *priv)
 bool api2_alloc(void *priv, size_t size, struct api2_buf *out)
 {
     struct priv *p = priv;
-    if (!p->gpu->limits.buf_transfer || size > p->gpu->limits.max_mapped_size)
+    if (!p->gpu->limits.buf_transfer || (size > p->gpu->limits.max_mapped_size))
+    {
         return false;
+    }
 
-    pl_buf buf = pl_buf_create(p->gpu, pl_buf_params(
-        .size = size,
-        .host_mapped = true,
-    ));
+    pl_buf buf = pl_buf_create(p->gpu, pl_buf_params(.size = size, .host_mapped = true, ));
 
     if (!buf)
+    {
         return false;
+    }
 
-    *out = (struct api2_buf) {
+    *out = (struct api2_buf){
         .data = buf->data,
         .size = size,
-        .priv = (void *) buf,
+        .priv = (void *)buf,
     };
     return true;
 }
@@ -643,7 +661,6 @@ void api2_free(void *priv, const struct api2_buf *buf)
     pl_buf_destroy(p->gpu, &plbuf);
 }
 
-
 ////////////////////////////////////
 /// Proof of Concept / Benchmark ///
 ////////////////////////////////////
@@ -653,16 +670,16 @@ void api2_free(void *priv, const struct api2_buf *buf)
 // Let's say we're processing a 1920x1080 4:2:0 8-bit NV12 video, arbitrarily
 // with a stride aligned to 256 bytes. (For no particular reason)
 #define TEXELSZ sizeof(uint8_t)
-#define WIDTH   1920
-#define HEIGHT  1080
-#define STRIDE  (ALIGN2(WIDTH, 256) * TEXELSZ)
+#define WIDTH 1920
+#define HEIGHT 1080
+#define STRIDE (ALIGN2(WIDTH, 256) * TEXELSZ)
 // Subsampled planes
-#define SWIDTH  (WIDTH >> 1)
+#define SWIDTH (WIDTH >> 1)
 #define SHEIGHT (HEIGHT >> 1)
 #define SSTRIDE (ALIGN2(SWIDTH, 256) * TEXELSZ)
 // Plane offsets / sizes
-#define SIZE0   (HEIGHT * STRIDE)
-#define SIZE1   (2 * SHEIGHT * SSTRIDE)
+#define SIZE0 (HEIGHT * STRIDE)
+#define SIZE1 (2 * SHEIGHT * SSTRIDE)
 #define OFFSET0 0
 #define OFFSET1 SIZE0
 #define BUFSIZE (OFFSET1 + SIZE1)
@@ -672,25 +689,29 @@ static const struct image example_image = {
     .width = WIDTH,
     .height = HEIGHT,
     .num_planes = 2,
-    .planes = {
+    .planes =
         {
-            .subx = 0,
-            .suby = 0,
-            .stride = STRIDE,
-            .fmt = {
-                .num_comps = 1,
-                .bitdepth = 8 * TEXELSZ,
+            {
+                .subx = 0,
+                .suby = 0,
+                .stride = STRIDE,
+                .fmt =
+                    {
+                        .num_comps = 1,
+                        .bitdepth = 8 * TEXELSZ,
+                    },
             },
-        }, {
-            .subx = 1,
-            .suby = 1,
-            .stride = SSTRIDE * 2,
-            .fmt = {
-                .num_comps = 2,
-                .bitdepth = 8 * TEXELSZ,
+            {
+                .subx = 1,
+                .suby = 1,
+                .stride = SSTRIDE * 2,
+                .fmt =
+                    {
+                        .num_comps = 2,
+                        .bitdepth = 8 * TEXELSZ,
+                    },
             },
         },
-    },
 };
 
 // API #1: Nice and simple (but slow)
@@ -698,9 +719,12 @@ static void api1_example(void)
 {
     struct priv *vf = init();
     if (!vf)
+    {
         return;
+    }
 
-    if (!api1_reconfig(vf, &example_image)) {
+    if (!api1_reconfig(vf, &example_image))
+    {
         fprintf(stderr, "api1: Failed configuring video filter!\n");
         return;
     }
@@ -708,13 +732,16 @@ static void api1_example(void)
     // Allocate two buffers to hold the example data, and fill the source
     // buffer arbitrarily with a "simple" pattern. (Decoding the data into
     // the buffer is not meant to be part of this benchmark)
-    uint8_t *srcbuf = malloc(BUFSIZE),
-            *dstbuf = malloc(BUFSIZE);
+    uint8_t *srcbuf = malloc(BUFSIZE), *dstbuf = malloc(BUFSIZE);
     if (!srcbuf || !dstbuf)
+    {
         goto done;
+    }
 
-    for (size_t i = 0; i < BUFSIZE; i++)
+    for (size_t i = 0; i < BUFSIZE; ++i)
+    {
         srcbuf[i] = i;
+    }
 
     struct image src = example_image, dst = example_image;
     src.planes[0].data = srcbuf + OFFSET0;
@@ -726,8 +753,10 @@ static void api1_example(void)
 
     // Process this dummy frame a bunch of times
     unsigned frames = 0;
-    for (frames = 0; frames < FRAMES; frames++) {
-        if (!api1_filter(vf, &dst, &src)) {
+    for (frames = 0; frames < FRAMES; ++frames)
+    {
+        if (!api1_filter(vf, &dst, &src))
+        {
             fprintf(stderr, "api1: Failed filtering frame... aborting\n");
             break;
         }
@@ -736,12 +765,12 @@ static void api1_example(void)
     const pl_clock_t stop = pl_clock_now();
     const float secs = pl_clock_diff(stop, start);
 
-    printf("api1: %4u frames in %1.6f s => %2.6f ms/frame (%5.2f fps)\n",
-           frames, secs, 1000 * secs / frames, frames / secs);
+    printf("api1: %4u frames in %1.6f s => %2.6f ms/frame (%5.2f fps)\n", frames, secs, 1000 * secs / frames,
+           frames / secs);
 
-    if (vf->render_count) {
-        printf("      render: %f ms, upload: %f ms, download: %f ms\n",
-               1e-6 * vf->render_sum / vf->render_count,
+    if (vf->render_count)
+    {
+        printf("      render: %f ms, upload: %f ms, download: %f ms\n", 1e-6 * vf->render_sum / vf->render_count,
                vf->upload_count ? (1e-6 * vf->upload_sum / vf->upload_count) : 0.0,
                vf->download_count ? (1e-6 * vf->download_sum / vf->download_count) : 0.0);
     }
@@ -751,7 +780,6 @@ done:
     free(dstbuf);
     uninit(vf);
 }
-
 
 // API #2: Pretend we have some fancy pool of images.
 #define POOLSIZE (PARALLELISM + 1)
@@ -766,23 +794,31 @@ static void api2_example(void)
 {
     struct priv *vf = init();
     if (!vf)
+    {
         return;
+    }
 
     // Set up a bunch of dummy images
-    for (int i = 0; i < POOLSIZE; i++) {
+    for (int i = 0; i < POOLSIZE; ++i)
+    {
         uint8_t *data;
         images[i] = example_image;
-        if (api2_alloc(vf, BUFSIZE, &buffers[i])) {
+        if (api2_alloc(vf, BUFSIZE, &buffers[i]))
+        {
             data = buffers[i].data;
             images[i].associated_buf = &buffers[i];
-        } else {
+        }
+        else
+        {
             // Fall back in case mapped buffers are unsupported
             fprintf(stderr, "warning: falling back to malloc, may be slow\n");
             data = malloc(BUFSIZE);
         }
         // Fill with some "data" (like in API #1)
-        for (size_t n = 0; n < BUFSIZE; n++)
+        for (size_t n = 0; n < BUFSIZE; ++n)
+        {
             data[i] = n;
+        }
         images[i].planes[0].data = data + OFFSET0;
         images[i].planes[1].data = data + OFFSET1;
     }
@@ -791,9 +827,11 @@ static void api2_example(void)
 
     // Just keep driving the event loop regardless of the return status
     // until we reach the critical number of frames. (Good enough for this PoC)
-    while (api2_frames_out < FRAMES) {
+    while (api2_frames_out < FRAMES)
+    {
         enum api2_status ret = api2_process(vf);
-        if (ret < 0) {
+        if (ret < 0)
+        {
             fprintf(stderr, "api2: Failed processing... aborting\n");
             break;
         }
@@ -805,21 +843,24 @@ static void api2_example(void)
 
     const pl_clock_t stop = pl_clock_now();
     const float secs = pl_clock_diff(stop, start);
-    printf("api2: %4u frames in %1.6f s => %2.6f ms/frame (%5.2f fps)\n",
-           api2_frames_out, secs, 1000 * secs / api2_frames_out,
-           api2_frames_out / secs);
+    printf("api2: %4u frames in %1.6f s => %2.6f ms/frame (%5.2f fps)\n", api2_frames_out, secs,
+           1000 * secs / api2_frames_out, api2_frames_out / secs);
 
-    if (vf->render_count) {
-        printf("      render: %f ms, upload: %f ms, download: %f ms\n",
-               1e-6 * vf->render_sum / vf->render_count,
+    if (vf->render_count)
+    {
+        printf("      render: %f ms, upload: %f ms, download: %f ms\n", 1e-6 * vf->render_sum / vf->render_count,
                vf->upload_count ? (1e-6 * vf->upload_sum / vf->upload_count) : 0.0,
                vf->download_count ? (1e-6 * vf->download_sum / vf->download_count) : 0.0);
     }
 
-    for (int i = 0; i < POOLSIZE; i++) {
-        if (images[i].associated_buf) {
+    for (int i = 0; i < POOLSIZE; ++i)
+    {
+        if (images[i].associated_buf)
+        {
             api2_free(vf, images[i].associated_buf);
-        } else {
+        }
+        else
+        {
             // This is what we originally malloc'd
             free(images[i].planes[0].data);
         }
@@ -831,12 +872,16 @@ static void api2_example(void)
 struct image *get_image(void)
 {
     if (api2_frames_in == FRAMES)
-        return NULL; // simulate EOF, to avoid queueing up "extra" work
+    {
+        return NULL;
+    } // simulate EOF, to avoid queueing up "extra" work
 
     // if we can find a free (unlocked) image, give it that
-    for (int i = 0; i < POOLSIZE; i++) {
-        if (refcount[i] == 0) {
-            api2_frames_in++;
+    for (int i = 0; i < POOLSIZE; ++i)
+    {
+        if (refcount[i] == 0)
+        {
+            ++api2_frames_in;
             return &images[i];
         }
     }
@@ -847,19 +892,19 @@ struct image *get_image(void)
 void put_image(struct image *img)
 {
     (void)img;
-    api2_frames_out++;
+    ++api2_frames_out;
 }
 
 void image_lock(struct image *img)
 {
     int index = img - images; // cheat, for lack of having actual image management
-    refcount[index]++;
+    ++refcount[index];
 }
 
 void image_unlock(struct image *img)
 {
     int index = img - images;
-    refcount[index]--;
+    --refcount[index];
 }
 
 int main(void)

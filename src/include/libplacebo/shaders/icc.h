@@ -19,13 +19,13 @@
 #define LIBPLACEBO_SHADERS_ICC_H_
 
 // Functions for generating and applying ICC-derived (3D)LUTs
-
 #include <libplacebo/colorspace.h>
 #include <libplacebo/shaders.h>
 
 PL_API_BEGIN
 
-struct pl_icc_params {
+struct pl_icc_params
+{
     // The rendering intent to use, for profiles with multiple intents. A
     // recommended value is PL_INTENT_RELATIVE_COLORIMETRIC for color-accurate
     // video reproduction, or PL_INTENT_PERCEPTUAL for profiles containing
@@ -70,15 +70,14 @@ struct pl_icc_params {
     PL_DEPRECATED_IN(v6.321) bool (*cache_load)(void *priv, uint64_t sig, uint8_t *cache, size_t size);
 };
 
-#define PL_ICC_DEFAULTS                         \
-    .intent = PL_INTENT_RELATIVE_COLORIMETRIC,  \
-    .max_luma = PL_COLOR_SDR_WHITE,
+#define PL_ICC_DEFAULTS .intent = PL_INTENT_RELATIVE_COLORIMETRIC, .max_luma = PL_COLOR_SDR_WHITE,
 
-#define pl_icc_params(...) (&(struct pl_icc_params) { PL_ICC_DEFAULTS __VA_ARGS__ })
+#define pl_icc_params(...) (&(struct pl_icc_params){PL_ICC_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_icc_params pl_icc_default_params;
 
 // This object represents a "parsed" ICC profile.
-typedef const struct pl_icc_object_t {
+typedef const struct pl_icc_object_t
+{
     // Provided params, with the `intent` and `size` fields set (as described)
     struct pl_icc_params params;
 
@@ -100,8 +99,7 @@ typedef const struct pl_icc_object_t {
 // Attempts opening/parsing the contents of an ICC profile. The resulting
 // object is memory managed and may outlive the original profile - access
 // to the underlying profile is no longer needed once this returns.
-PL_API pl_icc_object pl_icc_open(pl_log log, const struct pl_icc_profile *profile,
-                                 const struct pl_icc_params *params);
+PL_API pl_icc_object pl_icc_open(pl_log log, const struct pl_icc_profile *profile, const struct pl_icc_params *params);
 PL_API void pl_icc_close(pl_icc_object *icc);
 
 // Update an existing pl_icc_object, which may be NULL, replacing it by the
@@ -113,16 +111,14 @@ PL_API void pl_icc_close(pl_icc_object *icc);
 // NULL, then the existing profile is directly reused, with only the effective
 // parameters changing. In this case, `profile->data` is also *not* read from,
 // and may safely be NULL.
-PL_API bool pl_icc_update(pl_log log, pl_icc_object *obj,
-                          const struct pl_icc_profile *profile,
+PL_API bool pl_icc_update(pl_log log, pl_icc_object *obj, const struct pl_icc_profile *profile,
                           const struct pl_icc_params *params);
 
 // Decode the input from the colorspace determined by the attached ICC profile
 // to linear light RGB (in the profile's containing primary set). `lut` must be
 // set to a shader object that will store the GPU resources associated with the
 // generated LUT. The resulting color space will be written to `out_csp`.
-PL_API void pl_icc_decode(pl_shader sh, pl_icc_object profile, pl_shader_obj *lut,
-                          struct pl_color_space *out_csp);
+PL_API void pl_icc_decode(pl_shader sh, pl_icc_object profile, pl_shader_obj *lut, struct pl_color_space *out_csp);
 
 // Encode the input from linear light RGB (in the profile's containing primary
 // set) into the colorspace determined by the attached ICC profile. `lut` must

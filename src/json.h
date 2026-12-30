@@ -23,37 +23,25 @@
 
 static inline const char *json_errstr(size_t error)
 {
-    switch (error) {
-    case json_parse_error_expected_comma_or_closing_bracket:
-        return "expected a comma or a closing bracket";
-    case json_parse_error_expected_colon:
-        return "expected a colon separating a name and value";
-    case json_parse_error_expected_opening_quote:
-        return "expected a string, beginning with a quote";
-    case json_parse_error_invalid_string_escape_sequence:
-        return "invalid escape sequence in string";
-    case json_parse_error_invalid_number_format:
-        return "invalid number format";
-    case json_parse_error_invalid_value:
-        return "invalid value";
-    case json_parse_error_premature_end_of_buffer:
-        return "unexpected end of input";
-    case json_parse_error_invalid_string:
-        return "malformed string";
-    case json_parse_error_allocator_failed:
-        return "out of memory";
-    case json_parse_error_unexpected_trailing_characters:
-        return "unexpected trailing characters";
-    case json_parse_error_recursion:
-        return "nested too deeply";
-    case json_parse_error_unterminated_comment:
-        return "unterminated comment";
-    default:
-        return "unknown error";
+    switch (error)
+    {
+    case json_parse_error_expected_comma_or_closing_bracket: return "expected a comma or a closing bracket";
+    case json_parse_error_expected_colon: return "expected a colon separating a name and value";
+    case json_parse_error_expected_opening_quote: return "expected a string, beginning with a quote";
+    case json_parse_error_invalid_string_escape_sequence: return "invalid escape sequence in string";
+    case json_parse_error_invalid_number_format: return "invalid number format";
+    case json_parse_error_invalid_value: return "invalid value";
+    case json_parse_error_premature_end_of_buffer: return "unexpected end of input";
+    case json_parse_error_invalid_string: return "malformed string";
+    case json_parse_error_allocator_failed: return "out of memory";
+    case json_parse_error_unexpected_trailing_characters: return "unexpected trailing characters";
+    case json_parse_error_recursion: return "nested too deeply";
+    case json_parse_error_unterminated_comment: return "unterminated comment";
+    default: return "unknown error";
     }
 }
 
 static inline pl_str json_str(const struct json_string_s *str)
 {
-    return (pl_str) { (uint8_t *) str->string, str->string_size };
+    return (pl_str){(uint8_t *)str->string, str->string_size};
 }

@@ -20,14 +20,19 @@
 #include "common.h"
 #include "gpu.h"
 
-struct vk_format {
-    VkFormat tfmt;      // internal vulkan format enum (textures)
-    struct pl_fmt_t fmt;// pl_fmt template (features will be auto-detected)
-    int icomps;         // internal component count (or 0 to infer from `fmt`)
-    VkFormat bfmt;      // vulkan format for use as buffers (or 0 to use `tfmt`)
+struct vk_format
+{
+    VkFormat tfmt;                  // internal vulkan format enum (textures)
+    struct pl_fmt_t fmt;            // pl_fmt template (features will be auto-detected)
+    int icomps;                     // internal component count (or 0 to infer from `fmt`)
+    VkFormat bfmt;                  // vulkan format for use as buffers (or 0 to use `tfmt`)
     const struct vk_format *emufmt; // alternate format for emulation
-    uint32_t min_ver;   // minimum vulkan API version for this format to exist
-    struct { VkFormat fmt; int sx, sy; } pfmt[4]; // plane formats (for planar textures)
+    uint32_t min_ver;               // minimum vulkan API version for this format to exist
+    struct
+    {
+        VkFormat fmt;
+        int sx, sy;
+    } pfmt[4]; // plane formats (for planar textures)
 };
 
 // Add all supported formats to the `pl_gpu` format list

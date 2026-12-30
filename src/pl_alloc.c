@@ -40,7 +40,8 @@ static void *heap_zalloc(size_t size)
 {
 #ifdef _WIN32
     void *ptr = _aligned_malloc(size, PL_HEAP_ALIGN);
-    if (ptr) {
+    if (ptr)
+    {
         memset(ptr, 0, size);
     }
     return ptr;
@@ -67,7 +68,8 @@ static void heap_free(void *ptr)
 #endif
 }
 
-struct header {
+struct header
+{
 #ifndef NDEBUG
 #define MAGIC 0x20210119LU
     uint32_t magic;
@@ -80,12 +82,13 @@ struct header {
 #ifdef _WIN32
     _Alignas(16)
 #endif
-    max_align_t data[];
+        max_align_t data[];
 };
 
 // Lazily allocated, to save space for leaf allocations and allocations which
 // don't need fancy requirements
-struct ext {
+struct ext
+{
     size_t num_children;
     size_t children_size; // total allocated size of `children`
     struct header *children[];
@@ -98,9 +101,11 @@ struct ext {
 static inline struct header *get_header(void *ptr)
 {
     if (!ptr)
+    {
         return NULL;
+    }
 
-    struct header *hdr = (struct header *) ((uintptr_t) ptr - PTR_OFFSET);
+    struct header *hdr = (struct header *)((uintptr_t)ptr - PTR_OFFSET);
 #ifndef NDEBUG
     assert(hdr->magic == MAGIC);
 #endif
@@ -117,12 +122,17 @@ static inline void *oom(void)
 static inline struct ext *alloc_ext(struct header *h)
 {
     if (!h)
+    {
         return NULL;
+    }
 
-    if (!h->ext) {
+    if (!h->ext)
+    {
         h->ext = malloc(sizeof(struct ext) + MINIMUM_CHILDREN * sizeof(void *));
         if (!h->ext)
+        {
             oom();
+        }
         h->ext->num_children = 0;
         h->ext->children_size = MINIMUM_CHILDREN;
     }
@@ -134,15 +144,19 @@ static inline void attach_child(struct header *parent, struct header *child)
 {
     child->parent = parent;
     if (!parent)
+    {
         return;
-
+    }
 
     struct ext *ext = alloc_ext(parent);
-    if (ext->num_children == ext->children_size) {
+    if (ext->num_children == ext->children_size)
+    {
         size_t new_size = ext->children_size * 2;
         ext = realloc(ext, sizeof(struct ext) + new_size * sizeof(void *));
         if (!ext)
+        {
             oom();
+        }
         ext->children_size = new_size;
         parent->ext = ext;
     }
@@ -154,13 +168,16 @@ static inline void unlink_child(struct header *parent, struct header *child)
 {
     child->parent = NULL;
     if (!parent)
+    {
         return;
+    }
 
     struct ext *ext = parent->ext;
-    for (size_t i = 0; i < ext->num_children; i++) {
-        if (ext->children[i] == child) {
-            memmove(&ext->children[i], &ext->children[i + 1],
-                    (--ext->num_children - i) * sizeof(ext->children[0]));
+    for (size_t i = 0; i < ext->num_children; ++i)
+    {
+        if (ext->children[i] == child)
+        {
+            memmove(&ext->children[i], &ext->children[i + 1], (--ext->num_children - i) * sizeof(ext->children[0]));
             return;
         }
     }
@@ -171,11 +188,15 @@ static inline void unlink_child(struct header *parent, struct header *child)
 void *pl_alloc(void *parent, size_t size)
 {
     if (size >= MAX_ALLOC)
+    {
         return oom();
+    }
 
     struct header *h = heap_malloc(PTR_OFFSET + size);
     if (!h)
+    {
         return oom();
+    }
 
 #ifndef NDEBUG
     h->magic = MAGIC;
@@ -190,11 +211,15 @@ void *pl_alloc(void *parent, size_t size)
 void *pl_zalloc(void *parent, size_t size)
 {
     if (size >= MAX_ALLOC)
+    {
         return oom();
+    }
 
     struct header *h = heap_zalloc(PTR_OFFSET + size);
     if (!h)
+    {
         return oom();
+    }
 
 #ifndef NDEBUG
     h->magic = MAGIC;
@@ -208,38 +233,53 @@ void *pl_zalloc(void *parent, size_t size)
 void *pl_realloc(void *parent, void *ptr, size_t size)
 {
     if (size >= MAX_ALLOC)
+    {
         return oom();
+    }
     if (!ptr)
+    {
         return pl_alloc(parent, size);
+    }
 
     struct header *h = get_header(ptr);
     assert(get_header(parent) == h->parent);
     if (h->size == size)
+    {
         return ptr;
+    }
 
     struct header *old_h = h;
     h = heap_realloc(h, PTR_OFFSET + size);
     if (!h)
+    {
         return oom();
+    }
 
     h->size = size;
 
-    if (h != old_h) {
-        if (h->parent) {
+    if (h != old_h)
+    {
+        if (h->parent)
+        {
             struct ext *ext = h->parent->ext;
-            for (size_t i = 0; i < ext->num_children; i++) {
-                if (ext->children[i] == old_h) {
+            for (size_t i = 0; i < ext->num_children; ++i)
+            {
+                if (ext->children[i] == old_h)
+                {
                     ext->children[i] = h;
                     goto done_reparenting;
                 }
             }
             assert(!"reallocating orphaned child?");
         }
-done_reparenting:
+    done_reparenting:
 
-        if (h->ext) {
-            for (size_t i = 0; i < h->ext->num_children; i++)
+        if (h->ext)
+        {
+            for (size_t i = 0; i < h->ext->num_children; ++i)
+            {
                 h->ext->children[i]->parent = h;
+            }
         }
     }
 
@@ -250,7 +290,9 @@ void pl_free(void *ptr)
 {
     struct header *h = get_header(ptr);
     if (!h)
+    {
         return;
+    }
 
     pl_free_children(ptr);
     unlink_child(h->parent, h);
@@ -263,14 +305,17 @@ void pl_free_children(void *ptr)
 {
     struct header *h = get_header(ptr);
     if (!h || !h->ext)
+    {
         return;
+    }
 
 #ifndef NDEBUG
     // this detects recursive hierarchies
     h->magic = 0;
 #endif
 
-    for (size_t i = 0; i < h->ext->num_children; i++) {
+    for (size_t i = 0; i < h->ext->num_children; ++i)
+    {
         h->ext->children[i]->parent = NULL; // prevent recursive access
         pl_free(h->ext->children[i]->data);
     }
@@ -283,7 +328,7 @@ void pl_free_children(void *ptr)
 
 size_t pl_get_size(const void *ptr)
 {
-    const struct header *h = get_header((void *) ptr);
+    const struct header *h = get_header((void *)ptr);
     return h ? h->size : 0;
 }
 
@@ -291,10 +336,13 @@ void *pl_steal(void *parent, void *ptr)
 {
     struct header *h = get_header(ptr);
     if (!h)
+    {
         return NULL;
+    }
 
     struct header *new_par = get_header(parent);
-    if (new_par != h->parent) {
+    if (new_par != h->parent)
+    {
         unlink_child(h->parent, h);
         attach_child(new_par, h);
     }
@@ -305,11 +353,15 @@ void *pl_steal(void *parent, void *ptr)
 void *pl_memdup(void *parent, const void *ptr, size_t size)
 {
     if (!size)
+    {
         return NULL;
+    }
 
     void *new = pl_alloc(parent, size);
     if (!new)
+    {
         return oom();
+    }
 
     assert(ptr);
     memcpy(new, ptr, size);
@@ -319,7 +371,9 @@ void *pl_memdup(void *parent, const void *ptr, size_t size)
 char *pl_str0dup0(void *parent, const char *str)
 {
     if (!str)
+    {
         return NULL;
+    }
 
     return pl_memdup(parent, str, strlen(str) + 1);
 }
@@ -327,12 +381,16 @@ char *pl_str0dup0(void *parent, const char *str)
 char *pl_strndup0(void *parent, const char *str, size_t size)
 {
     if (!str)
+    {
         return NULL;
+    }
 
     size_t str_size = strnlen(str, size);
     char *new = pl_alloc(parent, str_size + 1);
     if (!new)
+    {
         return oom();
+    }
     memcpy(new, str, str_size);
     new[str_size] = '\0';
     return new;
@@ -358,7 +416,9 @@ char *pl_vasprintf(void *parent, const char *fmt, va_list ap)
     int size = vsnprintf(NULL, 0, fmt, copy);
     va_end(copy);
     if (size < 0)
+    {
         return NULL;
+    }
 
     char *str = pl_alloc(parent, size + 1);
     vsnprintf(str, size + 1, fmt, ap);

@@ -24,18 +24,20 @@
 PL_API_BEGIN
 
 // The log level associated with a given log message.
-enum pl_log_level {
+enum pl_log_level
+{
     PL_LOG_NONE = 0,
-    PL_LOG_FATAL,   // results in total loss of function of a major component
-    PL_LOG_ERR,     // serious error; may result in degraded function
-    PL_LOG_WARN,    // warning; potentially bad, probably user-relevant
-    PL_LOG_INFO,    // informational message, also potentially harmless errors
-    PL_LOG_DEBUG,   // verbose debug message, informational
-    PL_LOG_TRACE,   // very noisy trace of activity,, usually benign
+    PL_LOG_FATAL, // results in total loss of function of a major component
+    PL_LOG_ERR,   // serious error; may result in degraded function
+    PL_LOG_WARN,  // warning; potentially bad, probably user-relevant
+    PL_LOG_INFO,  // informational message, also potentially harmless errors
+    PL_LOG_DEBUG, // verbose debug message, informational
+    PL_LOG_TRACE, // very noisy trace of activity,, usually benign
     PL_LOG_ALL = PL_LOG_TRACE,
 };
 
-struct pl_log_params {
+struct pl_log_params
+{
     // Logging callback. All messages, informational or otherwise, will get
     // redirected to this callback. The logged messages do not include trailing
     // newlines. Optional.
@@ -50,14 +52,15 @@ struct pl_log_params {
     enum pl_log_level log_level;
 };
 
-#define pl_log_params(...) (&(struct pl_log_params) { __VA_ARGS__ })
+#define pl_log_params(...) (&(struct pl_log_params){__VA_ARGS__})
 PL_API extern const struct pl_log_params pl_log_default_params;
 
 // Thread-safety: Safe
 //
 // Note: In any context in which `pl_log` is used, users may also pass NULL
 // to disable logging. In other words, NULL is a valid `pl_log`.
-typedef const struct pl_log_t {
+typedef const struct pl_log_t
+{
     struct pl_log_params params;
 } *pl_log;
 

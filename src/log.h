@@ -30,28 +30,27 @@
 // function while `lock` is held, to ensure no race conditions on the check.
 static inline bool pl_msg_test(pl_log log, enum pl_log_level lev)
 {
-    return log && log->params.log_cb && log->params.log_level >= lev;
+    return log && log->params.log_cb && (log->params.log_level >= lev);
 }
 
-void pl_msg(pl_log log, enum pl_log_level lev, const char *fmt, ...)
-    PL_PRINTF(3, 4);
+void pl_msg(pl_log log, enum pl_log_level lev, const char *fmt, ...) PL_PRINTF(3, 4);
 
 // Convenience macros
-#define pl_fatal(log, ...)      pl_msg(log, PL_LOG_FATAL, __VA_ARGS__)
-#define pl_err(log, ...)        pl_msg(log, PL_LOG_ERR, __VA_ARGS__)
-#define pl_warn(log, ...)       pl_msg(log, PL_LOG_WARN, __VA_ARGS__)
-#define pl_info(log, ...)       pl_msg(log, PL_LOG_INFO, __VA_ARGS__)
-#define pl_debug(log, ...)      pl_msg(log, PL_LOG_DEBUG, __VA_ARGS__)
-#define pl_trace(log, ...)      pl_msg(log, PL_LOG_TRACE, __VA_ARGS__)
+#define pl_fatal(log, ...) pl_msg(log, PL_LOG_FATAL, __VA_ARGS__)
+#define pl_err(log, ...) pl_msg(log, PL_LOG_ERR, __VA_ARGS__)
+#define pl_warn(log, ...) pl_msg(log, PL_LOG_WARN, __VA_ARGS__)
+#define pl_info(log, ...) pl_msg(log, PL_LOG_INFO, __VA_ARGS__)
+#define pl_debug(log, ...) pl_msg(log, PL_LOG_DEBUG, __VA_ARGS__)
+#define pl_trace(log, ...) pl_msg(log, PL_LOG_TRACE, __VA_ARGS__)
 
-#define PL_MSG(obj, lev, ...)   pl_msg((obj)->log, lev, __VA_ARGS__)
+#define PL_MSG(obj, lev, ...) pl_msg((obj)->log, lev, __VA_ARGS__)
 
-#define PL_FATAL(obj, ...)      PL_MSG(obj, PL_LOG_FATAL, __VA_ARGS__)
-#define PL_ERR(obj, ...)        PL_MSG(obj, PL_LOG_ERR, __VA_ARGS__)
-#define PL_WARN(obj, ...)       PL_MSG(obj, PL_LOG_WARN, __VA_ARGS__)
-#define PL_INFO(obj, ...)       PL_MSG(obj, PL_LOG_INFO, __VA_ARGS__)
-#define PL_DEBUG(obj, ...)      PL_MSG(obj, PL_LOG_DEBUG, __VA_ARGS__)
-#define PL_TRACE(obj, ...)      PL_MSG(obj, PL_LOG_TRACE, __VA_ARGS__)
+#define PL_FATAL(obj, ...) PL_MSG(obj, PL_LOG_FATAL, __VA_ARGS__)
+#define PL_ERR(obj, ...) PL_MSG(obj, PL_LOG_ERR, __VA_ARGS__)
+#define PL_WARN(obj, ...) PL_MSG(obj, PL_LOG_WARN, __VA_ARGS__)
+#define PL_INFO(obj, ...) PL_MSG(obj, PL_LOG_INFO, __VA_ARGS__)
+#define PL_DEBUG(obj, ...) PL_MSG(obj, PL_LOG_DEBUG, __VA_ARGS__)
+#define PL_TRACE(obj, ...) PL_MSG(obj, PL_LOG_TRACE, __VA_ARGS__)
 
 // Log something with line numbers included
 void pl_msg_source(pl_log log, enum pl_log_level lev, const char *src);
@@ -66,18 +65,20 @@ void pl_msg_source(pl_log log, enum pl_log_level lev, const char *src);
 void pl_log_level_cap(pl_log log, enum pl_log_level cap);
 
 // CPU execution time reporting helper
-static inline void pl_log_cpu_time(pl_log log, pl_clock_t start, pl_clock_t stop,
-                                   const char *operation)
+static inline void pl_log_cpu_time(pl_log log, pl_clock_t start, pl_clock_t stop, const char *operation)
 {
     double ms = pl_clock_diff(stop, start) * 1e3;
     enum pl_log_level lev = PL_LOG_DEBUG;
     if (ms > 10)
+    {
         lev = PL_LOG_INFO;
+    }
     if (ms > 1000)
+    {
         lev = PL_LOG_WARN;
+    }
 
-    pl_msg(log, lev, "Spent %.3f ms %s%s", ms, operation,
-           ms > 100 ? " (slow!)" : "");
+    pl_msg(log, lev, "Spent %.3f ms %s%s", ms, operation, ms > 100 ? " (slow!)" : "");
 }
 
 // Log stack trace

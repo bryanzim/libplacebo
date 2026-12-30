@@ -24,16 +24,16 @@
 #include <libplacebo/utils/upload.h>
 
 #if defined(__cplusplus) && !defined(PL_LIBAV_IMPLEMENTATION)
-# define PL_LIBAV_API
-# define PL_LIBAV_IMPLEMENTATION 0
+#define PL_LIBAV_API
+#define PL_LIBAV_IMPLEMENTATION 0
 # warning Remember to include this file with a PL_LIBAV_IMPLEMENTATION set to 1 in \
           C translation unit to provide implementation. Suppress this warning by \
           defining PL_LIBAV_IMPLEMENTATION to 0 in C++ files.
 #elif !defined(PL_LIBAV_IMPLEMENTATION)
-# define PL_LIBAV_API static inline
-# define PL_LIBAV_IMPLEMENTATION 1
+#define PL_LIBAV_API static inline
+#define PL_LIBAV_IMPLEMENTATION 1
 #else
-# define PL_LIBAV_API
+#define PL_LIBAV_API
 #endif
 
 PL_API_BEGIN
@@ -44,26 +44,25 @@ PL_API_BEGIN
 #include <libavcodec/avcodec.h>
 
 #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(57, 16, 100) && defined(PL_HAVE_DOVI)
-# define PL_HAVE_LAV_DOLBY_VISION
-# include <libavutil/dovi_meta.h>
+#define PL_HAVE_LAV_DOLBY_VISION
+#include <libavutil/dovi_meta.h>
 #endif
 
 #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(56, 61, 100)
-# define PL_HAVE_LAV_FILM_GRAIN
-# include <libavutil/film_grain_params.h>
+#define PL_HAVE_LAV_FILM_GRAIN
+#include <libavutil/film_grain_params.h>
 #endif
 
 #if LIBAVUTIL_VERSION_INT >= AV_VERSION_INT(56, 25, 100)
-# define PL_HAVE_LAV_HDR
-# include <libavutil/hdr_dynamic_metadata.h>
-# include <libavutil/mastering_display_metadata.h>
+#define PL_HAVE_LAV_HDR
+#include <libavutil/hdr_dynamic_metadata.h>
+#include <libavutil/mastering_display_metadata.h>
 #endif
 
 //------------------------------------------------------------------------
 // Important note: For support for AVVkFrame, which depends on <vulkan.h>,
 // users *SHOULD* include <vulkan/vulkan.h> manually before this header.
 //------------------------------------------------------------------------
-
 
 // Fill in the details of a `pl_frame` from an AVFrame. This function will
 // explicitly clear `out_frame`, setting all extra fields to 0. After this
@@ -89,11 +88,11 @@ PL_LIBAV_API void pl_frame_from_avframe(struct pl_frame *out_frame, const AVFram
 // after `pl_frame_from_avframe` or `pl_map_avframe` (respectively), and sets
 // metadata associated with stream-level side data. This is needed because
 // FFmpeg rather annoyingly does not propagate stream-level metadata to frames.
-PL_LIBAV_API void pl_frame_copy_stream_props(struct pl_frame *out_frame,
-                                             const AVStream *stream);
+PL_LIBAV_API void pl_frame_copy_stream_props(struct pl_frame *out_frame, const AVStream *stream);
 
 #ifdef PL_HAVE_LAV_HDR
-struct pl_av_hdr_metadata {
+struct pl_av_hdr_metadata
+{
     // All fields are optional and may be passed as `NULL`.
     const AVMasteringDisplayMetadata *mdm;
     const AVContentLightMetadata *clm;
@@ -103,14 +102,12 @@ struct pl_av_hdr_metadata {
 // Helper function to update a `pl_hdr_metadata` struct from HDR10/HDR10+
 // metadata in the FFmpeg format. Unspecified/invalid elements will be left
 // uninitialized in `out`.
-PL_LIBAV_API void pl_map_hdr_metadata(struct pl_hdr_metadata *out,
-                                const struct pl_av_hdr_metadata *metadata);
+PL_LIBAV_API void pl_map_hdr_metadata(struct pl_hdr_metadata *out, const struct pl_av_hdr_metadata *metadata);
 #endif
 
 #ifdef PL_HAVE_LAV_DOLBY_VISION
 // Helper function to map Dolby Vision metadata from the FFmpeg format.
-PL_LIBAV_API void pl_map_dovi_metadata(struct pl_dovi_metadata *out,
-                                       const AVDOVIMetadata *metadata);
+PL_LIBAV_API void pl_map_dovi_metadata(struct pl_dovi_metadata *out, const AVDOVIMetadata *metadata);
 
 // Helper function to map Dolby Vision metadata from the FFmpeg format
 // to `pl_dovi_metadata`, and adds it to the `pl_frame`.
@@ -121,9 +118,8 @@ PL_LIBAV_API void pl_map_dovi_metadata(struct pl_dovi_metadata *out,
 // This function will only attempt to map the metadata if it is fully supported
 // (see `pl_map_avdovi_metadata()` and `pl_avdovi_metadata_supported()`).
 // This can be checked before allocating.
-PL_DEPRECATED_IN(v7.343) PL_LIBAV_API void pl_frame_map_avdovi_metadata(
-                                               struct pl_frame *out_frame,
-                                               struct pl_dovi_metadata *dovi,
+PL_DEPRECATED_IN(v7.343)
+PL_LIBAV_API void pl_frame_map_avdovi_metadata(struct pl_frame *out_frame, struct pl_dovi_metadata *dovi,
                                                const AVDOVIMetadata *metadata);
 
 // Helper function to map Dolby Vision metadata from the FFmpeg format
@@ -137,10 +133,8 @@ PL_DEPRECATED_IN(v7.343) PL_LIBAV_API void pl_frame_map_avdovi_metadata(
 // to use pl_dovi_metadata_supported() to check whether this is the case.
 // Currently, the mapping will only be complete if FEL (full enhancement layer)
 // is not used.
-PL_LIBAV_API void pl_map_avdovi_metadata(struct pl_color_space *color,
-                                         struct pl_color_repr *repr,
-                                         struct pl_dovi_metadata *dovi,
-                                         const AVDOVIMetadata *metadata);
+PL_LIBAV_API void pl_map_avdovi_metadata(struct pl_color_space *color, struct pl_color_repr *repr,
+                                         struct pl_dovi_metadata *dovi, const AVDOVIMetadata *metadata);
 
 // Helper function to check if Dolby Vision metadata can be mapped.
 // Always return `true`, as FEL is currently fully supported.
@@ -157,18 +151,18 @@ PL_LIBAV_API bool pl_test_pixfmt(pl_gpu gpu, enum AVPixelFormat pixfmt);
 // this cannot be tested without frame-specific information (i.e. swformat),
 // but in practice this should be a non-issue as GPU-native hwformats will
 // probably be fully supported.
-PL_LIBAV_API bool pl_test_pixfmt_caps(pl_gpu gpu, enum AVPixelFormat pixfmt,
-                                      enum pl_fmt_caps caps);
+PL_LIBAV_API bool pl_test_pixfmt_caps(pl_gpu gpu, enum AVPixelFormat pixfmt, enum pl_fmt_caps caps);
 
 // Like `pl_frame_from_avframe`, but the texture pointers are also initialized
 // to ensure they have the correct size and format to match the AVframe.
 // Similar in spirit to `pl_recreate_plane`, and the same notes apply. `tex`
 // must be an array of 4 pointers of type `pl_tex`, each either
 // pointing to a valid texture, or NULL. Returns whether successful.
-PL_LIBAV_API bool pl_frame_recreate_from_avframe(pl_gpu gpu, struct pl_frame *out_frame,
-                                                 pl_tex tex[4], const AVFrame *frame);
+PL_LIBAV_API bool pl_frame_recreate_from_avframe(pl_gpu gpu, struct pl_frame *out_frame, pl_tex tex[4],
+                                                 const AVFrame *frame);
 
-struct pl_avframe_params {
+struct pl_avframe_params
+{
     // The AVFrame to map. Required.
     const AVFrame *frame;
 
@@ -190,10 +184,9 @@ struct pl_avframe_params {
     PL_DEPRECATED_IN(v7.370) bool map_dovi_force;
 };
 
-#define PL_AVFRAME_DEFAULTS \
-    .map_dovi = true,
+#define PL_AVFRAME_DEFAULTS .map_dovi = true,
 
-#define pl_avframe_params(...) (&(struct pl_avframe_params) { PL_AVFRAME_DEFAULTS __VA_ARGS__ })
+#define pl_avframe_params(...) (&(struct pl_avframe_params){PL_AVFRAME_DEFAULTS __VA_ARGS__})
 
 // Very high level helper function to take an `AVFrame` and map it to the GPU.
 // The resulting `pl_frame` remains valid until `pl_unmap_avframe` is called,
@@ -202,13 +195,11 @@ struct pl_avframe_params {
 //
 // Note: `out_frame->user_data` points to a privately managed opaque struct
 // and must not be touched by the user.
-PL_LIBAV_API bool pl_map_avframe_ex(pl_gpu gpu, struct pl_frame *out_frame,
-                                    const struct pl_avframe_params *params);
+PL_LIBAV_API bool pl_map_avframe_ex(pl_gpu gpu, struct pl_frame *out_frame, const struct pl_avframe_params *params);
 PL_LIBAV_API void pl_unmap_avframe(pl_gpu gpu, struct pl_frame *frame);
 
 // Backwards compatibility with previous versions of this API.
-PL_LIBAV_API bool pl_map_avframe(pl_gpu gpu, struct pl_frame *out_frame,
-                                 pl_tex tex[4], const AVFrame *avframe);
+PL_LIBAV_API bool pl_map_avframe(pl_gpu gpu, struct pl_frame *out_frame, pl_tex tex[4], const AVFrame *avframe);
 
 // Return the AVFrame* that a pl_frame was mapped from (via pl_map_avframe_ex)
 // Note: This reference is attached to the `pl_frame` and will get freed by
@@ -221,9 +212,7 @@ PL_LIBAV_API AVFrame *pl_get_mapped_avframe(const struct pl_frame *frame);
 // Note: This function performs minimal verification, so incorrect usage will
 // likely result in broken frames. Use `pl_frame_recreate_from_avframe` to
 // ensure matching formats.
-PL_LIBAV_API bool pl_download_avframe(pl_gpu gpu,
-                                      const struct pl_frame *frame,
-                                      AVFrame *out_frame);
+PL_LIBAV_API bool pl_download_avframe(pl_gpu gpu, const struct pl_frame *frame, AVFrame *out_frame);
 
 // Helper functions to update the colorimetry data in an AVFrame based on
 // the values specified in the given color space / color repr / profile.
@@ -249,8 +238,7 @@ PL_LIBAV_API void pl_avframe_set_profile(AVFrame *frame, struct pl_icc_profile p
 // functions above, but it might have some fringe use cases, for example if
 // the user wants to replace the data buffers by `pl_buf` references in the
 // `pl_plane_data` before uploading it to the GPU.
-PL_LIBAV_API int pl_plane_data_from_pixfmt(struct pl_plane_data data[4],
-                                           struct pl_bit_encoding *bits,
+PL_LIBAV_API int pl_plane_data_from_pixfmt(struct pl_plane_data data[4], struct pl_bit_encoding *bits,
                                            enum AVPixelFormat pix_fmt);
 
 // Callback for AVCodecContext.get_buffer2 that allocates memory from
@@ -286,8 +274,7 @@ PL_LIBAV_API enum AVAlphaMode pl_alpha_to_av(enum pl_alpha_mode mode);
 #endif
 
 // Helper function to generate a `pl_color_space` struct from an AVFrame.
-PL_LIBAV_API void pl_color_space_from_avframe(struct pl_color_space *out_csp,
-                                              const AVFrame *frame);
+PL_LIBAV_API void pl_color_space_from_avframe(struct pl_color_space *out_csp, const AVFrame *frame);
 
 // Helper function to pick the right `pl_field` value for an AVFrame.
 PL_LIBAV_API enum pl_field pl_field_from_avframe(const AVFrame *frame);
@@ -297,8 +284,7 @@ PL_LIBAV_API enum pl_field pl_field_from_avframe(const AVFrame *frame);
 //
 // Note: The resulting struct will only remain valid as long as the
 // `AVFilmGrainParams` remains valid.
-PL_LIBAV_API void pl_film_grain_from_av(struct pl_film_grain_data *out_data,
-                                        const AVFilmGrainParams *fgp);
+PL_LIBAV_API void pl_film_grain_from_av(struct pl_film_grain_data *out_data, const AVFilmGrainParams *fgp);
 #endif
 
 // Deprecated alias for backwards compatibility
@@ -307,7 +293,7 @@ PL_LIBAV_API void pl_film_grain_from_av(struct pl_film_grain_data *out_data,
 // Actual implementation, included as part of this header to avoid having
 // a compile-time dependency on libavutil.
 #if PL_LIBAV_IMPLEMENTATION
-# include <libplacebo/utils/libav_internal.h>
+#include <libplacebo/utils/libav_internal.h>
 #endif
 
 PL_API_END

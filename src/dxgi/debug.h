@@ -24,7 +24,8 @@
 #include <dxgidebug.h>
 #endif
 
-struct dxgi_debug_params {
+struct dxgi_debug_params
+{
     const GUID *producer;
 
     const int *deny_ids;
@@ -34,7 +35,8 @@ struct dxgi_debug_params {
     enum pl_log_level (*log_level)(int id);
 };
 
-struct dxgi_debug {
+struct dxgi_debug
+{
     pl_log log;
     const struct dxgi_debug_params *params;
 
@@ -48,8 +50,7 @@ struct dxgi_debug {
 
 // Get the DXGI info queue and set it up for the debug layer described by
 // `params`. With `leak_check`, pl_dxgi_debug_uninit() reports live objects.
-void pl_dxgi_debug_init(struct dxgi_debug *dbg, pl_log log,
-                        const struct dxgi_debug_params *params, bool leak_check);
+void pl_dxgi_debug_init(struct dxgi_debug *dbg, pl_log log, const struct dxgi_debug_params *params, bool leak_check);
 void pl_dxgi_debug_uninit(struct dxgi_debug *dbg);
 
 // Flush debug messages from the info queue to libplacebo's log output.

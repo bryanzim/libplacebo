@@ -19,7 +19,8 @@
 
 #include <assert.h>
 
-extern "C" {
+extern "C"
+{
 #include "pl_alloc.h"
 #include "pl_thread.h"
 }
@@ -46,7 +47,9 @@ bool pl_glslang_init(void)
 
     pl_static_mutex_lock(&pl_glslang_mutex);
     if (pl_glslang_refcount++ == 0)
+    {
         ret = InitializeProcess();
+    }
     pl_static_mutex_unlock(&pl_glslang_mutex);
 
     return ret;
@@ -56,30 +59,31 @@ void pl_glslang_uninit(void)
 {
     pl_static_mutex_lock(&pl_glslang_mutex);
     if (--pl_glslang_refcount == 0)
+    {
         FinalizeProcess();
+    }
     pl_static_mutex_unlock(&pl_glslang_mutex);
 }
 
-struct pl_glslang_res *pl_glslang_compile(struct pl_glsl_version glsl_ver,
-                                          struct pl_spirv_version spirv_ver,
-                                          enum glsl_shader_stage stage,
-                                          const char *text)
+struct pl_glslang_res *pl_glslang_compile(struct pl_glsl_version glsl_ver, struct pl_spirv_version spirv_ver,
+                                          enum glsl_shader_stage stage, const char *text)
 {
     assert(pl_glslang_refcount);
-    struct pl_glslang_res *res = pl_zalloc_ptr(NULL, res);
+    struct pl_glslang_res *res = pl_zalloc_ptr(nullptr, res);
 
     EShLanguage lang;
-    switch (stage) {
-    case GLSL_SHADER_VERTEX:     lang = EShLangVertex; break;
-    case GLSL_SHADER_FRAGMENT:   lang = EShLangFragment; break;
-    case GLSL_SHADER_COMPUTE:    lang = EShLangCompute; break;
+    switch (stage)
+    {
+    case GLSL_SHADER_VERTEX: lang = EShLangVertex; break;
+    case GLSL_SHADER_FRAGMENT: lang = EShLangFragment; break;
+    case GLSL_SHADER_COMPUTE: lang = EShLangCompute; break;
     default: abort();
     }
 
     TShader *shader = new TShader(lang);
 
-    shader->setEnvClient(EShClientVulkan, (EShTargetClientVersion) spirv_ver.env_version);
-    shader->setEnvTarget(EShTargetSpv, (EShTargetLanguageVersion) spirv_ver.spv_version);
+    shader->setEnvClient(EShClientVulkan, static_cast<EShTargetClientVersion>(spirv_ver.env_version));
+    shader->setEnvTarget(EShTargetSpv, static_cast<EShTargetLanguageVersion>(spirv_ver.spv_version));
     shader->setStrings(&text, 1);
 
     TBuiltInResource limits = DefaultTBuiltInResource;
@@ -89,7 +93,8 @@ struct pl_glslang_res *pl_glslang_compile(struct pl_glsl_version glsl_ver,
     limits.minProgramTexelOffset = glsl_ver.min_gather_offset;
     limits.maxProgramTexelOffset = glsl_ver.max_gather_offset;
 
-    if (!shader->parse(&limits, 0, true, EShMsgDefault)) {
+    if (!shader->parse(&limits, 0, true, EShMsgDefault))
+    {
         res->error_msg = pl_str0dup0(res, shader->getInfoLog());
         delete shader;
         return res;
@@ -97,7 +102,8 @@ struct pl_glslang_res *pl_glslang_compile(struct pl_glsl_version glsl_ver,
 
     TProgram *prog = new TProgram();
     prog->addShader(shader);
-    if (!prog->link(EShMsgDefault)) {
+    if (!prog->link(EShMsgDefault))
+    {
         res->error_msg = pl_str0dup0(res, prog->getInfoLog());
         delete shader;
         delete prog;
@@ -114,8 +120,7 @@ struct pl_glslang_res *pl_glslang_compile(struct pl_glsl_version glsl_ver,
 
     res->success = true;
     res->size = spirv.size() * sizeof(unsigned int);
-    res->data = pl_memdup(res, spirv.data(), res->size),
-    delete shader;
+    res->data = pl_memdup(res, spirv.data(), res->size), delete shader;
     delete prog;
     return res;
 }

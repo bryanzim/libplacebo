@@ -20,7 +20,7 @@
 
 #include <libplacebo/shaders/deinterlacing.h>
 
-const struct pl_deinterlace_params pl_deinterlace_default_params = { PL_DEINTERLACE_DEFAULTS };
+const struct pl_deinterlace_params pl_deinterlace_default_params = {PL_DEINTERLACE_DEFAULTS};
 
 void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src,
                            const struct pl_deinterlace_params *params)
@@ -28,22 +28,26 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
     params = PL_DEF(params, &pl_deinterlace_default_params);
 
     pl_tex top = src->cur.top;
-    if (top->sampler_type == PL_SAMPLER_RECT) {
+    if (top->sampler_type == PL_SAMPLER_RECT)
+    {
         SH_FAIL(sh, "pl_shader_deinterlace: rect textures not supported");
         return;
     }
 
     if (!sh_require(sh, PL_SHADER_SIG_NONE, top->params.w, top->params.h))
+    {
         return;
+    }
 
     sh_describe(sh, "deinterlacing");
     GLSL("vec4 color = vec4(0,0,0,1);   \n"
          "// pl_shader_deinterlace      \n"
          "{                             \n");
 
-    uint8_t comp_mask = PL_DEF(src->component_mask, 0xFu);
-    comp_mask &= (1u << top->params.format->num_components) - 1u;
-    if (!comp_mask) {
+    uint8_t comp_mask = PL_DEF(src->component_mask, 0xFU);
+    comp_mask &= (1U << top->params.format->num_components) - 1U;
+    if (!comp_mask)
+    {
         SH_FAIL(sh, "pl_shader_deinterlace: empty component mask?");
         return;
     }
@@ -53,10 +57,11 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
     GLSL("#define T %s \n", sh_float_type(comp_mask));
 
     ident_t pos, pt;
-    ident_t cur = sh_bind(sh, top, PL_TEX_ADDRESS_MIRROR, PL_TEX_SAMPLE_NEAREST,
-                          "cur", NULL, &pos, &pt);
+    ident_t cur = sh_bind(sh, top, PL_TEX_ADDRESS_MIRROR, PL_TEX_SAMPLE_NEAREST, "cur", NULL, &pos, &pt);
     if (!cur)
+    {
         return;
+    }
 
     ident_t refl = sh_fresh(sh, "refl");
     GLSLH("float "$"(float py, float cy) {                        \n"
@@ -72,7 +77,8 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
          "T res;                                                \n",
          refl, swiz, pos, pt);
 
-    if (src->field == PL_FIELD_NONE) {
+    if (src->field == PL_FIELD_NONE)
+    {
         GLSL("res = GET("$", 0, 0); \n", cur);
         goto done;
     }
@@ -89,54 +95,64 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
     const enum pl_field first_field = PL_DEF(src->first_field, PL_FIELD_TOP);
 
     bool intra_only = params->algo != PL_DEINTERLACE_YADIF;
-    if (params->algo == PL_DEINTERLACE_BWDIF) {
-        intra_only = (!src->prev.top && src->field == first_field) ||
-                     (!src->next.top && src->field != first_field);
+    if (params->algo == PL_DEINTERLACE_BWDIF)
+    {
+        intra_only = (!src->prev.top && (src->field == first_field)) || (!src->next.top && (src->field != first_field));
     }
 
     ident_t prev = cur, next = cur;
     const int bw = PL_DEF(sh_glsl(sh).subgroup_size, 32);
-    if (params->algo == PL_DEINTERLACE_YADIF) {
+    if (params->algo == PL_DEINTERLACE_YADIF)
+    {
         // Try using a compute shader for these, for the sole reason of
         // optimizing for thread group synchronicity. Otherwise, because we
         // alternate between lines output as-is and lines output deinterlaced,
         // half of our thread group will be mostly idle at any point in time.
         sh_try_compute(sh, bw, 1, true, 0);
-    } else{
+    }
+    else
+    {
         // Try using a compute shader with a 2D block size for
         // cache locality between threads in the non-intra-only case
         const int bw2d = bw >= 64 ? 8 : 4;
         const int bh2d = bw >= 64 ? 8 : 8;
         sh_try_compute(sh, bw2d, bh2d, true, 0);
-
     }
 
-    if (!intra_only && src->prev.top && src->prev.top != src->cur.top) {
+    if (!intra_only && src->prev.top && (src->prev.top != src->cur.top))
+    {
         pl_assert(src->prev.top->params.w == top->params.w);
         pl_assert(src->prev.top->params.h == top->params.h);
-        prev = sh_bind(sh, src->prev.top, PL_TEX_ADDRESS_MIRROR,
-                        PL_TEX_SAMPLE_NEAREST, "prev", NULL, NULL, NULL);
+        prev = sh_bind(sh, src->prev.top, PL_TEX_ADDRESS_MIRROR, PL_TEX_SAMPLE_NEAREST, "prev", NULL, NULL, NULL);
         if (!prev)
+        {
             return;
+        }
     }
 
-    if (!intra_only && src->next.top && src->next.top != src->cur.top) {
+    if (!intra_only && src->next.top && (src->next.top != src->cur.top))
+    {
         pl_assert(src->next.top->params.w == top->params.w);
         pl_assert(src->next.top->params.h == top->params.h);
-        if (src->next.top == src->prev.top) {
+        if (src->next.top == src->prev.top)
+        {
             next = prev; // don't bind the same texture twice
-        } else {
-            next = sh_bind(sh, src->next.top, PL_TEX_ADDRESS_MIRROR,
-                           PL_TEX_SAMPLE_NEAREST, "next", NULL, NULL, NULL);
+        }
+        else
+        {
+            next = sh_bind(sh, src->next.top, PL_TEX_ADDRESS_MIRROR, PL_TEX_SAMPLE_NEAREST, "next", NULL, NULL, NULL);
             if (!next)
+            {
                 return;
+            }
         }
     }
 
     ident_t prev2 = src->field == first_field ? prev : cur;
     ident_t next2 = src->field == first_field ? cur : next;
 
-    switch (params->algo) {
+    switch (params->algo)
+    {
     case PL_DEINTERLACE_WEAVE:
         GLSL("res = GET("$", 0, 0); \n", cur);
         break;
@@ -209,10 +225,14 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
              "T n = GET("$", +3, +1); \n",
              cur, cur, cur, cur, cur, cur, cur, cur, cur, cur, cur, cur, cur, cur);
 
-        if (num_comps == 1) {
+        if (num_comps == 1)
+        {
             GLSL("res = "$"(a, b, c, d, e, f, g, h, i, j, k, l, m, n); \n", spatial_pred);
-        } else {
-            for (uint8_t i = 0; i < num_comps; i++) {
+        }
+        else
+        {
+            for (uint8_t i = 0; i < num_comps; ++i)
+            {
                 char c = "xyzw"[i];
                 GLSL("res.%c = "$"(a.%c, b.%c, c.%c, d.%c, e.%c, f.%c, g.%c,  \n"
                      "             h.%c, i.%c, j.%c, k.%c, l.%c, m.%c, n.%c); \n",
@@ -237,7 +257,8 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
               "    float tdiff2 = (abs(K - F) + abs(G - L)) / 2.0;              \n"
               "    float diff = max(tdiff0, max(tdiff1, tdiff2));               \n",
               temporal_pred);
-        if (!params->skip_spatial_check) {
+        if (!params->skip_spatial_check)
+        {
             GLSLH("float maxi = max(p2 - min(p3, p1), min(p0 - p1, p4 - p3));   \n"
                   "float mini = min(p2 - max(p3, p1), max(p0 - p1, p4 - p3));   \n"
                   "diff = max(diff, max(mini, -maxi));                          \n");
@@ -267,10 +288,14 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
              next2, next2, next2,
              next, next);
 
-        if (num_comps == 1) {
+        if (num_comps == 1)
+        {
             GLSL("res = "$"(A, B, C, D, E, F, G, H, I, J, K, L, res); \n", temporal_pred);
-        } else {
-            for (uint8_t i = 0; i < num_comps; i++) {
+        }
+        else
+        {
+            for (uint8_t i = 0; i < num_comps; ++i)
+            {
                 char c = "xyzw"[i];
                 GLSL("res.%c = "$"(A.%c, B.%c, C.%c, D.%c, E.%c, F.%c, \n"
                      "             G.%c, H.%c, I.%c, J.%c, K.%c, L.%c, \n"
@@ -356,7 +381,7 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
             const float sp[2] = float[]( 5077.0/8192.0, 981.0/8192.0 );         \
             return sp[0] * (cur[1] + cur[2]) - sp[1] * (cur[0] + cur[3]);       \
         }                                                                       \
-        #undef T                                                                \
+        #undef T
 
 #pragma GLSL /* pl_shader_deinterlace (bwdif) */                                \
         T cur[4];                                                               \
@@ -477,8 +502,7 @@ void pl_shader_deinterlace(pl_shader sh, const struct pl_deinterlace_source *src
         break;
     }
 
-    case PL_DEINTERLACE_ALGORITHM_COUNT:
-        pl_unreachable();
+    case PL_DEINTERLACE_ALGORITHM_COUNT: pl_unreachable();
     }
 
     GLSL("}\n"); // End of primary/secondary field branch

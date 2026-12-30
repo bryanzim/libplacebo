@@ -19,7 +19,6 @@
 #define LIBPLACEBO_SHADERS_LUT_H_
 
 // Shaders for loading and applying arbitrary custom 1D/3DLUTs
-
 #include <libplacebo/colorspace.h>
 #include <libplacebo/shaders.h>
 
@@ -29,7 +28,8 @@ PL_API_BEGIN
 //
 // Note: Users may freely create their own instances of this struct, there is
 // nothing particularly special about `pl_lut_parse_cube`.
-struct pl_custom_lut {
+struct pl_custom_lut
+{
     // Some unique signature identifying this LUT, needed to detect state
     // changes (for cache invalidation). This should ideally be a hash of the
     // file contents. (Which is what `pl_lut_parse_*` will set it to.)
@@ -70,8 +70,7 @@ PL_API void pl_lut_free(struct pl_custom_lut **lut);
 //
 // Note: `lut` does not have to be allocated by `pl_lut_parse_*`. It can be a
 // struct filled out by the user.
-PL_API void pl_shader_custom_lut(pl_shader sh, const struct pl_custom_lut *lut,
-                                 pl_shader_obj *lut_state);
+PL_API void pl_shader_custom_lut(pl_shader sh, const struct pl_custom_lut *lut, pl_shader_obj *lut_state);
 
 PL_API_END
 

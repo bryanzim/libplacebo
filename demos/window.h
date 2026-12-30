@@ -3,14 +3,16 @@
 
 #include <libplacebo/swapchain.h>
 
-struct window {
+struct window
+{
     const struct window_impl *impl;
     pl_swapchain swapchain;
     pl_gpu gpu;
     bool window_lost;
 };
 
-struct window_params {
+struct window_params
+{
     const char *title;
     int width;
     int height;
@@ -28,13 +30,15 @@ void window_destroy(struct window **win);
 void window_poll(struct window *win, bool block);
 
 // Input handling
-enum button {
+enum button
+{
     BTN_LEFT,
     BTN_RIGHT,
     BTN_MIDDLE,
 };
 
-enum key {
+enum key
+{
     KEY_ESC,
     KEY_SPACE,
     KEY_PERIOD,
@@ -58,7 +62,8 @@ const char *window_get_clipboard(const struct window *win);
 void window_set_clipboard(const struct window *win, const char *text);
 
 // For implementations
-struct window_impl {
+struct window_impl
+{
     const char *name;
     const char *tag;
     __typeof__(window_create) *create;

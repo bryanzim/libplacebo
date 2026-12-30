@@ -19,7 +19,6 @@
 
 // Replacements for the GNU C extensions used throughout libplacebo.
 // Included by common.h and pl_alloc.h when compiling with MSVC.
-
 #include <intrin.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -38,31 +37,31 @@ static inline int pl_msvc_popcount(unsigned int x)
     x = x - ((x >> 1) & 0x55555555U);
     x = (x & 0x33333333U) + ((x >> 2) & 0x33333333U);
     x = (x + (x >> 4)) & 0x0F0F0F0FU;
-    return (int) ((x * 0x01010101U) >> 24);
+    return (int)((x * 0x01010101U) >> 24);
 }
 
 static inline int pl_msvc_popcountll(const unsigned long long x)
 {
-    return pl_msvc_popcount((unsigned int) x) + pl_msvc_popcount((unsigned int) (x >> 32));
+    return pl_msvc_popcount((unsigned int)x) + pl_msvc_popcount((unsigned int)(x >> 32));
 }
 
 static inline int pl_msvc_ctz(const unsigned int x)
 {
     unsigned long index = 0;
     _BitScanForward(&index, x);
-    return (int) index;
+    return (int)index;
 }
 
 static inline int pl_msvc_ffsll(const unsigned long long x)
 {
     unsigned long index = 0;
-    if (_BitScanForward(&index, (unsigned long) x))
+    if (_BitScanForward(&index, (unsigned long)x))
     {
-        return (int) index + 1;
+        return (int)index + 1;
     }
-    if (_BitScanForward(&index, (unsigned long) (x >> 32)))
+    if (_BitScanForward(&index, (unsigned long)(x >> 32)))
     {
-        return (int) index + 33;
+        return (int)index + 33;
     }
     return 0;
 }
@@ -70,20 +69,20 @@ static inline int pl_msvc_ffsll(const unsigned long long x)
 static inline int pl_msvc_clzll(const unsigned long long x)
 {
     unsigned long index = 0;
-    if (_BitScanReverse(&index, (unsigned long) (x >> 32)))
+    if (_BitScanReverse(&index, (unsigned long)(x >> 32)))
     {
-        return 31 - (int) index;
+        return 31 - (int)index;
     }
-    _BitScanReverse(&index, (unsigned long) x);
-    return 63 - (int) index;
+    _BitScanReverse(&index, (unsigned long)x);
+    return 63 - (int)index;
 }
 
-#define __builtin_popcount(x)   pl_msvc_popcount(x)
-#define __builtin_popcountl(x)  pl_msvc_popcount(x)
+#define __builtin_popcount(x) pl_msvc_popcount(x)
+#define __builtin_popcountl(x) pl_msvc_popcount(x)
 #define __builtin_popcountll(x) pl_msvc_popcountll(x)
-#define __builtin_ctz(x)        pl_msvc_ctz(x)
-#define __builtin_ffsll(x)      pl_msvc_ffsll(x)
-#define __builtin_clzll(x)      pl_msvc_clzll(x)
+#define __builtin_ctz(x) pl_msvc_ctz(x)
+#define __builtin_ffsll(x) pl_msvc_ffsll(x)
+#define __builtin_clzll(x) pl_msvc_clzll(x)
 #define __builtin_unreachable() __assume(0)
 #endif // !__cplusplus
 
@@ -92,4 +91,4 @@ static inline int pl_msvc_clzll(const unsigned long long x)
 #define PL_WARN_UNUSED_RESULT
 #define PL_PACKED
 #define PL_PACK_BEGIN __pragma(pack(push, 1))
-#define PL_PACK_END   __pragma(pack(pop))
+#define PL_PACK_END __pragma(pack(pop))

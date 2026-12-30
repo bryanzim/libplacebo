@@ -32,7 +32,9 @@ static inline bool ui_widget_hover(struct nk_context *nk, const char *label)
 {
     struct nk_rect bounds;
     if (!nk_widget(&bounds, nk))
+    {
         return false;
+    }
 
     struct nk_command_buffer *canvas = nk_window_get_canvas(nk);
     bool hover = nk_input_is_mouse_hovering_rect(&nk->input, bounds);
@@ -52,8 +54,7 @@ static inline bool ui_widget_hover(struct nk_context *nk, const char *label)
         .h = bounds.h - 2 * pad,
     };
 
-    nk_draw_text(canvas, text, label, nk_strlen(label), nk->style.font,
-                 background, nk->style.text.color);
+    nk_draw_text(canvas, text, label, nk_strlen(label), nk->style.font, background, nk->style.text.color);
 
     return hover;
 }

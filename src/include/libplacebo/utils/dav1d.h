@@ -23,16 +23,16 @@
 #include <dav1d/dav1d.h>
 
 #if defined(__cplusplus) && !defined(PL_DAV1D_IMPLEMENTATION)
-# define PL_DAV1D_API
-# define PL_DAV1D_IMPLEMENTATION 0
+#define PL_DAV1D_API
+#define PL_DAV1D_IMPLEMENTATION 0
 # warning Remember to include this file with a PL_DAV1D_IMPLEMENTATION set to 1 in \
           C translation unit to provide implementation. Suppress this warning by \
           defining PL_DAV1D_IMPLEMENTATION to 0 in C++ files.
 #elif !defined(PL_DAV1D_IMPLEMENTATION)
-# define PL_DAV1D_API static inline
-# define PL_DAV1D_IMPLEMENTATION 1
+#define PL_DAV1D_API static inline
+#define PL_DAV1D_IMPLEMENTATION 1
 #else
-# define PL_DAV1D_API
+#define PL_DAV1D_API
 #endif
 
 PL_API_BEGIN
@@ -44,15 +44,14 @@ PL_API_BEGIN
 //
 // Note: This will include all possible metadata, including HDR metadata and
 // AV1 film grain data. Users should explicitly clear this out if undesired.
-PL_DAV1D_API void pl_frame_from_dav1dpicture(struct pl_frame *out_frame,
-                                             const Dav1dPicture *picture);
+PL_DAV1D_API void pl_frame_from_dav1dpicture(struct pl_frame *out_frame, const Dav1dPicture *picture);
 
 // Helper function to generate a `pl_color_space` struct from a Dav1dPicture.
 // Useful to update the swapchain colorspace mode dynamically (e.g. for HDR).
-PL_DAV1D_API void pl_swapchain_colors_from_dav1dpicture(struct pl_color_space *out_colors,
-                                                        const Dav1dPicture *picture);
+PL_DAV1D_API void pl_swapchain_colors_from_dav1dpicture(struct pl_color_space *out_colors, const Dav1dPicture *picture);
 
-struct pl_dav1d_upload_params {
+struct pl_dav1d_upload_params
+{
     // The picture to upload. Not modified unless `asynchronous` is true.
     Dav1dPicture *picture;
 
@@ -80,14 +79,13 @@ struct pl_dav1d_upload_params {
     bool asynchronous;
 };
 
-#define pl_dav1d_upload_params(...) (&(struct pl_dav1d_upload_params) { __VA_ARGS__ })
+#define pl_dav1d_upload_params(...) (&(struct pl_dav1d_upload_params){__VA_ARGS__})
 
 // Very high level helper function to take a `Dav1dPicture` and upload it to
 // the GPU. Similar in spirit to `pl_upload_plane`, and the same notes apply.
 // `tex` must be an array of 3 pointers of type `pl_tex`, each
 // either pointing to a valid texture, or NULL. Returns whether successful.
-PL_DAV1D_API bool pl_upload_dav1dpicture(pl_gpu gpu,
-                                         struct pl_frame *out_frame, pl_tex tex[3],
+PL_DAV1D_API bool pl_upload_dav1dpicture(pl_gpu gpu, struct pl_frame *out_frame, pl_tex tex[3],
                                          const struct pl_dav1d_upload_params *params);
 
 // Allocate a Dav1dPicture from persistently mapped buffers. This can be more
@@ -117,11 +115,10 @@ PL_DAV1D_API enum Dav1dTransferCharacteristics pl_transfer_to_dav1d(enum pl_colo
 PL_DAV1D_API enum pl_chroma_location pl_chroma_from_dav1d(enum Dav1dChromaSamplePosition loc);
 PL_DAV1D_API enum Dav1dChromaSamplePosition pl_chroma_to_dav1d(enum pl_chroma_location loc);
 
-
 // Actual implementation, included as part of this header to avoid having
 // a compile-time dependency on libdav1d.
 #if PL_DAV1D_IMPLEMENTATION
-# include <libplacebo/utils/dav1d_internal.h>
+#include <libplacebo/utils/dav1d_internal.h>
 #endif
 
 PL_API_END

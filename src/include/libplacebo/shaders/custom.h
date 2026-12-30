@@ -33,7 +33,8 @@ PL_API_BEGIN
 // Parameters describing custom shader text to be embedded into a `pl_shader`
 // object. All of the strings are optional and can be left as NULL, but without
 // a `body` in particular, the shader will do nothing useful on its own.
-struct pl_custom_shader {
+struct pl_custom_shader
+{
     // The prelude contains text such as extra #defines, #extension pragmas,
     // or other parts of the shader that must be placed at the very
     // beginning (before input layout declarations etc.)
@@ -103,42 +104,44 @@ PL_API bool pl_shader_custom(pl_shader sh, const struct pl_custom_shader *params
 // Which "rendering stages" are available for user shader hooking purposes.
 // Except where otherwise noted, all stages are "non-resizable", i.e. the
 // shaders already have specific output size requirements.
-enum pl_hook_stage {
+enum pl_hook_stage
+{
     // Hook stages for the untouched planes, as made available by the source.
     // These are all resizable, i.e. there are no specific output stage
     // requirements.
-    PL_HOOK_RGB_INPUT       = 1 << 0,
-    PL_HOOK_LUMA_INPUT      = 1 << 1,
-    PL_HOOK_CHROMA_INPUT    = 1 << 2,
-    PL_HOOK_ALPHA_INPUT     = 1 << 3,
-    PL_HOOK_XYZ_INPUT       = 1 << 4,
+    PL_HOOK_RGB_INPUT = 1 << 0,
+    PL_HOOK_LUMA_INPUT = 1 << 1,
+    PL_HOOK_CHROMA_INPUT = 1 << 2,
+    PL_HOOK_ALPHA_INPUT = 1 << 3,
+    PL_HOOK_XYZ_INPUT = 1 << 4,
 
     // Hook stages for the scaled/aligned planes
-    PL_HOOK_CHROMA_SCALED   = 1 << 5,
-    PL_HOOK_ALPHA_SCALED    = 1 << 6,
+    PL_HOOK_CHROMA_SCALED = 1 << 5,
+    PL_HOOK_ALPHA_SCALED = 1 << 6,
 
-    PL_HOOK_NATIVE          = 1 << 7,  // Combined image in its native color space
-    PL_HOOK_RGB             = 1 << 8,  // After conversion to RGB (resizable)
-    PL_HOOK_LINEAR          = 1 << 9,  // After linearization but before scaling
-    PL_HOOK_SIGMOID         = 1 << 10, // After sigmoidization
-    PL_HOOK_PRE_KERNEL      = 1 << 11, // Immediately before the main scaler kernel
-    PL_HOOK_POST_KERNEL     = 1 << 12, // Immediately after the main scaler kernel
-    PL_HOOK_SCALED          = 1 << 13, // After scaling, before color management
-    PL_HOOK_PRE_OUTPUT      = 1 << 14, // After color management, before blending/rotation
-    PL_HOOK_OUTPUT          = 1 << 15, // After blending/rotation, before dithering
+    PL_HOOK_NATIVE = 1 << 7,       // Combined image in its native color space
+    PL_HOOK_RGB = 1 << 8,          // After conversion to RGB (resizable)
+    PL_HOOK_LINEAR = 1 << 9,       // After linearization but before scaling
+    PL_HOOK_SIGMOID = 1 << 10,     // After sigmoidization
+    PL_HOOK_PRE_KERNEL = 1 << 11,  // Immediately before the main scaler kernel
+    PL_HOOK_POST_KERNEL = 1 << 12, // Immediately after the main scaler kernel
+    PL_HOOK_SCALED = 1 << 13,      // After scaling, before color management
+    PL_HOOK_PRE_OUTPUT = 1 << 14,  // After color management, before blending/rotation
+    PL_HOOK_OUTPUT = 1 << 15,      // After blending/rotation, before dithering
 };
 
 // Returns true if a given hook stage is resizable
-static inline bool pl_hook_stage_resizable(enum pl_hook_stage stage) {
-    switch (stage) {
+static inline bool pl_hook_stage_resizable(enum pl_hook_stage stage)
+{
+    switch (stage)
+    {
     case PL_HOOK_RGB_INPUT:
     case PL_HOOK_LUMA_INPUT:
     case PL_HOOK_CHROMA_INPUT:
     case PL_HOOK_ALPHA_INPUT:
     case PL_HOOK_XYZ_INPUT:
     case PL_HOOK_NATIVE:
-    case PL_HOOK_RGB:
-        return true;
+    case PL_HOOK_RGB: return true;
 
     case PL_HOOK_CHROMA_SCALED:
     case PL_HOOK_ALPHA_SCALED:
@@ -148,8 +151,7 @@ static inline bool pl_hook_stage_resizable(enum pl_hook_stage stage) {
     case PL_HOOK_POST_KERNEL:
     case PL_HOOK_SCALED:
     case PL_HOOK_PRE_OUTPUT:
-    case PL_HOOK_OUTPUT:
-        return false;
+    case PL_HOOK_OUTPUT: return false;
     }
 
     abort();
@@ -157,14 +159,16 @@ static inline bool pl_hook_stage_resizable(enum pl_hook_stage stage) {
 
 // The different forms of communicating image data between the renderer and
 // the hooks
-enum pl_hook_sig {
-    PL_HOOK_SIG_NONE,   // No data is passed, no data is received/returned
-    PL_HOOK_SIG_COLOR,  // `vec4 color` already pre-sampled in a `pl_shader`
-    PL_HOOK_SIG_TEX,    // `pl_tex` containing the image data
+enum pl_hook_sig
+{
+    PL_HOOK_SIG_NONE,  // No data is passed, no data is received/returned
+    PL_HOOK_SIG_COLOR, // `vec4 color` already pre-sampled in a `pl_shader`
+    PL_HOOK_SIG_TEX,   // `pl_tex` containing the image data
     PL_HOOK_SIG_COUNT,
 };
 
-struct pl_hook_params {
+struct pl_hook_params
+{
     // GPU objects associated with the `pl_renderer`, which the user may
     // use for their own purposes.
     pl_gpu gpu;
@@ -225,7 +229,8 @@ struct pl_hook_params {
     pl_rect2d dst_rect;
 };
 
-struct pl_hook_res {
+struct pl_hook_res
+{
     // If true, the hook is assumed to have "failed" or errored in some way,
     // and all other fields are ignored.
     bool failed;
@@ -258,12 +263,13 @@ struct pl_hook_res {
     pl_rect2df rect;
 };
 
-enum pl_hook_par_mode {
-    PL_HOOK_PAR_VARIABLE,   // normal shader variable
-    PL_HOOK_PAR_DYNAMIC,    // dynamic shader variable, e.g. per-frame changing
-    PL_HOOK_PAR_CONSTANT,   // fixed at compile time (e.g. for array sizes),
-                            // must be scalar (non-vector/matrix)
-    PL_HOOK_PAR_DEFINE,     // defined in the preprocessor, must be `int`
+enum pl_hook_par_mode
+{
+    PL_HOOK_PAR_VARIABLE, // normal shader variable
+    PL_HOOK_PAR_DYNAMIC,  // dynamic shader variable, e.g. per-frame changing
+    PL_HOOK_PAR_CONSTANT, // fixed at compile time (e.g. for array sizes),
+                          // must be scalar (non-vector/matrix)
+    PL_HOOK_PAR_DEFINE,   // defined in the preprocessor, must be `int`
     PL_HOOK_PAR_MODE_COUNT,
 };
 
@@ -273,7 +279,8 @@ typedef union pl_var_data {
     float f;
 } pl_var_data;
 
-struct pl_hook_par {
+struct pl_hook_par
+{
     // Name as used in the shader.
     const char *name;
 
@@ -295,17 +302,18 @@ struct pl_hook_par {
     // Human-readable names for the variants of an integer option. This array
     // can be indexed directly by integer values, ranging from `minimum.i` to
     // `maximum.i`. May be NULL, in which case options are unnamed.
-    const char * const *names;
+    const char *const *names;
 };
 
 // Struct describing a hook.
 //
 // Note: Users may freely create their own instances of this struct, there is
 // nothing particularly special about `pl_mpv_user_shader_parse`.
-struct pl_hook {
-    enum pl_hook_stage stages;  // Which stages to hook on
-    enum pl_hook_sig input;     // Which input signature this hook expects
-    void *priv;                 // Arbitrary user context
+struct pl_hook
+{
+    enum pl_hook_stage stages; // Which stages to hook on
+    enum pl_hook_sig input;    // Which input signature this hook expects
+    void *priv;                // Arbitrary user context
 
     // Custom tunable shader parameters exported by this hook. These may be
     // updated at any time by the user, to influence the behavior of the hook.
@@ -331,8 +339,7 @@ struct pl_hook {
 //
 // The resulting `pl_hook` objects should be destroyed with the corresponding
 // destructor when no longer needed.
-PL_API const struct pl_hook *
-pl_mpv_user_shader_parse(pl_gpu gpu, const char *shader_text, size_t shader_len);
+PL_API const struct pl_hook *pl_mpv_user_shader_parse(pl_gpu gpu, const char *shader_text, size_t shader_len);
 
 PL_API void pl_mpv_user_shader_destroy(const struct pl_hook **hook);
 

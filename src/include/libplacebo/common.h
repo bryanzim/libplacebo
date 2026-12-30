@@ -26,38 +26,46 @@ PL_API_BEGIN
 
 // Some common utility types. These are overloaded to support 2D, 3D and
 // integer/float variants.
-typedef struct pl_vec2d {
+typedef struct pl_vec2d
+{
     int x, y;
 } pl_vec2d;
 
-typedef struct pl_vec3d {
+typedef struct pl_vec3d
+{
     int x, y, z;
 } pl_vec3d;
 
-typedef struct pl_vec2df {
+typedef struct pl_vec2df
+{
     float x, y;
 } pl_vec2df;
 
-typedef struct pl_vec3df {
+typedef struct pl_vec3df
+{
     float x, y, z;
 } pl_vec3df;
 
-typedef struct pl_rect2d {
+typedef struct pl_rect2d
+{
     int x0, y0;
     int x1, y1;
 } pl_rect2d;
 
-typedef struct pl_rect3d {
+typedef struct pl_rect3d
+{
     int x0, y0, z0;
     int x1, y1, z1;
 } pl_rect3d;
 
-typedef struct pl_rect2df {
+typedef struct pl_rect2df
+{
     float x0, y0;
     float x1, y1;
 } pl_rect2df;
 
-typedef struct pl_rect3df {
+typedef struct pl_rect3df
+{
     float x0, y0, z0;
     float x1, y1, z1;
 } pl_rect3df;
@@ -68,14 +76,11 @@ typedef struct pl_rect3df {
 #define pl_rect_h(r) ((r).y1 - (r).y0)
 #define pl_rect_d(r) ((r).z1 - (r).z0)
 
-#define pl_rect2d_eq(a, b) \
-    ((a).x0 == (b).x0 && (a).x1 == (b).x1 && \
-     (a).y0 == (b).y0 && (a).y1 == (b).y1)
+#define pl_rect2d_eq(a, b) ((a).x0 == (b).x0 && (a).x1 == (b).x1 && (a).y0 == (b).y0 && (a).y1 == (b).y1)
 
-#define pl_rect3d_eq(a, b) \
-    ((a).x0 == (b).x0 && (a).x1 == (b).x1 && \
-     (a).y0 == (b).y0 && (a).y1 == (b).y1 && \
-     (a).z0 == (b).z0 && (a).z1 == (b).z1)
+#define pl_rect3d_eq(a, b)                                                                               \
+    ((a).x0 == (b).x0 && (a).x1 == (b).x1 && (a).y0 == (b).y0 && (a).y1 == (b).y1 && (a).z0 == (b).z0 && \
+     (a).z1 == (b).z1)
 
 // "Normalize" a rectangle: This ensures d1 >= d0 for all dimensions.
 PL_API void pl_rect2d_normalize(pl_rect2d *rc);
@@ -96,7 +101,8 @@ PL_API pl_rect3d pl_rect3df_round(const pl_rect3df *rc);
 //   { { a11, a12, a13 },
 //     { a21, a22, a23 },
 //     { a31, a32, a33 } };
-typedef struct pl_matrix3x3 {
+typedef struct pl_matrix3x3
+{
     float m[3][3];
 } pl_matrix3x3;
 
@@ -117,15 +123,16 @@ PL_API void pl_matrix3x3_invert(pl_matrix3x3 *mat);
 
 // Composes/multiplies two matrices. Multiples B into A, i.e.
 // A := A * B
-PL_API void pl_matrix3x3_mul(pl_matrix3x3 *a, const pl_matrix3x3 *b);
+PL_API void pl_matrix3x3_mUL(pl_matrix3x3 *a, const pl_matrix3x3 *b);
 
 // Flipped version of `pl_matrix3x3_mul`.
 // B := A * B
-PL_API void pl_matrix3x3_rmul(const pl_matrix3x3 *a, pl_matrix3x3 *b);
+PL_API void pl_matrix3x3_rmUL(const pl_matrix3x3 *a, pl_matrix3x3 *b);
 
 // Represents an affine transformation, which is basically a 3x3 matrix
 // together with a column vector to add onto the output.
-typedef struct pl_transform3x3 {
+typedef struct pl_transform3x3
+{
     pl_matrix3x3 mat;
     float c[3];
 } pl_transform3x3;
@@ -149,7 +156,8 @@ PL_API void pl_transform3x3_invert(pl_transform3x3 *t);
 
 // 2D analog of the above structs. Since these are featured less prominently,
 // we omit some of the other helper functions.
-typedef struct pl_matrix2x2 {
+typedef struct pl_matrix2x2
+{
     float m[2][2];
 } pl_matrix2x2;
 
@@ -160,13 +168,14 @@ PL_API void pl_matrix2x2_apply(const pl_matrix2x2 *mat, float vec[2]);
 PL_API void pl_matrix2x2_apply_v(const pl_matrix2x2 *mat, pl_vec2df *v);
 PL_API void pl_matrix2x2_apply_rc(const pl_matrix2x2 *mat, pl_rect2df *rc);
 
-PL_API void pl_matrix2x2_mul(pl_matrix2x2 *a, const pl_matrix2x2 *b);
-PL_API void pl_matrix2x2_rmul(const pl_matrix2x2 *a, pl_matrix2x2 *b);
+PL_API void pl_matrix2x2_mUL(pl_matrix2x2 *a, const pl_matrix2x2 *b);
+PL_API void pl_matrix2x2_rmUL(const pl_matrix2x2 *a, pl_matrix2x2 *b);
 
 PL_API void pl_matrix2x2_scale(pl_matrix2x2 *mat, float scale);
 PL_API void pl_matrix2x2_invert(pl_matrix2x2 *mat);
 
-typedef struct pl_transform2x2 {
+typedef struct pl_transform2x2
+{
     pl_matrix2x2 mat;
     float c[2];
 } pl_transform2x2;
@@ -177,15 +186,14 @@ PL_API void pl_transform2x2_apply(const pl_transform2x2 *t, float vec[2]);
 PL_API void pl_transform2x2_apply_v(const pl_transform2x2 *t, pl_vec2df *v);
 PL_API void pl_transform2x2_apply_rc(const pl_transform2x2 *t, pl_rect2df *rc);
 
-PL_API void pl_transform2x2_mul(pl_transform2x2 *a, const pl_transform2x2 *b);
-PL_API void pl_transform2x2_rmul(const pl_transform2x2 *a, pl_transform2x2 *b);
+PL_API void pl_transform2x2_mUL(pl_transform2x2 *a, const pl_transform2x2 *b);
+PL_API void pl_transform2x2_rmUL(const pl_transform2x2 *a, pl_transform2x2 *b);
 
 PL_API void pl_transform2x2_scale(pl_transform2x2 *t, float scale);
 PL_API void pl_transform2x2_invert(pl_transform2x2 *t);
 
 // Compute new bounding box of a transformation (as applied to a given rect).
-PL_API pl_rect2df pl_transform2x2_bounds(const pl_transform2x2 *t,
-                                         const pl_rect2df *rc);
+PL_API pl_rect2df pl_transform2x2_bounds(const pl_transform2x2 *t, const pl_rect2df *rc);
 
 // Helper functions for dealing with aspect ratios and stretched/scaled rects.
 
@@ -204,8 +212,7 @@ PL_API float pl_rect2df_aspect(const pl_rect2df *rc);
 PL_API void pl_rect2df_aspect_set(pl_rect2df *rc, float aspect, float panscan);
 
 // Set one rect's aspect to that of another
-#define pl_rect2df_aspect_copy(rc, src, panscan) \
-    pl_rect2df_aspect_set((rc), pl_rect2df_aspect(src), (panscan))
+#define pl_rect2df_aspect_copy(rc, src, panscan) pl_rect2df_aspect_set((rc), pl_rect2df_aspect(src), (panscan))
 
 // 'Fit' one rect inside another. `rc` will be set to the same size and aspect
 // ratio as `src`, but with the size limited to fit inside the original `rc`.
@@ -224,9 +231,10 @@ PL_API void pl_rect2df_offset(pl_rect2df *rc, float offset_x, float offset_y);
 
 // Rotation in degrees clockwise
 typedef int pl_rotation;
-enum {
-    PL_ROTATION_0   = 0,
-    PL_ROTATION_90  = 1,
+enum
+{
+    PL_ROTATION_0 = 0,
+    PL_ROTATION_90 = 1,
     PL_ROTATION_180 = 2,
     PL_ROTATION_270 = 3,
     PL_ROTATION_360 = 4, // equivalent to PL_ROTATION_0

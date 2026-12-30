@@ -21,8 +21,10 @@
 // Destroys every level of `pyramid`, along with the array holding them.
 void pl_pyramid_destroy(pl_gpu gpu, pl_tex_pyramid *pyramid)
 {
-    for (int i = 0; i < pyramid->num; i++)
+    for (int i = 0; i < pyramid->num; ++i)
+    {
         pl_tex_destroy(gpu, &pyramid->elem[i]);
+    }
     pl_free_ptr(&pyramid->elem);
     pyramid->num = 0;
 }
@@ -31,38 +33,41 @@ void pl_pyramid_destroy(pl_gpu gpu, pl_tex_pyramid *pyramid)
 int pl_pyramid_max_levels(int w, int h)
 {
     int levels = 1;
-    while (w > 1 || h > 1) {
+    while ((w > 1) || (h > 1))
+    {
         w = (w + 1) / 2;
         h = (h + 1) / 2;
-        levels++;
+        ++levels;
     }
     return levels;
 }
 
-void pl_pyramid_resize(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid,
-                       int levels)
+void pl_pyramid_resize(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid, int levels)
 {
-    for (int i = levels; i < pyramid->num; i++)
+    for (int i = levels; i < pyramid->num; ++i)
+    {
         pl_tex_destroy(gpu, &pyramid->elem[i]);
+    }
 
     PL_ARRAY_RESIZE(alloc, *pyramid, levels);
-    for (int i = pyramid->num; i < levels; i++)
+    for (int i = pyramid->num; i < levels; ++i)
+    {
         pyramid->elem[i] = NULL;
+    }
     pyramid->num = levels;
 }
 
-bool pl_pyramid_recreate(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid,
-                         int levels, const struct pl_tex_params *params)
+bool pl_pyramid_recreate(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid, int levels,
+                         const struct pl_tex_params *params)
 {
     pl_pyramid_resize(gpu, alloc, pyramid, levels);
     struct pl_tex_params level = *params;
-    for (int i = 0; i < levels; i++) {
+    for (int i = 0; i < levels; ++i)
+    {
         pl_tex tex = pyramid->elem[i];
-        if (!(tex && pl_tex_params_superset(tex->params, level)) &&
-            !pl_tex_recreate(gpu, &pyramid->elem[i], &level))
+        if (!(tex && pl_tex_params_superset(tex->params, level)) && !pl_tex_recreate(gpu, &pyramid->elem[i], &level))
         {
-            PL_ERR(gpu, "Failed creating %dx%d image pyramid level!",
-                   level.w, level.h);
+            PL_ERR(gpu, "Failed creating %dx%d image pyramid level!", level.w, level.h);
             return false;
         }
 
@@ -80,8 +85,7 @@ bool pl_pyramid_recreate(pl_gpu gpu, void *alloc, pl_tex_pyramid *pyramid,
 static bool pyramid_reduce(pl_dispatch dispatch, pl_tex src, pl_tex dst)
 {
     pl_shader sh = pl_dispatch_begin(dispatch);
-    sh_describef(sh, "pyramid REDUCE %dx%d -> %dx%d", src->params.w,
-                 src->params.h, dst->params.w, dst->params.h);
+    sh_describef(sh, "pyramid REDUCE %dx%d -> %dx%d", src->params.w, src->params.h, dst->params.w, dst->params.h);
     sh->output = PL_SHADER_SIG_COLOR;
 
     // Align the output texel (i,j) on the center of source texel (2i,2j).
@@ -93,9 +97,9 @@ static bool pyramid_reduce(pl_dispatch dispatch, pl_tex src, pl_tex dst)
     };
 
     ident_t pos, pt;
-    ident_t tex = sh_bind(sh, src, PL_TEX_ADDRESS_MIRROR, PL_TEX_SAMPLE_LINEAR,
-                          "src", &rect, &pos, &pt);
-    if (!tex) {
+    ident_t tex = sh_bind(sh, src, PL_TEX_ADDRESS_MIRROR, PL_TEX_SAMPLE_LINEAR, "src", &rect, &pos, &pt);
+    if (!tex)
+    {
         pl_dispatch_abort(dispatch, &sh);
         return false;
     }
@@ -119,18 +123,16 @@ static bool pyramid_reduce(pl_dispatch dispatch, pl_tex src, pl_tex dst)
     }
     // clang-format on
 
-    return pl_dispatch_finish(dispatch, pl_dispatch_params(
-        .shader = &sh,
-        .target = dst,
-    ));
+    return pl_dispatch_finish(dispatch, pl_dispatch_params(.shader = &sh, .target = dst, ));
 }
 
 // Fills every level of `pyramid` but the first by reducing the level before it.
-bool pl_pyramid_build(pl_gpu gpu, pl_dispatch dispatch,
-                      const pl_tex_pyramid *pyramid)
+bool pl_pyramid_build(pl_gpu gpu, pl_dispatch dispatch, const pl_tex_pyramid *pyramid)
 {
-    for (int i = 1; i < pyramid->num; i++) {
-        if (!pyramid_reduce(dispatch, pyramid->elem[i-1], pyramid->elem[i])) {
+    for (int i = 1; i < pyramid->num; ++i)
+    {
+        if (!pyramid_reduce(dispatch, pyramid->elem[i - 1], pyramid->elem[i]))
+        {
             PL_ERR(gpu, "Failed reducing image pyramid level %d!", i);
             return false;
         }

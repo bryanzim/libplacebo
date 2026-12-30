@@ -22,7 +22,8 @@
 #include "../dxgi/hlsl.h"
 #include "../pl_thread.h"
 
-struct stream_buf_slice {
+struct stream_buf_slice
+{
     const void *data;
     unsigned int size;
     unsigned int offset;
@@ -31,8 +32,8 @@ struct stream_buf_slice {
 // Upload one or more slices of single-use data to a suballocated dynamic
 // buffer. Only call this once per-buffer per-pass, since it will discard or
 // reallocate the buffer when full.
-static bool stream_buf_upload(pl_gpu gpu, struct d3d_stream_buf *stream,
-                              struct stream_buf_slice *slices, int num_slices)
+static bool stream_buf_upload(pl_gpu gpu, struct d3d_stream_buf *stream, struct stream_buf_slice *slices,
+                              int num_slices)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     struct d3d11_ctx *ctx = p->ctx;
@@ -40,22 +41,30 @@ static bool stream_buf_upload(pl_gpu gpu, struct d3d_stream_buf *stream,
 
     // Get total size, rounded up to the buffer's alignment
     size_t size = 0;
-    for (int i = 0; i < num_slices; i++)
+    for (int i = 0; i < num_slices; ++i)
+    {
         size += PL_ALIGN2(slices[i].size, align);
+    }
 
-    if (size > gpu->limits.max_buf_size) {
+    if (size > gpu->limits.max_buf_size)
+    {
         PL_ERR(gpu, "Streaming buffer is too large");
         return -1;
     }
 
     // If the data doesn't fit, realloc the buffer
-    if (size > stream->size) {
+    if (size > stream->size)
+    {
         size_t new_size = stream->size;
         // Arbitrary base size
         if (!new_size)
+        {
             new_size = 16 * 1024;
+        }
         while (new_size < size)
+        {
             new_size *= 2;
+        }
         new_size = PL_MIN(new_size, gpu->limits.max_buf_size);
 
         ID3D11Buffer *new_buf;
@@ -75,7 +84,8 @@ static bool stream_buf_upload(pl_gpu gpu, struct d3d_stream_buf *stream,
 
     bool discard = false;
     size_t offset = stream->used;
-    if (offset + size > stream->size) {
+    if (offset + size > stream->size)
+    {
         // We reached the end of the buffer, so discard and wrap around
         discard = true;
         offset = 0;
@@ -83,19 +93,19 @@ static bool stream_buf_upload(pl_gpu gpu, struct d3d_stream_buf *stream,
 
     D3D11_MAPPED_SUBRESOURCE map = {0};
     UINT type = discard ? D3D11_MAP_WRITE_DISCARD : D3D11_MAP_WRITE_NO_OVERWRITE;
-    D3D(ID3D11DeviceContext_Map(p->imm, (ID3D11Resource *) stream->buf, 0, type,
-                                0, &map));
+    D3D(ID3D11DeviceContext_Map(p->imm, (ID3D11Resource *)stream->buf, 0, type, 0, &map));
 
     // Upload each slice
     char *cdata = map.pData;
     stream->used = offset;
-    for (int i = 0; i < num_slices; i++) {
+    for (int i = 0; i < num_slices; ++i)
+    {
         slices[i].offset = stream->used;
         memcpy(cdata + slices[i].offset, slices[i].data, slices[i].size);
         stream->used += PL_ALIGN2(slices[i].size, align);
     }
 
-    ID3D11DeviceContext_Unmap(p->imm, (ID3D11Resource *) stream->buf, 0);
+    ID3D11DeviceContext_Unmap(p->imm, (ID3D11Resource *)stream->buf, 0);
 
     return true;
 
@@ -106,48 +116,55 @@ error:
 static const char *get_shader_target(pl_gpu gpu, enum glsl_shader_stage stage)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
-    switch (p->fl) {
+    switch (p->fl)
+    {
     default:
-        switch (stage) {
-        case GLSL_SHADER_VERTEX:   return "vs_5_0";
+        switch (stage)
+        {
+        case GLSL_SHADER_VERTEX: return "vs_5_0";
         case GLSL_SHADER_FRAGMENT: return "ps_5_0";
-        case GLSL_SHADER_COMPUTE:  return "cs_5_0";
+        case GLSL_SHADER_COMPUTE: return "cs_5_0";
         }
         break;
     case D3D_FEATURE_LEVEL_10_1:
-        switch (stage) {
-        case GLSL_SHADER_VERTEX:   return "vs_4_1";
+        switch (stage)
+        {
+        case GLSL_SHADER_VERTEX: return "vs_4_1";
         case GLSL_SHADER_FRAGMENT: return "ps_4_1";
-        case GLSL_SHADER_COMPUTE:  return "cs_4_1";
+        case GLSL_SHADER_COMPUTE: return "cs_4_1";
         }
         break;
     case D3D_FEATURE_LEVEL_10_0:
-        switch (stage) {
-        case GLSL_SHADER_VERTEX:   return "vs_4_0";
+        switch (stage)
+        {
+        case GLSL_SHADER_VERTEX: return "vs_4_0";
         case GLSL_SHADER_FRAGMENT: return "ps_4_0";
-        case GLSL_SHADER_COMPUTE:  return "cs_4_0";
+        case GLSL_SHADER_COMPUTE: return "cs_4_0";
         }
         break;
     case D3D_FEATURE_LEVEL_9_3:
-        switch (stage) {
-        case GLSL_SHADER_VERTEX:   return "vs_4_0_level_9_3";
+        switch (stage)
+        {
+        case GLSL_SHADER_VERTEX: return "vs_4_0_level_9_3";
         case GLSL_SHADER_FRAGMENT: return "ps_4_0_level_9_3";
-        case GLSL_SHADER_COMPUTE:  return NULL;
+        case GLSL_SHADER_COMPUTE: return NULL;
         }
         break;
     case D3D_FEATURE_LEVEL_9_2:
     case D3D_FEATURE_LEVEL_9_1:
-        switch (stage) {
-        case GLSL_SHADER_VERTEX:   return "vs_4_0_level_9_1";
+        switch (stage)
+        {
+        case GLSL_SHADER_VERTEX: return "vs_4_0_level_9_1";
         case GLSL_SHADER_FRAGMENT: return "ps_4_0_level_9_1";
-        case GLSL_SHADER_COMPUTE:  return NULL;
+        case GLSL_SHADER_COMPUTE: return NULL;
         }
         break;
     }
     return NULL;
 }
 
-struct hlsl_reg_alloc {
+struct hlsl_reg_alloc
+{
     pl_gpu gpu;
     pl_pass pass;
     struct d3d_pass_stage *pass_s;
@@ -165,7 +182,8 @@ static bool alloc_hlsl_reg_bindings(void *priv, struct pl_hlsl_binding *bind)
     struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
 
     int binding = bind->binding;
-    if (binding == PL_HLSL_BINDING_NUM_WORKGROUPS) {
+    if (binding == PL_HLSL_BINDING_NUM_WORKGROUPS)
+    {
         binding = HLSL_BINDING_NUM_WORKGROUPS;
         pass_p->num_workgroups_used = true;
     }
@@ -174,45 +192,56 @@ static bool alloc_hlsl_reg_bindings(void *priv, struct pl_hlsl_binding *bind)
     int uav_offset = alloc->stage == GLSL_SHADER_COMPUTE ? 0 : 1;
     int max_uavs = p->max_uavs - uav_offset;
 
-    if (bind->cbv >= 0) {
+    if (bind->cbv >= 0)
+    {
         bind->cbv = pass_s->cbvs.num;
         PL_ARRAY_APPEND(pass, pass_s->cbvs, binding);
-        if (pass_s->cbvs.num > D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT) {
+        if (pass_s->cbvs.num > D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT)
+        {
             PL_ERR(gpu, "Too many constant buffers in shader");
             return false;
         }
     }
 
-    if (bind->sampler >= 0) {
+    if (bind->sampler >= 0)
+    {
         bind->sampler = pass_s->samplers.num;
         PL_ARRAY_APPEND(pass, pass_s->samplers, binding);
-        if (pass_s->samplers.num > D3D11_COMMONSHADER_SAMPLER_SLOT_COUNT) {
+        if (pass_s->samplers.num > D3D11_COMMONSHADER_SAMPLER_SLOT_COUNT)
+        {
             PL_ERR(gpu, "Too many samplers in shader");
             return false;
         }
     }
 
-    if (bind->srv >= 0) {
+    if (bind->srv >= 0)
+    {
         bind->srv = pass_s->srvs.num;
         PL_ARRAY_APPEND(pass, pass_s->srvs, binding);
-        if (pass_s->srvs.num > p->max_srvs) {
+        if (pass_s->srvs.num > p->max_srvs)
+        {
             PL_ERR(gpu, "Too many SRVs in shader");
             return false;
         }
     }
 
-    if (bind->uav >= 0) {
+    if (bind->uav >= 0)
+    {
         // UAV registers are shared between the vertex and fragment shaders
         // in a raster pass, so check if the UAV for this resource has
         // already been allocated
         int slot = 0;
-        while (slot < pass_p->uavs.num && pass_p->uavs.elem[slot] != binding)
-            slot++;
+        while ((slot < pass_p->uavs.num) && (pass_p->uavs.elem[slot] != binding))
+        {
+            ++slot;
+        }
 
         bind->uav = slot + uav_offset;
-        if (slot == pass_p->uavs.num) {
+        if (slot == pass_p->uavs.num)
+        {
             PL_ARRAY_APPEND(pass, pass_p->uavs, binding);
-            if (pass_p->uavs.num > max_uavs) {
+            if (pass_p->uavs.num > max_uavs)
+            {
                 PL_ERR(gpu, "Too many UAVs in shader");
                 return false;
             }
@@ -223,15 +252,13 @@ static bool alloc_hlsl_reg_bindings(void *priv, struct pl_hlsl_binding *bind)
 }
 
 static const char *shader_names[] = {
-    [GLSL_SHADER_VERTEX]   = "vertex",
+    [GLSL_SHADER_VERTEX] = "vertex",
     [GLSL_SHADER_FRAGMENT] = "fragment",
-    [GLSL_SHADER_COMPUTE]  = "compute",
+    [GLSL_SHADER_COMPUTE] = "compute",
 };
 
-static ID3DBlob *shader_compile_glsl(pl_gpu gpu, pl_pass pass,
-                                     struct d3d_pass_stage *pass_s,
-                                     enum glsl_shader_stage stage,
-                                     const char *glsl)
+static ID3DBlob *shader_compile_glsl(pl_gpu gpu, pl_pass pass, struct d3d_pass_stage *pass_s,
+                                     enum glsl_shader_stage stage, const char *glsl)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     void *tmp = pl_tmp(NULL);
@@ -243,7 +270,9 @@ static ID3DBlob *shader_compile_glsl(pl_gpu gpu, pl_pass pass,
     pl_clock_t start = pl_clock_now();
     pl_str spirv = pl_spirv_compile_glsl(p->spirv, tmp, gpu->glsl, stage, glsl);
     if (!spirv.len)
+    {
         goto error;
+    }
 
     pl_clock_t after_glsl = pl_clock_now();
     pl_log_cpu_time(gpu->log, start, after_glsl, "translating GLSL to SPIR-V");
@@ -260,37 +289,46 @@ static ID3DBlob *shader_compile_glsl(pl_gpu gpu, pl_pass pass,
         .priv = &reg_alloc,
     };
 
-    if (p->fl >= D3D_FEATURE_LEVEL_11_0) {
+    if (p->fl >= D3D_FEATURE_LEVEL_11_0)
+    {
         hlsl_params.shader_model = 50;
-    } else if (p->fl >= D3D_FEATURE_LEVEL_10_1) {
-        hlsl_params.shader_model = 41;
-    } else {
-        hlsl_params.shader_model = 40;
+    }
+    else
+    {
+        if (p->fl >= D3D_FEATURE_LEVEL_10_1)
+        {
+            hlsl_params.shader_model = 41;
+        }
+        else
+        {
+            hlsl_params.shader_model = 40;
+        }
     }
 
     hlsl = pl_spirv_to_hlsl(gpu->log, tmp, spirv, &hlsl_params);
     if (!hlsl)
+    {
         goto error;
+    }
 
     pl_clock_t after_spvc = pl_clock_now();
     pl_log_cpu_time(gpu->log, after_glsl, after_spvc, "translating SPIR-V to HLSL");
 
-    hr = p->D3DCompile(hlsl, strlen(hlsl), NULL, NULL, NULL, "main",
-        get_shader_target(gpu, stage),
-        D3DCOMPILE_SKIP_VALIDATION | D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &out,
-        &errors);
-    if (FAILED(hr)) {
+    hr = p->D3DCompile(hlsl, strlen(hlsl), NULL, NULL, NULL, "main", get_shader_target(gpu, stage),
+                       D3DCOMPILE_SKIP_VALIDATION | D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &out, &errors);
+    if (FAILED(hr))
+    {
         SAFE_RELEASE(out);
-        PL_ERR(gpu, "D3DCompile failed: %s\n%.*s", pl_hresult_to_str(hr),
-               (int) ID3D10Blob_GetBufferSize(errors),
-               (char *) ID3D10Blob_GetBufferPointer(errors));
+        PL_ERR(gpu, "D3DCompile failed: %s\n%.*s", pl_hresult_to_str(hr), (int)ID3D10Blob_GetBufferSize(errors),
+               (char *)ID3D10Blob_GetBufferPointer(errors));
         goto error;
     }
 
     pl_log_cpu_time(gpu->log, after_spvc, pl_clock_now(), "translating HLSL to DXBC");
 
 error:;
-    if (hlsl) {
+    if (hlsl)
+    {
         int level = out ? PL_LOG_DEBUG : PL_LOG_ERR;
         PL_MSG(gpu, level, "%s shader HLSL source:", shader_names[stage]);
         pl_msg_source(gpu->log, level, hlsl);
@@ -302,7 +340,8 @@ error:;
 }
 
 PL_PACK_BEGIN
-struct PL_PACKED d3d11_cache_header {
+struct PL_PACKED d3d11_cache_header
+{
     int32_t num_main_cbvs;
     int32_t num_main_srvs;
     int32_t num_main_samplers;
@@ -317,8 +356,7 @@ struct PL_PACKED d3d11_cache_header {
 };
 PL_PACK_END
 
-static inline uint64_t pass_cache_signature(pl_gpu gpu,
-                                            const struct pl_pass_params *params)
+static inline uint64_t pass_cache_signature(pl_gpu gpu, const struct pl_pass_params *params)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
 
@@ -326,7 +364,9 @@ static inline uint64_t pass_cache_signature(pl_gpu gpu,
 
     pl_hash_merge(&hash, pl_str0_hash(params->glsl_shader));
     if (params->type == PL_PASS_RASTER)
+    {
         pl_hash_merge(&hash, pl_str0_hash(params->vertex_shader));
+    }
 
     // and add the compiler version information into the verification signature
     pl_hash_merge(&hash, p->spirv->signature);
@@ -338,10 +378,8 @@ static inline uint64_t pass_cache_signature(pl_gpu gpu,
     pl_hash_merge(&hash, spvc_minor);
     pl_hash_merge(&hash, spvc_patch);
 
-    pl_hash_merge(&hash, ((uint64_t)p->d3d_compiler_ver.major << 48)
-                       | ((uint64_t)p->d3d_compiler_ver.minor << 32)
-                       | ((uint64_t)p->d3d_compiler_ver.build << 16)
-                       |  (uint64_t)p->d3d_compiler_ver.revision);
+    pl_hash_merge(&hash, ((uint64_t)p->d3d_compiler_ver.major << 48) | ((uint64_t)p->d3d_compiler_ver.minor << 32) |
+                             ((uint64_t)p->d3d_compiler_ver.build << 16) | (uint64_t)p->d3d_compiler_ver.revision);
     pl_hash_merge(&hash, p->fl);
 
     return hash;
@@ -349,52 +387,58 @@ static inline uint64_t pass_cache_signature(pl_gpu gpu,
 
 static inline size_t cache_payload_size(struct d3d11_cache_header *header)
 {
-    size_t required = (header->num_main_cbvs + header->num_main_srvs +
-                       header->num_main_samplers + header->num_vertex_cbvs +
-                       header->num_vertex_srvs + header->num_vertex_samplers +
-                       header->num_uavs) * sizeof(int) + header->vert_bc_len +
-                       header->frag_bc_len + header->comp_bc_len;
+    size_t required =
+        (header->num_main_cbvs + header->num_main_srvs + header->num_main_samplers + header->num_vertex_cbvs +
+         header->num_vertex_srvs + header->num_vertex_samplers + header->num_uavs) *
+            sizeof(int) +
+        header->vert_bc_len + header->frag_bc_len + header->comp_bc_len;
 
     return required;
 }
 
-static bool d3d11_use_cached_program(pl_gpu gpu, struct pl_pass_t *pass,
-                                     const struct pl_pass_params *params,
-                                     pl_cache_obj *obj, pl_str *vert_bc,
-                                     pl_str *frag_bc, pl_str *comp_bc)
+static bool d3d11_use_cached_program(pl_gpu gpu, struct pl_pass_t *pass, const struct pl_pass_params *params,
+                                     pl_cache_obj *obj, pl_str *vert_bc, pl_str *frag_bc, pl_str *comp_bc)
 {
     struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
     const pl_cache gpu_cache = pl_gpu_cache(gpu);
     if (!gpu_cache)
+    {
         return false;
+    }
 
     obj->key = pass_cache_signature(gpu, params);
     if (!pl_cache_get(gpu_cache, obj))
+    {
         return false;
+    }
 
-    pl_str cache = (pl_str) { obj->data, obj->size };
+    pl_str cache = (pl_str){obj->data, obj->size};
     if (cache.len < sizeof(struct d3d11_cache_header))
+    {
         return false;
+    }
 
-    struct d3d11_cache_header *header = (struct d3d11_cache_header *) cache.buf;
+    struct d3d11_cache_header *header = (struct d3d11_cache_header *)cache.buf;
     cache = pl_str_drop(cache, sizeof(*header));
 
     // determine required cache size before reading anything
     size_t required = cache_payload_size(header);
 
     if (cache.len < required)
+    {
         return false;
+    }
 
     pass_p->num_workgroups_used = header->num_workgroups_used;
 
-#define GET_ARRAY(object, name, num_elems)                                     \
-    do {                                                                       \
-        PL_ARRAY_MEMDUP(pass, (object)->name, cache.buf, num_elems);           \
-        cache = pl_str_drop(cache, num_elems * sizeof(*(object)->name.elem));  \
+#define GET_ARRAY(object, name, num_elems)                                    \
+    do                                                                        \
+    {                                                                         \
+        PL_ARRAY_MEMDUP(pass, (object)->name, cache.buf, num_elems);          \
+        cache = pl_str_drop(cache, num_elems * sizeof(*(object)->name.elem)); \
     } while (0)
 
-#define GET_STAGE_ARRAY(stage, name) \
-            GET_ARRAY(&pass_p->stage, name, header->num_##stage##_##name)
+#define GET_STAGE_ARRAY(stage, name) GET_ARRAY(&pass_p->stage, name, header->num_##stage##_##name)
 
     GET_STAGE_ARRAY(main, cbvs);
     GET_STAGE_ARRAY(main, srvs);
@@ -404,11 +448,12 @@ static bool d3d11_use_cached_program(pl_gpu gpu, struct pl_pass_t *pass,
     GET_STAGE_ARRAY(vertex, samplers);
     GET_ARRAY(pass_p, uavs, header->num_uavs);
 
-#define GET_SHADER(ptr)                                    \
-    do {                                                   \
-        if (ptr)                                           \
-            *ptr = pl_str_take(cache, header->ptr##_len);  \
-        cache = pl_str_drop(cache, header->ptr##_len);     \
+#define GET_SHADER(ptr)                                   \
+    do                                                    \
+    {                                                     \
+        if (ptr)                                          \
+            *ptr = pl_str_take(cache, header->ptr##_len); \
+        cache = pl_str_drop(cache, header->ptr##_len);    \
     } while (0)
 
     GET_SHADER(vert_bc);
@@ -418,14 +463,15 @@ static bool d3d11_use_cached_program(pl_gpu gpu, struct pl_pass_t *pass,
     return true;
 }
 
-static void d3d11_update_program_cache(pl_gpu gpu, struct pl_pass_t *pass,
-                                       uint64_t key, const pl_str *vs_str,
+static void d3d11_update_program_cache(pl_gpu gpu, struct pl_pass_t *pass, uint64_t key, const pl_str *vs_str,
                                        const pl_str *ps_str, const pl_str *cs_str)
 {
     struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
     const pl_cache gpu_cache = pl_gpu_cache(gpu);
     if (!gpu_cache)
+    {
         return;
+    }
 
     struct d3d11_cache_header header = {
         .num_workgroups_used = pass_p->num_workgroups_used,
@@ -443,11 +489,10 @@ static void d3d11_update_program_cache(pl_gpu gpu, struct pl_pass_t *pass,
 
     size_t cache_size = sizeof(header) + cache_payload_size(&header);
     pl_str cache = {0};
-    pl_str_append(NULL, &cache, (pl_str){ (uint8_t *) &header, sizeof(header) });
+    pl_str_append(NULL, &cache, (pl_str){(uint8_t *)&header, sizeof(header)});
 
-#define WRITE_ARRAY(name) pl_str_append(NULL, &cache, \
-        (pl_str){ (uint8_t *) pass_p->name.elem, \
-                  sizeof(*pass_p->name.elem) * pass_p->name.num })
+#define WRITE_ARRAY(name) \
+    pl_str_append(NULL, &cache, (pl_str){(uint8_t *)pass_p->name.elem, sizeof(*pass_p->name.elem) * pass_p->name.num})
     WRITE_ARRAY(main.cbvs);
     WRITE_ARRAY(main.srvs);
     WRITE_ARRAY(main.samplers);
@@ -457,25 +502,33 @@ static void d3d11_update_program_cache(pl_gpu gpu, struct pl_pass_t *pass,
     WRITE_ARRAY(uavs);
 
     if (vs_str)
+    {
         pl_str_append(NULL, &cache, *vs_str);
+    }
 
     if (ps_str)
+    {
         pl_str_append(NULL, &cache, *ps_str);
+    }
 
     if (cs_str)
+    {
         pl_str_append(NULL, &cache, *cs_str);
+    }
 
     pl_assert(cache_size == cache.len);
     pl_cache_str(gpu_cache, key, &cache);
 }
 
-struct d3d11_compile_job {
+struct d3d11_compile_job
+{
     struct pl_pass_t *pass; // holds a copy of the pass params
     uint64_t key;
     size_t size; // of the shader source
 };
 
-struct d3d11_compiler {
+struct d3d11_compiler
+{
     pl_mutex lock;
     pl_cond wakeup;
     pl_thread threads[8];
@@ -491,9 +544,12 @@ struct d3d11_compiler {
 
 static bool key_listed(const uint64_t *keys, int num, uint64_t key)
 {
-    for (int i = 0; i < num; i++) {
+    for (int i = 0; i < num; ++i)
+    {
         if (keys[i] == key)
+        {
             return true;
+        }
     }
     return false;
 }
@@ -507,24 +563,33 @@ static bool compile_into_cache(pl_gpu gpu, struct pl_pass_t *pass, uint64_t key)
     ID3DBlob *vs = NULL, *ps = NULL, *cs = NULL;
     bool ok = false;
 
-#define BLOB_STR(blob) (pl_str) { ID3D10Blob_GetBufferPointer(blob), \
-                                  ID3D10Blob_GetBufferSize(blob) }
-    if (params->type == PL_PASS_COMPUTE) {
-        cs = shader_compile_glsl(gpu, pass, &pass_p->main, GLSL_SHADER_COMPUTE,
-                                 params->glsl_shader);
+#define BLOB_STR(blob)                                                    \
+    (pl_str)                                                              \
+    {                                                                     \
+        ID3D10Blob_GetBufferPointer(blob), ID3D10Blob_GetBufferSize(blob) \
+    }
+    if (params->type == PL_PASS_COMPUTE)
+    {
+        cs = shader_compile_glsl(gpu, pass, &pass_p->main, GLSL_SHADER_COMPUTE, params->glsl_shader);
         if (!cs)
+        {
             goto done;
+        }
         pl_str cs_str = BLOB_STR(cs);
         d3d11_update_program_cache(gpu, pass, key, NULL, NULL, &cs_str);
-    } else {
-        vs = shader_compile_glsl(gpu, pass, &pass_p->vertex, GLSL_SHADER_VERTEX,
-                                 params->vertex_shader);
+    }
+    else
+    {
+        vs = shader_compile_glsl(gpu, pass, &pass_p->vertex, GLSL_SHADER_VERTEX, params->vertex_shader);
         if (!vs)
+        {
             goto done;
-        ps = shader_compile_glsl(gpu, pass, &pass_p->main, GLSL_SHADER_FRAGMENT,
-                                 params->glsl_shader);
+        }
+        ps = shader_compile_glsl(gpu, pass, &pass_p->main, GLSL_SHADER_FRAGMENT, params->glsl_shader);
         if (!ps)
+        {
             goto done;
+        }
         pl_str vs_str = BLOB_STR(vs), ps_str = BLOB_STR(ps);
         d3d11_update_program_cache(gpu, pass, key, &vs_str, &ps_str, NULL);
     }
@@ -541,22 +606,30 @@ done:
 static PL_THREAD_VOID compile_thread(void *arg)
 {
     pl_gpu gpu = arg;
-    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *)PL_PRIV(gpu))->compiler;
     // Playback goes first; the shaders are ready a little later.
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
 
     pl_mutex_lock(&c->lock);
-    while (true) {
+    while (true)
+    {
         while (!c->quit && !c->queue.num)
+        {
             pl_cond_wait(&c->wakeup, &c->lock);
+        }
         if (c->quit)
+        {
             break;
+        }
         // The shortest source first: small shaders are ready within moments
         // while a large one may take many seconds.
         int next = 0;
-        for (int i = 1; i < c->queue.num; i++) {
+        for (int i = 1; i < c->queue.num; ++i)
+        {
             if (c->queue.elem[i].size < c->queue.elem[next].size)
+            {
                 next = i;
+            }
         }
         struct d3d11_compile_job job = c->queue.elem[next];
         PL_ARRAY_REMOVE_AT(c->queue, next);
@@ -566,15 +639,20 @@ static PL_THREAD_VOID compile_thread(void *arg)
         pl_free(job.pass);
 
         pl_mutex_lock(&c->lock);
-        for (int i = 0; i < c->pending.num; i++) {
-            if (c->pending.elem[i] == job.key) {
+        for (int i = 0; i < c->pending.num; ++i)
+        {
+            if (c->pending.elem[i] == job.key)
+            {
                 PL_ARRAY_REMOVE_AT(c->pending, i);
                 break;
             }
         }
-        if (ok) {
+        if (ok)
+        {
             PL_ARRAY_APPEND(c, c->done, job.key);
-        } else {
+        }
+        else
+        {
             PL_ARRAY_APPEND(c, c->failed, job.key);
         }
     }
@@ -587,17 +665,23 @@ void pl_d3d11_compiler_destroy(pl_gpu gpu)
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     struct d3d11_compiler *c = p->compiler;
     if (!c)
+    {
         return;
+    }
 
     pl_mutex_lock(&c->lock);
     c->quit = true;
     pl_cond_broadcast(&c->wakeup);
     pl_mutex_unlock(&c->lock);
     // Waits for the shaders being compiled; queued ones are dropped.
-    for (int i = 0; i < c->num_threads; i++)
+    for (int i = 0; i < c->num_threads; ++i)
+    {
         pl_thread_join(c->threads[i]);
-    for (int i = 0; i < c->queue.num; i++)
+    }
+    for (int i = 0; i < c->queue.num; ++i)
+    {
         pl_free(c->queue.elem[i].pass);
+    }
     pl_cond_destroy(&c->wakeup);
     pl_mutex_destroy(&c->lock);
     pl_free(c);
@@ -607,35 +691,50 @@ void pl_d3d11_compiler_destroy(pl_gpu gpu)
 void pl_d3d11_background_compile(pl_gpu gpu, int threads)
 {
     if (!pl_d3d11_get(gpu))
+    {
         return;
+    }
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     threads = PL_CLAMP(threads, 0, 8);
-    if (p->compiler && p->compiler->num_threads == threads)
+    if (p->compiler && (p->compiler->num_threads == threads))
+    {
         return;
+    }
     pl_d3d11_compiler_destroy(gpu);
     if (!threads)
+    {
         return;
+    }
 
     struct d3d11_compiler *c = pl_zalloc_ptr(NULL, c);
     pl_mutex_init(&c->lock);
     pl_cond_init(&c->wakeup);
     p->compiler = c;
-    for (int i = 0; i < threads; i++) {
-        if (pl_thread_create(&c->threads[c->num_threads], compile_thread, (void *) gpu))
+    for (int i = 0; i < threads; ++i)
+    {
+        if (pl_thread_create(&c->threads[c->num_threads], compile_thread, (void *)gpu))
+        {
             break;
-        c->num_threads++;
+        }
+        ++c->num_threads;
     }
     if (!c->num_threads)
+    {
         pl_d3d11_compiler_destroy(gpu);
+    }
 }
 
 uint64_t pl_d3d11_deferred_passes(pl_gpu gpu)
 {
     if (!pl_d3d11_get(gpu))
+    {
         return 0;
-    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    }
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *)PL_PRIV(gpu))->compiler;
     if (!c)
+    {
         return 0;
+    }
     pl_mutex_lock(&c->lock);
     uint64_t deferred = c->deferred;
     pl_mutex_unlock(&c->lock);
@@ -645,74 +744,101 @@ uint64_t pl_d3d11_deferred_passes(pl_gpu gpu)
 void pl_d3d11_compile_in_place(pl_gpu gpu, bool in_place)
 {
     if (!pl_d3d11_get(gpu))
+    {
         return;
-    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    }
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *)PL_PRIV(gpu))->compiler;
     if (c)
+    {
         c->in_place = in_place;
+    }
 }
 
 void pl_d3d11_discover_passes(pl_gpu gpu, bool discover)
 {
     if (pl_d3d11_get(gpu))
+    {
         pl_pass_set_discovering(discover);
+    }
 }
 
 int pl_d3d11_pending_compiles(pl_gpu gpu)
 {
     if (!pl_d3d11_get(gpu))
+    {
         return 0;
-    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    }
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *)PL_PRIV(gpu))->compiler;
     if (!c)
+    {
         return 0;
+    }
     pl_mutex_lock(&c->lock);
     int pending = c->pending.num;
     pl_mutex_unlock(&c->lock);
     return pending;
 }
 
-enum compile_where {
-    COMPILE_HERE,       // no background compiler, or it failed there
-    COMPILE_DEFERRED,   // queued or compiling: the pass fails for now
-    COMPILE_IN_CACHE,   // compiled since the cache was checked: look again
+enum compile_where
+{
+    COMPILE_HERE,     // no background compiler, or it failed there
+    COMPILE_DEFERRED, // queued or compiling: the pass fails for now
+    COMPILE_IN_CACHE, // compiled since the cache was checked: look again
 };
 
 // For a shader missing from the cache: compile it here or in the background.
-static enum compile_where d3d11_compile_where(pl_gpu gpu,
-                                              const struct pl_pass_params *params,
-                                              uint64_t key)
+static enum compile_where d3d11_compile_where(pl_gpu gpu, const struct pl_pass_params *params, uint64_t key)
 {
-    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *) PL_PRIV(gpu))->compiler;
+    struct d3d11_compiler *c = ((struct pl_gpu_d3d11 *)PL_PRIV(gpu))->compiler;
     if (!c || c->in_place || !pl_gpu_cache(gpu))
+    {
         return COMPILE_HERE;
+    }
 
     enum compile_where where = COMPILE_DEFERRED;
     pl_mutex_lock(&c->lock);
-    if (key_listed(c->failed.elem, c->failed.num, key)) {
+    if (key_listed(c->failed.elem, c->failed.num, key))
+    {
         where = COMPILE_HERE;
-    } else if (key_listed(c->done.elem, c->done.num, key)) {
-        where = COMPILE_IN_CACHE;
-        // Compiled once: if it is still missing, the cache let it go.
-        for (int i = 0; i < c->done.num; i++) {
-            if (c->done.elem[i] == key) {
-                PL_ARRAY_REMOVE_AT(c->done, i);
-                break;
+    }
+    else
+    {
+        if (key_listed(c->done.elem, c->done.num, key))
+        {
+            where = COMPILE_IN_CACHE;
+            // Compiled once: if it is still missing, the cache let it go.
+            for (int i = 0; i < c->done.num; ++i)
+            {
+                if (c->done.elem[i] == key)
+                {
+                    PL_ARRAY_REMOVE_AT(c->done, i);
+                    break;
+                }
             }
         }
-    } else if (!key_listed(c->pending.elem, c->pending.num, key)) {
-        struct pl_pass_t *pass = pl_zalloc_obj(NULL, pass, struct pl_pass_d3d11);
-        pass->params = pl_pass_params_copy(pass, params);
-        *(struct pl_pass_d3d11 *) PL_PRIV(pass) = (struct pl_pass_d3d11) {
-            .max_binding = -1,
-        };
-        size_t size = strlen(params->glsl_shader);
-        if (params->vertex_shader)
-            size += strlen(params->vertex_shader);
-        PL_ARRAY_APPEND(c, c->queue, (struct d3d11_compile_job) { pass, key, size });
-        PL_ARRAY_APPEND(c, c->pending, key);
-        pl_cond_signal(&c->wakeup);
+        else
+        {
+            if (!key_listed(c->pending.elem, c->pending.num, key))
+            {
+                struct pl_pass_t *pass = pl_zalloc_obj(NULL, pass, struct pl_pass_d3d11);
+                pass->params = pl_pass_params_copy(pass, params);
+                *(struct pl_pass_d3d11 *)PL_PRIV(pass) = (struct pl_pass_d3d11){
+                    .max_binding = -1,
+                };
+                size_t size = strlen(params->glsl_shader);
+                if (params->vertex_shader)
+                {
+                    size += strlen(params->vertex_shader);
+                }
+                PL_ARRAY_APPEND(c, c->queue, (struct d3d11_compile_job){pass, key, size});
+                PL_ARRAY_APPEND(c, c->pending, key);
+                pl_cond_signal(&c->wakeup);
+            }
+        }
     }
-    if (where == COMPILE_DEFERRED) {
-        c->deferred++;
+    if (where == COMPILE_DEFERRED)
+    {
+        ++c->deferred;
         pl_pass_mark_deferred();
     }
     pl_mutex_unlock(&c->lock);
@@ -734,11 +860,10 @@ void pl_d3d11_pass_destroy(pl_gpu gpu, pl_pass pass)
 
     pl_d3d11_flush_message_queue(ctx, "After pass destroy");
 
-    pl_free((void *) pass);
+    pl_free((void *)pass);
 }
 
-static bool pass_create_raster(pl_gpu gpu, struct pl_pass_t *pass,
-                               const struct pl_pass_params *params)
+static bool pass_create_raster(pl_gpu gpu, struct pl_pass_t *pass, const struct pl_pass_params *params)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     struct d3d11_ctx *ctx = p->ctx;
@@ -751,56 +876,62 @@ static bool pass_create_raster(pl_gpu gpu, struct pl_pass_t *pass,
     pl_cache_obj obj = {0};
     bool success = false;
 
-    if (d3d11_use_cached_program(gpu, pass, params, &obj, &vs_str, &ps_str, NULL)) {
+    if (d3d11_use_cached_program(gpu, pass, params, &obj, &vs_str, &ps_str, NULL))
+    {
         PL_DEBUG(gpu, "Using cached DXBC shaders");
-    } else {
-        switch (d3d11_compile_where(gpu, params, obj.key)) {
-        case COMPILE_DEFERRED:
-            goto error;
+    }
+    else
+    {
+        switch (d3d11_compile_where(gpu, params, obj.key))
+        {
+        case COMPILE_DEFERRED: goto error;
         case COMPILE_IN_CACHE:
             pl_cache_obj_free(&obj);
             if (d3d11_use_cached_program(gpu, pass, params, &obj, &vs_str, &ps_str, NULL))
+            {
                 PL_DEBUG(gpu, "Using cached DXBC shaders");
+            }
             break;
-        case COMPILE_HERE:
-            break;
+        case COMPILE_HERE: break;
         }
     }
 
     pl_assert((vs_str.len == 0) == (ps_str.len == 0));
-    if (vs_str.len == 0) {
-        vs_blob = shader_compile_glsl(gpu, pass, &pass_p->vertex,
-                                      GLSL_SHADER_VERTEX, params->vertex_shader);
+    if (vs_str.len == 0)
+    {
+        vs_blob = shader_compile_glsl(gpu, pass, &pass_p->vertex, GLSL_SHADER_VERTEX, params->vertex_shader);
         if (!vs_blob)
+        {
             goto error;
+        }
 
-        vs_str = (pl_str) {
+        vs_str = (pl_str){
             .buf = ID3D10Blob_GetBufferPointer(vs_blob),
             .len = ID3D10Blob_GetBufferSize(vs_blob),
         };
 
-        ps_blob = shader_compile_glsl(gpu, pass, &pass_p->main,
-                                      GLSL_SHADER_FRAGMENT, params->glsl_shader);
+        ps_blob = shader_compile_glsl(gpu, pass, &pass_p->main, GLSL_SHADER_FRAGMENT, params->glsl_shader);
         if (!ps_blob)
+        {
             goto error;
+        }
 
-        ps_str = (pl_str) {
+        ps_str = (pl_str){
             .buf = ID3D10Blob_GetBufferPointer(ps_blob),
             .len = ID3D10Blob_GetBufferSize(ps_blob),
         };
     }
 
-    D3D(ID3D11Device_CreateVertexShader(p->dev, vs_str.buf, vs_str.len, NULL,
-                                        &pass_p->vs));
+    D3D(ID3D11Device_CreateVertexShader(p->dev, vs_str.buf, vs_str.len, NULL, &pass_p->vs));
 
-    D3D(ID3D11Device_CreatePixelShader(p->dev, ps_str.buf, ps_str.len, NULL,
-                                       &pass_p->ps));
+    D3D(ID3D11Device_CreatePixelShader(p->dev, ps_str.buf, ps_str.len, NULL, &pass_p->ps));
 
     in_descs = pl_calloc_ptr(pass, params->num_vertex_attribs, in_descs);
-    for (int i = 0; i < params->num_vertex_attribs; i++) {
+    for (int i = 0; i < params->num_vertex_attribs; ++i)
+    {
         struct pl_vertex_attrib *va = &params->vertex_attribs[i];
 
-        in_descs[i] = (D3D11_INPUT_ELEMENT_DESC) {
+        in_descs[i] = (D3D11_INPUT_ELEMENT_DESC){
             // The semantic name doesn't mean much and is just used to verify
             // the input description matches the shader. SPIRV-Cross always
             // uses TEXCOORD, so we should too.
@@ -810,8 +941,8 @@ static bool pass_create_raster(pl_gpu gpu, struct pl_pass_t *pass,
             .Format = fmt_to_dxgi(va->fmt),
         };
     }
-    D3D(ID3D11Device_CreateInputLayout(p->dev, in_descs,
-        params->num_vertex_attribs, vs_str.buf, vs_str.len, &pass_p->layout));
+    D3D(ID3D11Device_CreateInputLayout(p->dev, in_descs, params->num_vertex_attribs, vs_str.buf, vs_str.len,
+                                       &pass_p->layout));
 
     static const D3D11_BLEND blend_options[] = {
         [PL_BLEND_ZERO] = D3D11_BLEND_ZERO,
@@ -821,12 +952,14 @@ static bool pass_create_raster(pl_gpu gpu, struct pl_pass_t *pass,
     };
 
     D3D11_BLEND_DESC bdesc = {
-        .RenderTarget[0] = {
-            .RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL,
-        },
+        .RenderTarget[0] =
+            {
+                .RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL,
+            },
     };
-    if (params->blend_params) {
-        bdesc.RenderTarget[0] = (D3D11_RENDER_TARGET_BLEND_DESC) {
+    if (params->blend_params)
+    {
+        bdesc.RenderTarget[0] = (D3D11_RENDER_TARGET_BLEND_DESC){
             .BlendEnable = TRUE,
             .SrcBlend = blend_options[params->blend_params->src_rgb],
             .DestBlend = blend_options[params->blend_params->dst_rgb],
@@ -850,8 +983,7 @@ error:
     return success;
 }
 
-static bool pass_create_compute(pl_gpu gpu, struct pl_pass_t *pass,
-                                const struct pl_pass_params *params)
+static bool pass_create_compute(pl_gpu gpu, struct pl_pass_t *pass, const struct pl_pass_params *params)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     struct d3d11_ctx *ctx = p->ctx;
@@ -861,44 +993,49 @@ static bool pass_create_compute(pl_gpu gpu, struct pl_pass_t *pass,
     pl_cache_obj obj = {0};
     bool success = false;
 
-    if (d3d11_use_cached_program(gpu, pass, params, &obj, NULL, NULL, &cs_str)) {
+    if (d3d11_use_cached_program(gpu, pass, params, &obj, NULL, NULL, &cs_str))
+    {
         PL_DEBUG(gpu, "Using cached DXBC shader");
-    } else {
-        switch (d3d11_compile_where(gpu, params, obj.key)) {
-        case COMPILE_DEFERRED:
-            goto error;
+    }
+    else
+    {
+        switch (d3d11_compile_where(gpu, params, obj.key))
+        {
+        case COMPILE_DEFERRED: goto error;
         case COMPILE_IN_CACHE:
             pl_cache_obj_free(&obj);
             if (d3d11_use_cached_program(gpu, pass, params, &obj, NULL, NULL, &cs_str))
+            {
                 PL_DEBUG(gpu, "Using cached DXBC shader");
+            }
             break;
-        case COMPILE_HERE:
-            break;
+        case COMPILE_HERE: break;
         }
     }
 
-    if (cs_str.len == 0) {
-        cs_blob = shader_compile_glsl(gpu, pass, &pass_p->main,
-                                      GLSL_SHADER_COMPUTE, params->glsl_shader);
+    if (cs_str.len == 0)
+    {
+        cs_blob = shader_compile_glsl(gpu, pass, &pass_p->main, GLSL_SHADER_COMPUTE, params->glsl_shader);
         if (!cs_blob)
+        {
             goto error;
+        }
 
-        cs_str = (pl_str) {
+        cs_str = (pl_str){
             .buf = ID3D10Blob_GetBufferPointer(cs_blob),
             .len = ID3D10Blob_GetBufferSize(cs_blob),
         };
     }
 
-    D3D(ID3D11Device_CreateComputeShader(p->dev, cs_str.buf, cs_str.len, NULL,
-                                         &pass_p->cs));
+    D3D(ID3D11Device_CreateComputeShader(p->dev, cs_str.buf, cs_str.len, NULL, &pass_p->cs));
 
-    if (pass_p->num_workgroups_used) {
+    if (pass_p->num_workgroups_used)
+    {
         D3D11_BUFFER_DESC bdesc = {
             .BindFlags = D3D11_BIND_CONSTANT_BUFFER,
             .ByteWidth = sizeof(pass_p->last_num_wgs),
         };
-        D3D(ID3D11Device_CreateBuffer(p->dev, &bdesc, NULL,
-                                      &pass_p->num_workgroups_buf));
+        D3D(ID3D11Device_CreateBuffer(p->dev, &bdesc, NULL, &pass_p->num_workgroups_buf));
     }
 
     d3d11_update_program_cache(gpu, pass, obj.key, NULL, NULL, &cs_str);
@@ -910,8 +1047,7 @@ error:
     return success;
 }
 
-const struct pl_pass_t *pl_d3d11_pass_create(pl_gpu gpu,
-                                             const struct pl_pass_params *params)
+const struct pl_pass_t *pl_d3d11_pass_create(pl_gpu gpu, const struct pl_pass_params *params)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     struct d3d11_ctx *ctx = p->ctx;
@@ -919,51 +1055,62 @@ const struct pl_pass_t *pl_d3d11_pass_create(pl_gpu gpu,
     struct pl_pass_t *pass = pl_zalloc_obj(NULL, pass, struct pl_pass_d3d11);
     pass->params = pl_pass_params_copy(pass, params);
     struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
-    *pass_p = (struct pl_pass_d3d11) {
+    *pass_p = (struct pl_pass_d3d11){
         .max_binding = -1,
     };
 
-    for (int i = 0; i < params->num_descriptors; i++) {
-        pass_p->max_binding = PL_MAX(pass_p->max_binding,
-                                     params->descriptors[i].binding);
+    for (int i = 0; i < params->num_descriptors; ++i)
+    {
+        pass_p->max_binding = PL_MAX(pass_p->max_binding, params->descriptors[i].binding);
     }
 
-    if (params->type == PL_PASS_COMPUTE) {
+    if (params->type == PL_PASS_COMPUTE)
+    {
         if (!pass_create_compute(gpu, pass, params))
+        {
             goto error;
-    } else {
+        }
+    }
+    else
+    {
         if (!pass_create_raster(gpu, pass, params))
+        {
             goto error;
+        }
     }
 
     // Pre-allocate resource arrays to use in pl_pass_run
-    pass_p->cbv_arr = pl_calloc(pass,
-        PL_MAX(pass_p->main.cbvs.num, pass_p->vertex.cbvs.num),
-        sizeof(*pass_p->cbv_arr));
-    pass_p->srv_arr = pl_calloc(pass,
-        PL_MAX(pass_p->main.srvs.num, pass_p->vertex.srvs.num),
-        sizeof(*pass_p->srv_arr));
-    pass_p->sampler_arr = pl_calloc(pass,
-        PL_MAX(pass_p->main.samplers.num, pass_p->vertex.samplers.num),
-        sizeof(*pass_p->sampler_arr));
+    pass_p->cbv_arr = pl_calloc(pass, PL_MAX(pass_p->main.cbvs.num, pass_p->vertex.cbvs.num), sizeof(*pass_p->cbv_arr));
+    pass_p->srv_arr = pl_calloc(pass, PL_MAX(pass_p->main.srvs.num, pass_p->vertex.srvs.num), sizeof(*pass_p->srv_arr));
+    pass_p->sampler_arr =
+        pl_calloc(pass, PL_MAX(pass_p->main.samplers.num, pass_p->vertex.samplers.num), sizeof(*pass_p->sampler_arr));
     pass_p->uav_arr = pl_calloc(pass, pass_p->uavs.num, sizeof(*pass_p->uav_arr));
 
     // Build a mapping from binding numbers to descriptor array indexes
     int *binding_map = pl_calloc_ptr(pass, pass_p->max_binding + 1, binding_map);
-    for (int i = 0; i <= pass_p->max_binding; i++)
+    for (int i = 0; i <= pass_p->max_binding; ++i)
+    {
         binding_map[i] = HLSL_BINDING_NOT_USED;
-    for (int i = 0; i < params->num_descriptors; i++)
+    }
+    for (int i = 0; i < params->num_descriptors; ++i)
+    {
         binding_map[params->descriptors[i].binding] = i;
+    }
 
-#define MAP_RESOURCES(array)                                 \
-    do {                                                     \
-        for (int i = 0; i < array.num; i++) {                \
-            if (array.elem[i] > pass_p->max_binding) {       \
-                array.elem[i] = HLSL_BINDING_NOT_USED;       \
-            } else if (array.elem[i] >= 0) {                 \
-                array.elem[i] = binding_map[array.elem[i]];  \
-            }                                                \
-        }                                                    \
+#define MAP_RESOURCES(array)                                \
+    do                                                      \
+    {                                                       \
+        for (int i = 0; i < array.num; i++)                 \
+        {                                                   \
+            if (array.elem[i] > pass_p->max_binding)        \
+            {                                               \
+                array.elem[i] = HLSL_BINDING_NOT_USED;      \
+            }                                               \
+            else if (array.elem[i] >= 0)                    \
+            {                                               \
+                array.elem[i] = binding_map[array.elem[i]]; \
+            }                                               \
+        }                                                   \
     } while (0)
 
     // During shader compilation (or after loading a compiled shader from cache)
@@ -990,23 +1137,28 @@ error:
 
 // Shared logic between VS, PS and CS for filling the resource arrays that are
 // passed to ID3D11DeviceContext methods
-static void fill_resources(pl_gpu gpu, pl_pass pass,
-                           struct d3d_pass_stage *pass_s,
-                           const struct pl_pass_run_params *params,
-                           ID3D11Buffer **cbvs, ID3D11ShaderResourceView **srvs,
-                           ID3D11SamplerState **samplers)
+static void fill_resources(pl_gpu gpu, pl_pass pass, struct d3d_pass_stage *pass_s,
+                           const struct pl_pass_run_params *params, ID3D11Buffer **cbvs,
+                           ID3D11ShaderResourceView **srvs, ID3D11SamplerState **samplers)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
     struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
 
-    for (int i = 0; i < pass_s->cbvs.num; i++) {
+    for (int i = 0; i < pass_s->cbvs.num; ++i)
+    {
         int binding = pass_s->cbvs.elem[i];
-        if (binding == HLSL_BINDING_NUM_WORKGROUPS) {
+        if (binding == HLSL_BINDING_NUM_WORKGROUPS)
+        {
             cbvs[i] = pass_p->num_workgroups_buf;
             continue;
-        } else if (binding < 0) {
-            cbvs[i] = NULL;
-            continue;
+        }
+        else
+        {
+            if (binding < 0)
+            {
+                cbvs[i] = NULL;
+                continue;
+            }
         }
 
         pl_buf buf = params->desc_bindings[binding].object;
@@ -1015,9 +1167,11 @@ static void fill_resources(pl_gpu gpu, pl_pass pass,
         cbvs[i] = buf_p->buf;
     }
 
-    for (int i = 0; i < pass_s->srvs.num; i++) {
+    for (int i = 0; i < pass_s->srvs.num; ++i)
+    {
         int binding = pass_s->srvs.elem[i];
-        if (binding < 0) {
+        if (binding < 0)
+        {
             srvs[i] = NULL;
             continue;
         }
@@ -1026,7 +1180,8 @@ static void fill_resources(pl_gpu gpu, pl_pass pass,
         struct pl_tex_d3d11 *tex_p;
         pl_buf buf;
         struct pl_buf_d3d11 *buf_p;
-        switch (pass->params.descriptors[binding].type) {
+        switch (pass->params.descriptors[binding].type)
+        {
         case PL_DESC_SAMPLED_TEX:
         case PL_DESC_STORAGE_IMG:
             tex = params->desc_bindings[binding].object;
@@ -1044,14 +1199,15 @@ static void fill_resources(pl_gpu gpu, pl_pass pass,
             buf_p = PL_PRIV(buf);
             srvs[i] = buf_p->texel_srv;
             break;
-        default:
-            break;
+        default: break;
         }
     }
 
-    for (int i = 0; i < pass_s->samplers.num; i++) {
+    for (int i = 0; i < pass_s->samplers.num; ++i)
+    {
         int binding = pass_s->samplers.elem[i];
-        if (binding < 0) {
+        if (binding < 0)
+        {
             samplers[i] = NULL;
             continue;
         }
@@ -1061,14 +1217,15 @@ static void fill_resources(pl_gpu gpu, pl_pass pass,
     }
 }
 
-static void fill_uavs(pl_pass pass, const struct pl_pass_run_params *params,
-                      ID3D11UnorderedAccessView **uavs)
+static void fill_uavs(pl_pass pass, const struct pl_pass_run_params *params, ID3D11UnorderedAccessView **uavs)
 {
     struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
 
-    for (int i = 0; i < pass_p->uavs.num; i++) {
+    for (int i = 0; i < pass_p->uavs.num; ++i)
+    {
         int binding = pass_p->uavs.elem[i];
-        if (binding < 0) {
+        if (binding < 0)
+        {
             uavs[i] = NULL;
             continue;
         }
@@ -1077,7 +1234,8 @@ static void fill_uavs(pl_pass pass, const struct pl_pass_run_params *params,
         struct pl_tex_d3d11 *tex_p;
         pl_buf buf;
         struct pl_buf_d3d11 *buf_p;
-        switch (pass->params.descriptors[binding].type) {
+        switch (pass->params.descriptors[binding].type)
+        {
         case PL_DESC_BUF_STORAGE:
             buf = params->desc_bindings[binding].object;
             buf_p = PL_PRIV(buf);
@@ -1093,8 +1251,7 @@ static void fill_uavs(pl_pass pass, const struct pl_pass_run_params *params,
             buf_p = PL_PRIV(buf);
             uavs[i] = buf_p->texel_uav;
             break;
-        default:
-            break;
+        default: break;
         }
     }
 }
@@ -1105,7 +1262,8 @@ static void pass_run_raster(pl_gpu gpu, const struct pl_pass_run_params *params)
     pl_pass pass = params->pass;
     struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
 
-    if (p->fl <= D3D_FEATURE_LEVEL_9_3 && params->index_buf) {
+    if ((p->fl <= D3D_FEATURE_LEVEL_9_3) && params->index_buf)
+    {
         // Index buffers are unsupported because we can't tell if they are an
         // index buffer or a vertex buffer on creation, and FL9_x allows only
         // one binding type per-buffer
@@ -1113,8 +1271,7 @@ static void pass_run_raster(pl_gpu gpu, const struct pl_pass_run_params *params)
         return;
     }
 
-    if (p->fl <= D3D_FEATURE_LEVEL_9_1 && params->index_data &&
-        params->index_fmt != PL_INDEX_UINT16)
+    if ((p->fl <= D3D_FEATURE_LEVEL_9_1) && params->index_data && (params->index_fmt != PL_INDEX_UINT16))
     {
         PL_ERR(gpu, "32-bit index format is unsupported in FL9_1");
         return;
@@ -1132,54 +1289,57 @@ static void pass_run_raster(pl_gpu gpu, const struct pl_pass_run_params *params)
     // Upload vertex data. On >=FL10_0 we use the same buffer for index data, so
     // upload that too.
     bool share_vertex_index_buf = p->fl > D3D_FEATURE_LEVEL_9_3;
-    if (vertex_alloc || (share_vertex_index_buf && index_alloc)) {
+    if (vertex_alloc || (share_vertex_index_buf && index_alloc))
+    {
         struct stream_buf_slice slices[] = {
-            { .data = params->vertex_data, .size = vertex_alloc },
-            { .data = params->index_data, .size = index_alloc },
+            {.data = params->vertex_data, .size = vertex_alloc},
+            {.data = params->index_data, .size = index_alloc},
         };
 
-        if (!stream_buf_upload(gpu, &p->vbuf, slices,
-                               share_vertex_index_buf ? 2 : 1)) {
+        if (!stream_buf_upload(gpu, &p->vbuf, slices, share_vertex_index_buf ? 2 : 1))
+        {
             PL_ERR(gpu, "Failed to upload vertex data");
             return;
         }
 
-        if (vertex_alloc) {
-            ID3D11DeviceContext_IASetVertexBuffers(p->imm, 0, 1, &p->vbuf.buf,
-                &(UINT) { pass->params.vertex_stride }, &slices[0].offset);
+        if (vertex_alloc)
+        {
+            ID3D11DeviceContext_IASetVertexBuffers(p->imm, 0, 1, &p->vbuf.buf, &(UINT){pass->params.vertex_stride},
+                                                   &slices[0].offset);
         }
-        if (share_vertex_index_buf && index_alloc) {
-            ID3D11DeviceContext_IASetIndexBuffer(p->imm, p->vbuf.buf,
-                index_fmts[params->index_fmt], slices[1].offset);
+        if (share_vertex_index_buf && index_alloc)
+        {
+            ID3D11DeviceContext_IASetIndexBuffer(p->imm, p->vbuf.buf, index_fmts[params->index_fmt], slices[1].offset);
         }
     }
 
     // Upload index data for <=FL9_3, which must be in its own buffer
-    if (!share_vertex_index_buf && index_alloc) {
+    if (!share_vertex_index_buf && index_alloc)
+    {
         struct stream_buf_slice slices[] = {
-            { .data = params->index_data, .size = index_alloc },
+            {.data = params->index_data, .size = index_alloc},
         };
 
-        if (!stream_buf_upload(gpu, &p->ibuf, slices, PL_ARRAY_SIZE(slices))) {
+        if (!stream_buf_upload(gpu, &p->ibuf, slices, PL_ARRAY_SIZE(slices)))
+        {
             PL_ERR(gpu, "Failed to upload index data");
             return;
         }
 
-        ID3D11DeviceContext_IASetIndexBuffer(p->imm, p->ibuf.buf,
-            index_fmts[params->index_fmt], slices[0].offset);
+        ID3D11DeviceContext_IASetIndexBuffer(p->imm, p->ibuf.buf, index_fmts[params->index_fmt], slices[0].offset);
     }
 
-    if (params->vertex_buf) {
+    if (params->vertex_buf)
+    {
         struct pl_buf_d3d11 *buf_p = PL_PRIV(params->vertex_buf);
-        ID3D11DeviceContext_IASetVertexBuffers(p->imm, 0, 1, &buf_p->buf,
-            &(UINT) { pass->params.vertex_stride },
-            &(UINT) { params->buf_offset });
+        ID3D11DeviceContext_IASetVertexBuffers(p->imm, 0, 1, &buf_p->buf, &(UINT){pass->params.vertex_stride},
+                                               &(UINT){params->buf_offset});
     }
 
-    if (params->index_buf) {
+    if (params->index_buf)
+    {
         struct pl_buf_d3d11 *buf_p = PL_PRIV(params->index_buf);
-        ID3D11DeviceContext_IASetIndexBuffer(p->imm, buf_p->buf,
-            index_fmts[params->index_fmt], params->index_offset);
+        ID3D11DeviceContext_IASetIndexBuffer(p->imm, buf_p->buf, index_fmts[params->index_fmt], params->index_offset);
     }
 
     ID3D11DeviceContext_IASetInputLayout(p->imm, pass_p->layout);
@@ -1188,8 +1348,7 @@ static void pass_run_raster(pl_gpu gpu, const struct pl_pass_run_params *params)
         [PL_PRIM_TRIANGLE_LIST] = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
         [PL_PRIM_TRIANGLE_STRIP] = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP,
     };
-    ID3D11DeviceContext_IASetPrimitiveTopology(p->imm,
-        prim_topology[pass->params.vertex_type]);
+    ID3D11DeviceContext_IASetPrimitiveTopology(p->imm, prim_topology[pass->params.vertex_type]);
 
     ID3D11DeviceContext_VSSetShader(p->imm, pass_p->vs, NULL, 0);
 
@@ -1202,52 +1361,68 @@ static void pass_run_raster(pl_gpu gpu, const struct pl_pass_run_params *params)
     // because the debug layer complains if these are called with 0 resources.
     fill_resources(gpu, pass, &pass_p->vertex, params, cbvs, srvs, samplers);
     if (pass_p->vertex.cbvs.num)
+    {
         ID3D11DeviceContext_VSSetConstantBuffers(p->imm, 0, pass_p->vertex.cbvs.num, cbvs);
+    }
     if (pass_p->vertex.srvs.num)
+    {
         ID3D11DeviceContext_VSSetShaderResources(p->imm, 0, pass_p->vertex.srvs.num, srvs);
+    }
     if (pass_p->vertex.samplers.num)
+    {
         ID3D11DeviceContext_VSSetSamplers(p->imm, 0, pass_p->vertex.samplers.num, samplers);
+    }
 
     ID3D11DeviceContext_RSSetState(p->imm, p->rstate);
-    ID3D11DeviceContext_RSSetViewports(p->imm, 1, (&(D3D11_VIEWPORT) {
-        .TopLeftX = params->viewport.x0,
-        .TopLeftY = params->viewport.y0,
-        .Width = pl_rect_w(params->viewport),
-        .Height = pl_rect_h(params->viewport),
-        .MinDepth = 0,
-        .MaxDepth = 1,
-    }));
-    ID3D11DeviceContext_RSSetScissorRects(p->imm, 1, (&(D3D11_RECT) {
-        .left = params->scissors.x0,
-        .top = params->scissors.y0,
-        .right = params->scissors.x1,
-        .bottom = params->scissors.y1,
-    }));
+    ID3D11DeviceContext_RSSetViewports(p->imm, 1,
+                                       (&(D3D11_VIEWPORT){
+                                           .TopLeftX = params->viewport.x0,
+                                           .TopLeftY = params->viewport.y0,
+                                           .Width = pl_rect_w(params->viewport),
+                                           .Height = pl_rect_h(params->viewport),
+                                           .MinDepth = 0,
+                                           .MaxDepth = 1,
+                                       }));
+    ID3D11DeviceContext_RSSetScissorRects(p->imm, 1,
+                                          (&(D3D11_RECT){
+                                              .left = params->scissors.x0,
+                                              .top = params->scissors.y0,
+                                              .right = params->scissors.x1,
+                                              .bottom = params->scissors.y1,
+                                          }));
 
     ID3D11DeviceContext_PSSetShader(p->imm, pass_p->ps, NULL, 0);
 
     // Set pixel shader resources
     fill_resources(gpu, pass, &pass_p->main, params, cbvs, srvs, samplers);
     if (pass_p->main.cbvs.num)
+    {
         ID3D11DeviceContext_PSSetConstantBuffers(p->imm, 0, pass_p->main.cbvs.num, cbvs);
+    }
     if (pass_p->main.srvs.num)
+    {
         ID3D11DeviceContext_PSSetShaderResources(p->imm, 0, pass_p->main.srvs.num, srvs);
+    }
     if (pass_p->main.samplers.num)
+    {
         ID3D11DeviceContext_PSSetSamplers(p->imm, 0, pass_p->main.samplers.num, samplers);
+    }
 
-    ID3D11DeviceContext_OMSetBlendState(p->imm, pass_p->bstate, NULL,
-                                        D3D11_DEFAULT_SAMPLE_MASK);
+    ID3D11DeviceContext_OMSetBlendState(p->imm, pass_p->bstate, NULL, D3D11_DEFAULT_SAMPLE_MASK);
     ID3D11DeviceContext_OMSetDepthStencilState(p->imm, p->dsstate, 0);
 
     fill_uavs(pass, params, uavs);
 
     struct pl_tex_d3d11 *target_p = PL_PRIV(params->target);
-    ID3D11DeviceContext_OMSetRenderTargetsAndUnorderedAccessViews(
-        p->imm, 1, &target_p->rtv, NULL, 1, pass_p->uavs.num, uavs, NULL);
+    ID3D11DeviceContext_OMSetRenderTargetsAndUnorderedAccessViews(p->imm, 1, &target_p->rtv, NULL, 1, pass_p->uavs.num,
+                                                                  uavs, NULL);
 
-    if (params->index_data || params->index_buf) {
+    if (params->index_data || params->index_buf)
+    {
         ID3D11DeviceContext_DrawIndexed(p->imm, params->vertex_count, 0, 0);
-    } else {
+    }
+    else
+    {
         ID3D11DeviceContext_Draw(p->imm, params->vertex_count, 0);
     }
 
@@ -1255,28 +1430,48 @@ static void pass_run_raster(pl_gpu gpu, const struct pl_pass_run_params *params)
     // and if we leave the RTV bound, it could trip up D3D's conflict checker.
     // Also, apparently unbinding SRVs can prevent a 10level9 bug?
     // https://docs.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-devices-downlevel-prevent-null-srvs
-    for (int i = 0; i < PL_MAX(pass_p->main.cbvs.num, pass_p->vertex.cbvs.num); i++)
+    for (int i = 0; i < PL_MAX(pass_p->main.cbvs.num, pass_p->vertex.cbvs.num); ++i)
+    {
         cbvs[i] = NULL;
-    for (int i = 0; i < PL_MAX(pass_p->main.srvs.num, pass_p->vertex.srvs.num); i++)
+    }
+    for (int i = 0; i < PL_MAX(pass_p->main.srvs.num, pass_p->vertex.srvs.num); ++i)
+    {
         srvs[i] = NULL;
-    for (int i = 0; i < PL_MAX(pass_p->main.samplers.num, pass_p->vertex.samplers.num); i++)
+    }
+    for (int i = 0; i < PL_MAX(pass_p->main.samplers.num, pass_p->vertex.samplers.num); ++i)
+    {
         samplers[i] = NULL;
-    for (int i = 0; i < pass_p->uavs.num; i++)
+    }
+    for (int i = 0; i < pass_p->uavs.num; ++i)
+    {
         uavs[i] = NULL;
+    }
     if (pass_p->vertex.cbvs.num)
+    {
         ID3D11DeviceContext_VSSetConstantBuffers(p->imm, 0, pass_p->vertex.cbvs.num, cbvs);
+    }
     if (pass_p->vertex.srvs.num)
+    {
         ID3D11DeviceContext_VSSetShaderResources(p->imm, 0, pass_p->vertex.srvs.num, srvs);
+    }
     if (pass_p->vertex.samplers.num)
+    {
         ID3D11DeviceContext_VSSetSamplers(p->imm, 0, pass_p->vertex.samplers.num, samplers);
+    }
     if (pass_p->main.cbvs.num)
+    {
         ID3D11DeviceContext_PSSetConstantBuffers(p->imm, 0, pass_p->main.cbvs.num, cbvs);
+    }
     if (pass_p->main.srvs.num)
+    {
         ID3D11DeviceContext_PSSetShaderResources(p->imm, 0, pass_p->main.srvs.num, srvs);
+    }
     if (pass_p->main.samplers.num)
+    {
         ID3D11DeviceContext_PSSetSamplers(p->imm, 0, pass_p->main.samplers.num, samplers);
-    ID3D11DeviceContext_OMSetRenderTargetsAndUnorderedAccessViews(
-        p->imm, 0, NULL, NULL, 1, pass_p->uavs.num, uavs, NULL);
+    }
+    ID3D11DeviceContext_OMSetRenderTargetsAndUnorderedAccessViews(p->imm, 0, NULL, NULL, 1, pass_p->uavs.num, uavs,
+                                                                  NULL);
 }
 
 static void pass_run_compute(pl_gpu gpu, const struct pl_pass_run_params *params)
@@ -1286,18 +1481,22 @@ static void pass_run_compute(pl_gpu gpu, const struct pl_pass_run_params *params
     struct pl_pass_d3d11 *pass_p = PL_PRIV(pass);
 
     // Update gl_NumWorkGroups emulation buffer if necessary
-    if (pass_p->num_workgroups_used) {
+    if (pass_p->num_workgroups_used)
+    {
         bool needs_update = false;
-        for (int i = 0; i < PL_ARRAY_SIZE(params->compute_groups); i++) {
+        for (int i = 0; i < PL_ARRAY_SIZE(params->compute_groups); ++i)
+        {
             if (pass_p->last_num_wgs[i] != params->compute_groups[i])
+            {
                 needs_update = true;
+            }
             pass_p->last_num_wgs[i] = params->compute_groups[i];
         }
 
-        if (needs_update) {
-            ID3D11DeviceContext_UpdateSubresource(p->imm,
-                (ID3D11Resource *) pass_p->num_workgroups_buf, 0, NULL,
-                pass_p->last_num_wgs, 0, 0);
+        if (needs_update)
+        {
+            ID3D11DeviceContext_UpdateSubresource(p->imm, (ID3D11Resource *)pass_p->num_workgroups_buf, 0, NULL,
+                                                  pass_p->last_num_wgs, 0, 0);
         }
     }
 
@@ -1312,35 +1511,58 @@ static void pass_run_compute(pl_gpu gpu, const struct pl_pass_run_params *params
     fill_uavs(pass, params, uavs);
 
     if (pass_p->main.cbvs.num)
+    {
         ID3D11DeviceContext_CSSetConstantBuffers(p->imm, 0, pass_p->main.cbvs.num, cbvs);
+    }
     if (pass_p->main.srvs.num)
+    {
         ID3D11DeviceContext_CSSetShaderResources(p->imm, 0, pass_p->main.srvs.num, srvs);
+    }
     if (pass_p->main.samplers.num)
+    {
         ID3D11DeviceContext_CSSetSamplers(p->imm, 0, pass_p->main.samplers.num, samplers);
+    }
     if (pass_p->uavs.num)
+    {
         ID3D11DeviceContext_CSSetUnorderedAccessViews(p->imm, 0, pass_p->uavs.num, uavs, NULL);
+    }
 
-    ID3D11DeviceContext_Dispatch(p->imm, params->compute_groups[0],
-                                         params->compute_groups[1],
-                                         params->compute_groups[2]);
+    ID3D11DeviceContext_Dispatch(p->imm, params->compute_groups[0], params->compute_groups[1],
+                                 params->compute_groups[2]);
 
     // Unbind everything
-    for (int i = 0; i < pass_p->main.cbvs.num; i++)
+    for (int i = 0; i < pass_p->main.cbvs.num; ++i)
+    {
         cbvs[i] = NULL;
-    for (int i = 0; i < pass_p->main.srvs.num; i++)
+    }
+    for (int i = 0; i < pass_p->main.srvs.num; ++i)
+    {
         srvs[i] = NULL;
-    for (int i = 0; i < pass_p->main.samplers.num; i++)
+    }
+    for (int i = 0; i < pass_p->main.samplers.num; ++i)
+    {
         samplers[i] = NULL;
-    for (int i = 0; i < pass_p->uavs.num; i++)
+    }
+    for (int i = 0; i < pass_p->uavs.num; ++i)
+    {
         uavs[i] = NULL;
+    }
     if (pass_p->main.cbvs.num)
+    {
         ID3D11DeviceContext_CSSetConstantBuffers(p->imm, 0, pass_p->main.cbvs.num, cbvs);
+    }
     if (pass_p->main.srvs.num)
+    {
         ID3D11DeviceContext_CSSetShaderResources(p->imm, 0, pass_p->main.srvs.num, srvs);
+    }
     if (pass_p->main.samplers.num)
+    {
         ID3D11DeviceContext_CSSetSamplers(p->imm, 0, pass_p->main.samplers.num, samplers);
+    }
     if (pass_p->uavs.num)
+    {
         ID3D11DeviceContext_CSSetUnorderedAccessViews(p->imm, 0, pass_p->uavs.num, uavs, NULL);
+    }
 }
 
 void pl_d3d11_pass_run(pl_gpu gpu, const struct pl_pass_run_params *params)
@@ -1351,9 +1573,12 @@ void pl_d3d11_pass_run(pl_gpu gpu, const struct pl_pass_run_params *params)
 
     pl_d3d11_timer_start(gpu, params->timer);
 
-    if (pass->params.type == PL_PASS_COMPUTE) {
+    if (pass->params.type == PL_PASS_COMPUTE)
+    {
         pass_run_compute(gpu, params);
-    } else {
+    }
+    else
+    {
         pass_run_raster(gpu, params);
     }
 

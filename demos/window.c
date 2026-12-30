@@ -32,30 +32,39 @@ static const struct window_impl *win_impls[] = {
 #ifdef HAVE_SDL_OPENGL
     &win_impl_sdl_gl,
 #endif
-    NULL
-};
+    NULL};
 
 struct window *window_create(pl_log log, const struct window_params *params)
 {
-    for (const struct window_impl **impl = win_impls; *impl; impl++) {
-        if (params->forced_impl && strcmp((*impl)->tag, params->forced_impl) != 0)
+    for (const struct window_impl **impl = win_impls; *impl; ++impl)
+    {
+        if (params->forced_impl && (strcmp((*impl)->tag, params->forced_impl) != 0))
+        {
             continue;
+        }
 
         printf("Attempting to initialize API: %s\n", (*impl)->name);
         struct window *win = (*impl)->create(log, params);
-        if (win) {
+        if (win)
+        {
 #ifdef _WIN32
             if (timeBeginPeriod(1) != TIMERR_NOERROR)
+            {
                 fprintf(stderr, "timeBeginPeriod failed!\n");
+            }
 #endif
             return win;
         }
     }
 
     if (params->forced_impl)
+    {
         fprintf(stderr, "'%s' windowing system not compiled or supported!\n", params->forced_impl);
+    }
     else
+    {
         fprintf(stderr, "No windowing system / graphical API compiled or supported!\n");
+    }
 
     exit(1);
 }
@@ -63,7 +72,9 @@ struct window *window_create(pl_log log, const struct window_params *params)
 void window_destroy(struct window **win)
 {
     if (!*win)
+    {
         return;
+    }
 
     (*win)->impl->destroy(win);
 
@@ -77,9 +88,10 @@ static bool key_prev[KEY_NB], key_cur[KEY_NB];
 void window_poll(struct window *win, bool block)
 {
     win->impl->poll(win, block);
-    for (int i = 0; i < KEY_NB; i++) {
+    for (int i = 0; i < KEY_NB; ++i)
+    {
         key_prev[i] = key_cur[i];
-        key_cur[i]  = win->impl->get_key(win, i);
+        key_cur[i] = win->impl->get_key(win, i);
     }
 }
 

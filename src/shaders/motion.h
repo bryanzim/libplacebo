@@ -22,5 +22,4 @@
 #include <libplacebo/shaders/motion.h>
 
 // Defines a macro `vec4 flow(vec2 pos)`, scaled to `w x h`.
-ident_t sh_motion_flow(pl_shader sh, pl_shader_obj state,
-                       enum pl_motion_direction dir, int w, int h);
+ident_t sh_motion_flow(pl_shader sh, pl_shader_obj state, enum pl_motion_direction dir, int w, int h);

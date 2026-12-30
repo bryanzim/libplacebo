@@ -23,7 +23,9 @@ void pl_swapchain_destroy(pl_swapchain *ptr)
 {
     pl_swapchain sw = *ptr;
     if (!sw)
+    {
         return;
+    }
 
     const struct pl_sw_fns *impl = PL_PRIV(sw);
     impl->destroy(sw);
@@ -34,7 +36,9 @@ int pl_swapchain_latency(pl_swapchain sw)
 {
     const struct pl_sw_fns *impl = PL_PRIV(sw);
     if (!impl->latency)
+    {
         return 0;
+    }
 
     return impl->latency(sw);
 }
@@ -46,7 +50,8 @@ bool pl_swapchain_resize(pl_swapchain sw, int *width, int *height)
     height = PL_DEF(height, &dummy[1]);
 
     const struct pl_sw_fns *impl = PL_PRIV(sw);
-    if (!impl->resize) {
+    if (!impl->resize)
+    {
         *width = *height = 0;
         return true;
     }
@@ -58,24 +63,28 @@ void pl_swapchain_colorspace_hint(pl_swapchain sw, const struct pl_color_space *
 {
     const struct pl_sw_fns *impl = PL_PRIV(sw);
     if (!impl->colorspace_hint)
+    {
         return;
+    }
 
     struct pl_swapchain_colors fix = pl_color_space_srgb;
-    if (csp) {
+    if (csp)
+    {
         fix = *csp;
         // Ensure we have valid values set for all the fields
         // Empty color request is for passthrough
-        if (fix.primaries != PL_COLOR_PRIM_UNKNOWN || fix.transfer != PL_COLOR_TRC_UNKNOWN)
+        if ((fix.primaries != PL_COLOR_PRIM_UNKNOWN) || (fix.transfer != PL_COLOR_TRC_UNKNOWN))
+        {
             pl_color_space_infer(&fix);
+        }
     }
 
     impl->colorspace_hint(sw, &fix);
 }
 
-bool pl_swapchain_start_frame(pl_swapchain sw,
-                              struct pl_swapchain_frame *out_frame)
+bool pl_swapchain_start_frame(pl_swapchain sw, struct pl_swapchain_frame *out_frame)
 {
-    *out_frame = (struct pl_swapchain_frame) {0}; // sanity
+    *out_frame = (struct pl_swapchain_frame){0}; // sanity
 
     const struct pl_sw_fns *impl = PL_PRIV(sw);
     return impl->start_frame(sw, out_frame);

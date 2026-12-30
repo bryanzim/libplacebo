@@ -32,17 +32,20 @@ static const struct spirv_compiler *compilers[] = {
 
 pl_spirv pl_spirv_create(pl_log log, struct pl_spirv_version spirv_ver)
 {
-    for (int i = 0; compilers[i]; i++) {
+    for (int i = 0; compilers[i]; ++i)
+    {
         pl_spirv spirv = compilers[i]->create(log, spirv_ver);
         if (!spirv)
+        {
             continue;
+        }
 
         pl_info(log, "Initialized SPIR-V compiler '%s'", compilers[i]->name);
         return spirv;
     }
 
     pl_fatal(log, "Failed initializing any SPIR-V compiler! Maybe libplacebo "
-             "was built without support for either libshaderc or glslang?");
+                  "was built without support for either libshaderc or glslang?");
     return NULL;
 }
 
@@ -50,15 +53,15 @@ void pl_spirv_destroy(pl_spirv *pspirv)
 {
     pl_spirv spirv = *pspirv;
     if (!spirv)
+    {
         return;
+    }
 
     spirv->impl->destroy(spirv);
     *pspirv = NULL;
 }
 
-pl_str pl_spirv_compile_glsl(pl_spirv spirv, void *alloc,
-                             struct pl_glsl_version glsl,
-                             enum glsl_shader_stage stage,
+pl_str pl_spirv_compile_glsl(pl_spirv spirv, void *alloc, struct pl_glsl_version glsl, enum glsl_shader_stage stage,
                              const char *shader)
 {
     return spirv->impl->compile(spirv, alloc, glsl, stage, shader);

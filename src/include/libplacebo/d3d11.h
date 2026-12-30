@@ -27,7 +27,8 @@
 PL_API_BEGIN
 
 // Structure representing the actual D3D11 device and associated GPU instance
-typedef const struct pl_d3d11_t {
+typedef const struct pl_d3d11_t
+{
     pl_gpu gpu;
 
     // The D3D11 device in use. The user is free to use this for their own
@@ -40,7 +41,8 @@ typedef const struct pl_d3d11_t {
     bool software;
 } *pl_d3d11;
 
-struct pl_d3d11_params {
+struct pl_d3d11_params
+{
     // The Direct3D 11 device to use. Optional, if NULL then libplacebo will
     // create its own ID3D11Device using the options below. If set, all the
     // options below will be ignored.
@@ -127,10 +129,9 @@ struct pl_d3d11_params {
 };
 
 // Default/recommended parameters. Should generally be safe and efficient.
-#define PL_D3D11_DEFAULTS   \
-    .allow_software = true,
+#define PL_D3D11_DEFAULTS .allow_software = true,
 
-#define pl_d3d11_params(...) (&(struct pl_d3d11_params) { PL_D3D11_DEFAULTS __VA_ARGS__ })
+#define pl_d3d11_params(...) (&(struct pl_d3d11_params){PL_D3D11_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_d3d11_params pl_d3d11_default_params;
 
 // Creates a new Direct3D 11 device based on the given parameters, or wraps an
@@ -173,7 +174,8 @@ PL_API void pl_d3d11_compile_in_place(pl_gpu gpu, bool in_place);
 // thread using the gpu.
 PL_API void pl_d3d11_discover_passes(pl_gpu gpu, bool discover);
 
-struct pl_d3d11_swapchain_params {
+struct pl_d3d11_swapchain_params
+{
     // The Direct3D 11 swapchain to wrap. Optional. If NULL, libplacebo will
     // create its own swapchain using the options below. If set, all the
     // swapchain creation options will be ignored.
@@ -233,20 +235,20 @@ struct pl_d3d11_swapchain_params {
     uint8_t color_bits;
 };
 
-#define pl_d3d11_swapchain_params(...) (&(struct pl_d3d11_swapchain_params) { __VA_ARGS__ })
+#define pl_d3d11_swapchain_params(...) (&(struct pl_d3d11_swapchain_params){__VA_ARGS__})
 
 // Creates a new Direct3D 11 swapchain, or wraps an existing one. If an existing
 // swapchain is provided in params->swapchain, `pl_d3d11_create_swapchain` will
 // take a reference to it that will be released in `pl_swapchain_destroy`.
-PL_API pl_swapchain pl_d3d11_create_swapchain(pl_d3d11 d3d11,
-    const struct pl_d3d11_swapchain_params *params);
+PL_API pl_swapchain pl_d3d11_create_swapchain(pl_d3d11 d3d11, const struct pl_d3d11_swapchain_params *params);
 
 // Takes a `pl_swapchain` created by pl_d3d11_create_swapchain and returns a
 // reference to the underlying IDXGISwapChain. This increments the refcount, so
 // call IDXGISwapChain::Release when finished with it.
 PL_API IDXGISwapChain *pl_d3d11_swapchain_unwrap(pl_swapchain sw);
 
-struct pl_d3d11_wrap_params {
+struct pl_d3d11_wrap_params
+{
     // The D3D11 texture to wrap, or a texture array containing the texture to
     // wrap. Must be a ID3D11Texture1D, ID3D11Texture2D or ID3D11Texture3D
     // created by the same device used by `gpu`, must have D3D11_USAGE_DEFAULT,
@@ -273,7 +275,7 @@ struct pl_d3d11_wrap_params {
     int h;
 };
 
-#define pl_d3d11_wrap_params(...) (&(struct pl_d3d11_wrap_params) { __VA_ARGS__ })
+#define pl_d3d11_wrap_params(...) (&(struct pl_d3d11_wrap_params){__VA_ARGS__})
 
 // Wraps an external texture into a pl_tex abstraction. `pl_d3d11_wrap` takes a
 // reference to the texture, which is released when `pl_tex_destroy` is called.

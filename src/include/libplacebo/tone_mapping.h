@@ -27,7 +27,8 @@
 PL_API_BEGIN
 
 struct pl_tone_map_params;
-struct pl_tone_map_function {
+struct pl_tone_map_function
+{
     const char *name;        // Identifier
     const char *description; // Friendly / longer name
 
@@ -58,7 +59,8 @@ struct pl_tone_map_function {
     PL_DEPRECATED_IN(v6.311) float param_max;
 };
 
-struct pl_tone_map_constants {
+struct pl_tone_map_constants
+{
     // Configures the knee point, as a ratio between the source average and
     // target average (in PQ space). An adaptation of 1.0 always adapts the
     // source scene average brightness to the (scaled) target average,
@@ -88,8 +90,8 @@ struct pl_tone_map_constants {
     // coefficients used to tune the slope of the curve. This tuning is designed
     // to make the slope closer to 1.0 when the difference in peaks is low,
     // and closer to linear when the difference between peaks is high.
-    float slope_tuning;   // [0,10]
-    float slope_offset;   // [0,1]
+    float slope_tuning; // [0,10]
+    float slope_offset; // [0,1]
 
     // Contrast setting for the spline function. Higher values make the curve
     // steeper (closer to `clip`), preserving midtones at the cost of losing
@@ -119,21 +121,13 @@ struct pl_tone_map_constants {
     float exposure;
 };
 
-#define PL_TONE_MAP_CONSTANTS  \
-    .knee_adaptation   = 0.3f, \
-    .knee_minimum      = 0.1f, \
-    .knee_maximum      = 0.8f, \
-    .knee_default      = 0.4f, \
-    .knee_offset       = 1.0f, \
-    .slope_tuning      = 1.5f, \
-    .slope_offset      = 0.2f, \
-    .spline_contrast   = 0.5f, \
-    .spline_shoulder   = 0.15f,\
-    .reinhard_contrast = 0.5f, \
-    .linear_knee       = 0.3f, \
-    .exposure          = 1.0f,
+#define PL_TONE_MAP_CONSTANTS                                                                                       \
+    .knee_adaptation = 0.3f, .knee_minimum = 0.1f, .knee_maximum = 0.8f, .knee_default = 0.4f, .knee_offset = 1.0f, \
+    .slope_tuning = 1.5f, .slope_offset = 0.2f, .spline_contrast = 0.5f, .spline_shoulder = 0.15f,                  \
+    .reinhard_contrast = 0.5f, .linear_knee = 0.3f, .exposure = 1.0f,
 
-struct pl_tone_map_params {
+struct pl_tone_map_params
+{
     // If `function` is NULL, defaults to `pl_tone_map_clip`.
     const struct pl_tone_map_function *function;
 
@@ -170,11 +164,10 @@ struct pl_tone_map_params {
     PL_DEPRECATED_IN(v6.311) float param; // see `constants`
 };
 
-#define pl_tone_map_params(...) (&(struct pl_tone_map_params) { __VA_ARGS__ });
+#define pl_tone_map_params(...) (&(struct pl_tone_map_params){__VA_ARGS__});
 
 // Note: Only does pointer equality testing on `function`
-PL_API bool pl_tone_map_params_equal(const struct pl_tone_map_params *a,
-                                     const struct pl_tone_map_params *b);
+PL_API bool pl_tone_map_params_equal(const struct pl_tone_map_params *a, const struct pl_tone_map_params *b);
 
 // Clamps/defaults the parameters, including input/output maximum.
 PL_API void pl_tone_map_params_infer(struct pl_tone_map_params *params);
@@ -261,7 +254,7 @@ PL_API extern const struct pl_tone_map_function pl_tone_map_linear;
 PL_API extern const struct pl_tone_map_function pl_tone_map_linear_light;
 
 // A list of built-in tone mapping functions, terminated by NULL
-PL_API extern const struct pl_tone_map_function * const pl_tone_map_functions[];
+PL_API extern const struct pl_tone_map_function *const pl_tone_map_functions[];
 PL_API extern const int pl_num_tone_map_functions; // excluding trailing NULL
 
 // Find the tone mapping function with the given name, or NULL on failure.

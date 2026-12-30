@@ -21,75 +21,73 @@
     {                                           \
         .name = _name,                          \
         .type = PL_FMT_##ftype,                 \
-        .num_components  = num,                 \
+        .num_components = num,                  \
         .component_depth = bits,                \
-        .internal_size   = size,                \
-        .opaque          = false,               \
-        .texel_size      = size,                \
-        .texel_align     = size,                \
-        .host_bits       = bits,                \
-        .sample_order    = idx,                 \
+        .internal_size = size,                  \
+        .opaque = false,                        \
+        .texel_size = size,                     \
+        .texel_align = size,                    \
+        .host_bits = bits,                      \
+        .sample_order = idx,                    \
     }
 
-#define IDX(...)  {__VA_ARGS__}
+#define IDX(...) {__VA_ARGS__}
 #define BITS(...) {__VA_ARGS__}
 
-#define REGFMT(name, num, bits, type)           \
-    FMT(name, num, (num) * (bits) / 8, type,    \
-        BITS(bits, bits, bits, bits),           \
-        IDX(0, 1, 2, 3))
+#define REGFMT(name, num, bits, type) \
+    FMT(name, num, (num) * (bits) / 8, type, BITS(bits, bits, bits, bits), IDX(0, 1, 2, 3))
 
-#define EMUFMT(_name, in, en, ib, eb, ftype)    \
-    {                                           \
-        .name = _name,                          \
-        .type = PL_FMT_##ftype,                 \
-        .num_components  = en,                  \
-        .component_depth = BITS(ib, ib, ib, ib),\
-        .internal_size   = (in) * (ib) / 8,     \
-        .opaque          = false,               \
-        .emulated        = true,                \
-        .texel_size      = (en) * (eb) / 8,     \
-        .texel_align     = (eb) / 8,            \
-        .host_bits       = BITS(eb, eb, eb, eb),\
-        .sample_order    = IDX(0, 1, 2, 3),     \
+#define EMUFMT(_name, in, en, ib, eb, ftype)     \
+    {                                            \
+        .name = _name,                           \
+        .type = PL_FMT_##ftype,                  \
+        .num_components = en,                    \
+        .component_depth = BITS(ib, ib, ib, ib), \
+        .internal_size = (in) * (ib) / 8,        \
+        .opaque = false,                         \
+        .emulated = true,                        \
+        .texel_size = (en) * (eb) / 8,           \
+        .texel_align = (eb) / 8,                 \
+        .host_bits = BITS(eb, eb, eb, eb),       \
+        .sample_order = IDX(0, 1, 2, 3),         \
     }
 
-#define PACKED16FMT(_name, num, b)              \
-    {                                           \
-        .name            = _name,               \
-        .type            = PL_FMT_UNORM,        \
-        .num_components  = num,                 \
-        .component_depth = BITS(b, b, b, b),    \
-        .internal_size   = (num) * 2,           \
-        .texel_size      = (num) * 2,           \
-        .texel_align     = (num) * 2,           \
-        .host_bits       = BITS(16, 16, 16, 16),\
-        .sample_order    = IDX(0, 1, 2, 3),     \
+#define PACKED16FMT(_name, num, b)           \
+    {                                        \
+        .name = _name,                       \
+        .type = PL_FMT_UNORM,                \
+        .num_components = num,               \
+        .component_depth = BITS(b, b, b, b), \
+        .internal_size = (num) * 2,          \
+        .texel_size = (num) * 2,             \
+        .texel_align = (num) * 2,            \
+        .host_bits = BITS(16, 16, 16, 16),   \
+        .sample_order = IDX(0, 1, 2, 3),     \
     }
 
-#define PLANARFMT(_name, planes, size, bits)    \
-    {                                           \
-        .name            = _name,               \
-        .type            = PL_FMT_UNORM,        \
-        .num_planes      = planes,              \
-        .num_components  = 3,                   \
-        .component_depth = {bits, bits, bits},  \
-        .internal_size   = size,                \
-        .opaque          = true,                \
+#define PLANARFMT(_name, planes, size, bits)   \
+    {                                          \
+        .name = _name,                         \
+        .type = PL_FMT_UNORM,                  \
+        .num_planes = planes,                  \
+        .num_components = 3,                   \
+        .component_depth = {bits, bits, bits}, \
+        .internal_size = size,                 \
+        .opaque = true,                        \
     }
 
 static const struct vk_format rgb8e = {
-    .tfmt   = VK_FORMAT_R8G8B8A8_UNORM,
-    .bfmt   = VK_FORMAT_R8G8B8_UNORM,
+    .tfmt = VK_FORMAT_R8G8B8A8_UNORM,
+    .bfmt = VK_FORMAT_R8G8B8_UNORM,
     .icomps = 4,
-    .fmt    = EMUFMT("rgb8", 4, 3, 8, 8, UNORM),
+    .fmt = EMUFMT("rgb8", 4, 3, 8, 8, UNORM),
 };
 
 static const struct vk_format rgb16e = {
-    .tfmt   = VK_FORMAT_R16G16B16A16_UNORM,
-    .bfmt   = VK_FORMAT_R16G16B16_UNORM,
+    .tfmt = VK_FORMAT_R16G16B16A16_UNORM,
+    .bfmt = VK_FORMAT_R16G16B16_UNORM,
     .icomps = 4,
-    .fmt    = EMUFMT("rgb16", 4, 3, 16, 16, UNORM),
+    .fmt = EMUFMT("rgb16", 4, 3, 16, 16, UNORM),
 };
 
 static const struct vk_format vk_formats[] = {
@@ -190,7 +188,6 @@ static const struct vk_format vk_formats[] = {
     {VK_FORMAT_A2R10G10B10_UINT_PACK32,  FMT("bgr10a2u", 4,  4, UINT,  BITS(10, 10, 10, 2), IDX(2, 1, 0, 3))},
     {VK_FORMAT_A2B10G10R10_SINT_PACK32,  FMT("rgb10a2i", 4,  4, SINT,  BITS(10, 10, 10, 2), IDX(0, 1, 2, 3))},
     {VK_FORMAT_A2R10G10B10_SINT_PACK32,  FMT("bgr10a2i", 4,  4, SINT,  BITS(10, 10, 10, 2), IDX(2, 1, 0, 3))},
-
 
     // Packed 16 bit formats
     {VK_FORMAT_R10X6_UNORM_PACK16,                  PACKED16FMT("rx10",         1, 10)},
@@ -394,29 +391,36 @@ static VkDrmFormatModifierPropertiesList2EXT get_drm_mods_v2(struct vk_ctx *vk, 
 
     VkFormatProperties2KHR prop = {
         .sType = VK_STRUCTURE_TYPE_FORMAT_PROPERTIES_2_KHR,
-        .pNext = has_v2 ? (void *) &drm_props : (void *) &drm_props_v1,
+        .pNext = has_v2 ? (void *)&drm_props : (void *)&drm_props_v1,
     };
 
     vk->GetPhysicalDeviceFormatProperties2(vk->physd, fmt, &prop);
     if (!has_v2)
+    {
         drm_props.drmFormatModifierCount = drm_props_v1.drmFormatModifierCount;
+    }
     if (!drm_props.drmFormatModifierCount)
+    {
         return drm_props;
+    }
 
-    drm_props.pDrmFormatModifierProperties = pl_zalloc(NULL,
-        sizeof(VkDrmFormatModifierProperties2EXT) * drm_props.drmFormatModifierCount);
+    drm_props.pDrmFormatModifierProperties =
+        pl_zalloc(NULL, sizeof(VkDrmFormatModifierProperties2EXT) * drm_props.drmFormatModifierCount);
 
-    if (!has_v2) {
-        drm_props_v1.pDrmFormatModifierProperties = pl_zalloc(NULL,
-            sizeof(VkDrmFormatModifierPropertiesEXT) * drm_props_v1.drmFormatModifierCount);
+    if (!has_v2)
+    {
+        drm_props_v1.pDrmFormatModifierProperties =
+            pl_zalloc(NULL, sizeof(VkDrmFormatModifierPropertiesEXT) * drm_props_v1.drmFormatModifierCount);
     }
 
     vk->GetPhysicalDeviceFormatProperties2(vk->physd, fmt, &prop);
 
-    if (!has_v2) {
-        for (int i = 0; i < drm_props_v1.drmFormatModifierCount; i++) {
+    if (!has_v2)
+    {
+        for (int i = 0; i < drm_props_v1.drmFormatModifierCount; ++i)
+        {
             const VkDrmFormatModifierPropertiesEXT props = drm_props_v1.pDrmFormatModifierProperties[i];
-            drm_props.pDrmFormatModifierProperties[i] = (VkDrmFormatModifierProperties2EXT) {
+            drm_props.pDrmFormatModifierProperties[i] = (VkDrmFormatModifierProperties2EXT){
                 .drmFormatModifier = props.drmFormatModifier,
                 .drmFormatModifierPlaneCount = props.drmFormatModifierPlaneCount,
                 .drmFormatModifierTilingFeatures = props.drmFormatModifierTilingFeatures,
@@ -441,16 +445,21 @@ void vk_setup_formats(struct pl_gpu_t *gpu)
     const VkPhysicalDeviceVulkan14Features *features_vk14 =
         vk_find_struct(&vk->features, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES);
 
-    for (const struct vk_format *pvk_fmt = vk_formats; pvk_fmt->tfmt; pvk_fmt++) {
+    for (const struct vk_format *pvk_fmt = vk_formats; pvk_fmt->tfmt; ++pvk_fmt)
+    {
         const struct vk_format *vk_fmt = pvk_fmt;
 
         // Skip formats that require a too new version of Vulkan
         if (vk_fmt->min_ver > vk->api_ver)
+        {
             continue;
+        }
 
         // Skip formats with innately emulated representation if unsupported
         if (vk_fmt->fmt.emulated && !has_emu)
+        {
             continue;
+        }
 
         // Suppress some errors/warnings spit out by the format probing code
         pl_log_level_cap(vk->log, PL_LOG_INFO);
@@ -469,26 +478,36 @@ void vk_setup_formats(struct pl_gpu_t *gpu)
         // If wholly unsupported, try falling back to the emulation formats
         // for texture operations
         const VkFormatProperties *prop = &prop2.formatProperties;
-        while (has_emu && !prop->optimalTilingFeatures && vk_fmt->emufmt) {
+        while (has_emu && !prop->optimalTilingFeatures && vk_fmt->emufmt)
+        {
             vk_fmt = vk_fmt->emufmt;
             vk->GetPhysicalDeviceFormatProperties2(vk->physd, vk_fmt->tfmt, &prop2);
         }
 
         VkFormatFeatureFlags2 texflags = prop->optimalTilingFeatures | prop3.optimalTilingFeatures;
         VkFormatFeatureFlags2 bufflags = prop->bufferFeatures | prop3.bufferFeatures;
-        if (vk_fmt->fmt.emulated) {
+        if (vk_fmt->fmt.emulated)
+        {
             // Emulated formats might have a different buffer representation
             // than their texture representation. If they don't, assume their
             // buffer representation is nonsensical (e.g. r16f)
-            if (vk_fmt->bfmt) {
+            if (vk_fmt->bfmt)
+            {
                 vk->GetPhysicalDeviceFormatProperties2(vk->physd, vk_fmt->bfmt, &prop2);
                 bufflags = prop->bufferFeatures | prop3.bufferFeatures;
-            } else {
+            }
+            else
+            {
                 bufflags = 0;
             }
-        } else if (vk_fmt->fmt.num_planes) {
-            // Planar textures cannot be used directly
-            texflags = bufflags = 0;
+        }
+        else
+        {
+            if (vk_fmt->fmt.num_planes)
+            {
+                // Planar textures cannot be used directly
+                texflags = bufflags = 0;
+            }
         }
 
         pl_log_level_cap(vk->log, PL_LOG_NONE);
@@ -496,16 +515,15 @@ void vk_setup_formats(struct pl_gpu_t *gpu)
         struct pl_fmt_t *fmt = pl_alloc_obj(gpu, fmt, struct pl_fmt_vk);
         struct pl_fmt_vk *fmtp = PL_PRIV(fmt);
         *fmt = vk_fmt->fmt;
-        *fmtp = (struct pl_fmt_vk) {
-            .vk_fmt = vk_fmt
-        };
+        *fmtp = (struct pl_fmt_vk){.vk_fmt = vk_fmt};
 
         // Always set the signature to the actual texture format, so we can use
         // it to guarantee renderpass compatibility.
-        fmt->signature = (uint64_t) vk_fmt->tfmt;
+        fmt->signature = (uint64_t)vk_fmt->tfmt;
 
         // For sanity, clear the superfluous fields
-        for (int i = fmt->num_components; i < 4; i++) {
+        for (int i = fmt->num_components; i < 4; ++i)
+        {
             fmt->component_depth[i] = 0;
             fmt->sample_order[i] = 0;
             fmt->host_bits[i] = 0;
@@ -514,42 +532,41 @@ void vk_setup_formats(struct pl_gpu_t *gpu)
         // We can set this universally
         fmt->fourcc = pl_fmt_fourcc(fmt);
 
-        if (vk->GetImageDrmFormatModifierPropertiesEXT) {
+        if (vk->GetImageDrmFormatModifierPropertiesEXT)
+        {
 
             PL_ARRAY(uint64_t) modlist = {0};
 
             // Query the list of supported DRM modifiers from the driver
-            VkDrmFormatModifierPropertiesList2EXT drm_props =
-                get_drm_mods_v2(vk, vk_fmt->tfmt);
+            VkDrmFormatModifierPropertiesList2EXT drm_props = get_drm_mods_v2(vk, vk_fmt->tfmt);
 
-            for (int i = 0; i < drm_props.drmFormatModifierCount; i++) {
+            for (int i = 0; i < drm_props.drmFormatModifierCount; ++i)
+            {
                 const VkDrmFormatModifierProperties2EXT mod = drm_props.pDrmFormatModifierProperties[i];
-                if (mod.drmFormatModifierPlaneCount > 1) {
-                    PL_TRACE(gpu, "Ignoring format modifier %s of "
+                if (mod.drmFormatModifierPlaneCount > 1)
+                {
+                    PL_TRACE(gpu,
+                             "Ignoring format modifier %s of "
                              "format %s because its plane count %d > 1",
-                             PRINT_DRM_MOD(mod.drmFormatModifier),
-                             fmt->name, mod.drmFormatModifierPlaneCount);
+                             PRINT_DRM_MOD(mod.drmFormatModifier), fmt->name, mod.drmFormatModifierPlaneCount);
                     continue;
                 }
 
                 // Only warn about texture format features relevant to us
                 const VkFormatFeatureFlags2 flag_mask =
-                    VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT |
-                    VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
-                    VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
-                    VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT |
-                    VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT |
-                    VK_FORMAT_FEATURE_BLIT_SRC_BIT |
-                    VK_FORMAT_FEATURE_BLIT_DST_BIT |
-                    VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT;
+                    VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT |
+                    VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT | VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT |
+                    VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT | VK_FORMAT_FEATURE_BLIT_SRC_BIT |
+                    VK_FORMAT_FEATURE_BLIT_DST_BIT | VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT;
 
                 VkFormatFeatureFlags2 flags = mod.drmFormatModifierTilingFeatures;
-                if ((flags & flag_mask) != (texflags & flag_mask)) {
-                    PL_DEBUG(gpu, "DRM format modifier %s of format %s "
-                            "supports fewer caps (0x%"PRIx64") than optimal tiling "
-                            "(0x%"PRIx64"), may result in limited capability!",
-                            PRINT_DRM_MOD(mod.drmFormatModifier),
-                            fmt->name, flags, texflags);
+                if ((flags & flag_mask) != (texflags & flag_mask))
+                {
+                    PL_DEBUG(gpu,
+                             "DRM format modifier %s of format %s "
+                             "supports fewer caps (0x%" PRIx64 ") than optimal tiling "
+                             "(0x%" PRIx64 "), may result in limited capability!",
+                             PRINT_DRM_MOD(mod.drmFormatModifier), fmt->name, flags, texflags);
                 }
 
                 PL_ARRAY_APPEND(fmt, modlist, mod.drmFormatModifier);
@@ -558,60 +575,79 @@ void vk_setup_formats(struct pl_gpu_t *gpu)
             pl_free(drm_props.pDrmFormatModifierProperties);
             fmt->num_modifiers = modlist.num;
             fmt->modifiers = modlist.elem;
+        }
+        else
+        {
+            if (gpu->export_caps.tex & PL_HANDLE_DMA_BUF)
+            {
 
-        } else if (gpu->export_caps.tex & PL_HANDLE_DMA_BUF) {
+                // Hard-code a list of static mods that we're likely to support
+                static const uint64_t static_mods[2] = {
+                    DRM_FORMAT_MOD_INVALID,
+                    DRM_FORMAT_MOD_LINEAR,
+                };
 
-            // Hard-code a list of static mods that we're likely to support
-            static const uint64_t static_mods[2] = {
-                DRM_FORMAT_MOD_INVALID,
-                DRM_FORMAT_MOD_LINEAR,
-            };
-
-            fmt->num_modifiers = PL_ARRAY_SIZE(static_mods);
-            fmt->modifiers = static_mods;
-
+                fmt->num_modifiers = PL_ARRAY_SIZE(static_mods);
+                fmt->modifiers = static_mods;
+            }
         }
 
-        struct { VkFormatFeatureFlags flags; enum pl_fmt_caps caps; } bufbits[] = {
-            {VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT,        PL_FMT_CAP_VERTEX},
+        struct
+        {
+            VkFormatFeatureFlags flags;
+            enum pl_fmt_caps caps;
+        } bufbits[] = {
+            {VK_FORMAT_FEATURE_VERTEX_BUFFER_BIT, PL_FMT_CAP_VERTEX},
             {VK_FORMAT_FEATURE_UNIFORM_TEXEL_BUFFER_BIT, PL_FMT_CAP_TEXEL_UNIFORM},
             {VK_FORMAT_FEATURE_STORAGE_TEXEL_BUFFER_BIT, PL_FMT_CAP_TEXEL_STORAGE},
         };
 
-        for (int i = 0; i < PL_ARRAY_SIZE(bufbits); i++) {
+        for (int i = 0; i < PL_ARRAY_SIZE(bufbits); ++i)
+        {
             if ((bufflags & bufbits[i].flags) == bufbits[i].flags)
+            {
                 fmt->caps |= bufbits[i].caps;
+            }
         }
 
-        if (fmt->caps) {
+        if (fmt->caps)
+        {
             fmt->glsl_type = pl_var_glsl_type_name(pl_var_from_fmt(fmt, ""));
             pl_assert(fmt->glsl_type);
         }
 
-        struct { VkFormatFeatureFlags flags; enum pl_fmt_caps caps; } bits[] = {
-            {VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT,      PL_FMT_CAP_BLENDABLE},
+        struct
+        {
+            VkFormatFeatureFlags flags;
+            enum pl_fmt_caps caps;
+        } bits[] = {
+            {VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT, PL_FMT_CAP_BLENDABLE},
             {VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT, PL_FMT_CAP_LINEAR},
-            {VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT,               PL_FMT_CAP_SAMPLEABLE},
-            {VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT,               PL_FMT_CAP_STORABLE},
-            {VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT,            PL_FMT_CAP_RENDERABLE},
+            {VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT, PL_FMT_CAP_SAMPLEABLE},
+            {VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT, PL_FMT_CAP_STORABLE},
+            {VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT, PL_FMT_CAP_RENDERABLE},
 
             // We don't distinguish between the two blit modes for pl_fmt_caps
-            {VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT,
-                PL_FMT_CAP_BLITTABLE},
+            {VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT, PL_FMT_CAP_BLITTABLE},
         };
 
-        for (int i = 0; i < PL_ARRAY_SIZE(bits); i++) {
+        for (int i = 0; i < PL_ARRAY_SIZE(bits); ++i)
+        {
             if ((texflags & bits[i].flags) == bits[i].flags)
+            {
                 fmt->caps |= bits[i].caps;
+            }
         }
 
         // Internal capabilities
-        if ((texflags & VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT) &&
-            features_vk14 && features_vk14->hostImageCopy)
+        if ((texflags & VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT) && features_vk14 && features_vk14->hostImageCopy)
+        {
             fmtp->can_host_copy = true;
+        }
 
         // For blit emulation via compute shaders
-        if (!(fmt->caps & PL_FMT_CAP_BLITTABLE) && (fmt->caps & PL_FMT_CAP_STORABLE)) {
+        if (!(fmt->caps & PL_FMT_CAP_BLITTABLE) && (fmt->caps & PL_FMT_CAP_STORABLE))
+        {
             fmt->caps |= PL_FMT_CAP_BLITTABLE;
             fmtp->blit_emulated = true;
         }
@@ -619,40 +655,57 @@ void vk_setup_formats(struct pl_gpu_t *gpu)
         // This is technically supported for all textures, but the semantics
         // of pl_gpu require it only be listed for non-opaque ones
         if (!fmt->opaque)
+        {
             fmt->caps |= PL_FMT_CAP_HOST_READABLE;
+        }
 
         // Vulkan requires a minimum GLSL version that supports textureGather()
         if (fmt->caps & PL_FMT_CAP_SAMPLEABLE)
+        {
             fmt->gatherable = true;
+        }
 
         // Disable implied capabilities where the dependencies are unavailable
         enum pl_fmt_caps storable = PL_FMT_CAP_STORABLE | PL_FMT_CAP_TEXEL_STORAGE;
         if (!(fmt->caps & PL_FMT_CAP_SAMPLEABLE))
+        {
             fmt->caps &= ~PL_FMT_CAP_LINEAR;
+        }
         if (!gpu->glsl.compute)
+        {
             fmt->caps &= ~storable;
+        }
 
         bool has_nofmt = vk->features.features.shaderStorageImageReadWithoutFormat &&
                          vk->features.features.shaderStorageImageWriteWithoutFormat;
 
-        if (fmt->caps & storable) {
+        if (fmt->caps & storable)
+        {
             int real_comps = PL_DEF(vk_fmt->icomps, fmt->num_components);
             fmt->glsl_format = pl_fmt_glsl_format(fmt, real_comps);
-            if (!fmt->glsl_format && !has_nofmt) {
-                PL_DEBUG(gpu, "Storable format '%s' has no matching GLSL "
+            if (!fmt->glsl_format && !has_nofmt)
+            {
+                PL_DEBUG(gpu,
+                         "Storable format '%s' has no matching GLSL "
                          "format qualifier but read/write without format "
-                         "is not supported.. disabling", fmt->name);
+                         "is not supported.. disabling",
+                         fmt->name);
                 fmt->caps &= ~storable;
             }
         }
 
         if (fmt->caps & storable)
+        {
             fmt->caps |= PL_FMT_CAP_READWRITE;
+        }
 
         // Pick sub-plane formats for planar formats
-        for (int n = 0; n < fmt->num_planes; n++) {
-            for (int i = 0; i < formats.num; i++) {
-                if (formats.elem[i]->signature == vk_fmt->pfmt[n].fmt) {
+        for (int n = 0; n < fmt->num_planes; ++n)
+        {
+            for (int i = 0; i < formats.num; ++i)
+            {
+                if (formats.elem[i]->signature == vk_fmt->pfmt[n].fmt)
+                {
                     fmt->planes[n].format = formats.elem[i];
                     fmt->planes[n].shift_x = vk_fmt->pfmt[n].sx;
                     fmt->planes[n].shift_y = vk_fmt->pfmt[n].sy;

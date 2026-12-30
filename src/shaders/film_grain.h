@@ -43,18 +43,21 @@ static inline enum pl_channel channel_map(int i, const struct pl_film_grain_para
     };
 
     if (i >= params->components)
+    {
         return PL_CHANNEL_NONE;
+    }
 
     int comp = params->component_mapping[i];
-    if (comp < 0 || comp > 2)
+    if ((comp < 0) || (comp > 2))
+    {
         return PL_CHANNEL_NONE;
+    }
 
-    switch (params->repr->sys) {
+    switch (params->repr->sys)
+    {
     case PL_COLOR_SYSTEM_UNKNOWN:
-    case PL_COLOR_SYSTEM_RGB:
-        return map_rgb[comp];
-    case PL_COLOR_SYSTEM_XYZ:
-        return map_xyz[comp];
+    case PL_COLOR_SYSTEM_RGB: return map_rgb[comp];
+    case PL_COLOR_SYSTEM_XYZ: return map_xyz[comp];
 
     case PL_COLOR_SYSTEM_BT_601:
     case PL_COLOR_SYSTEM_BT_709:
@@ -66,11 +69,9 @@ static inline enum pl_channel channel_map(int i, const struct pl_film_grain_para
     case PL_COLOR_SYSTEM_DOLBYVISION:
     case PL_COLOR_SYSTEM_YCGCO:
     case PL_COLOR_SYSTEM_YCGCO_RE:
-    case PL_COLOR_SYSTEM_YCGCO_RO:
-        return comp;
+    case PL_COLOR_SYSTEM_YCGCO_RO: return comp;
 
-    case PL_COLOR_SYSTEM_COUNT:
-        break;
+    case PL_COLOR_SYSTEM_COUNT: break;
     }
 
     pl_unreachable();

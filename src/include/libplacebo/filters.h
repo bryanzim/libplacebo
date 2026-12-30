@@ -26,13 +26,15 @@ PL_API_BEGIN
 #define PL_FILTER_MAX_PARAMS 2
 
 // Invocation parameters for a given kernel
-struct pl_filter_ctx {
+struct pl_filter_ctx
+{
     float radius;
     float params[PL_FILTER_MAX_PARAMS];
 };
 
 // Represents a single filter function, i.e. kernel or windowing function.
-struct pl_filter_function {
+struct pl_filter_function
+{
     // The cosmetic name associated with this filter function.
     const char *name;
 
@@ -62,9 +64,8 @@ struct pl_filter_function {
 };
 
 // Deprecated function, merely checks a->weight == b->weight
-PL_DEPRECATED_IN(v6.303) PL_API bool
-pl_filter_function_eq(const struct pl_filter_function *a,
-                      const struct pl_filter_function *b);
+PL_DEPRECATED_IN(v6.303)
+PL_API bool pl_filter_function_eq(const struct pl_filter_function *a, const struct pl_filter_function *b);
 
 // Box filter: Entirely 1.0 within the radius, entirely 0.0 outside of it.
 // This is also sometimes called a Dirichlet window
@@ -163,7 +164,7 @@ PL_API extern const struct pl_filter_function pl_filter_function_oversample;
 // A list of built-in filter functions, terminated by NULL
 //
 // Note: May contain extra aliases for the above functions.
-PL_API extern const struct pl_filter_function * const pl_filter_functions[];
+PL_API extern const struct pl_filter_function *const pl_filter_functions[];
 PL_API extern const int pl_num_filter_functions; // excluding trailing NULL
 
 // Find the filter function with the given name, or NULL on failure.
@@ -172,7 +173,8 @@ PL_API const struct pl_filter_function *pl_find_filter_function(const char *name
 // Backwards compatibility with the older configuration API. Redundant with
 // `pl_filter_function.name`. May be formally deprecated in the future.
 
-struct pl_filter_function_preset {
+struct pl_filter_function_preset
+{
     const char *name;
     const struct pl_filter_function *function;
 };
@@ -185,17 +187,19 @@ PL_API extern const int pl_num_filter_function_presets; // excluding trailing {0
 PL_API const struct pl_filter_function_preset *pl_find_filter_function_preset(const char *name);
 
 // Different usage domains for a filter
-enum pl_filter_usage {
-    PL_FILTER_UPSCALING    = (1 << 0),
-    PL_FILTER_DOWNSCALING  = (1 << 1),
+enum pl_filter_usage
+{
+    PL_FILTER_UPSCALING = (1 << 0),
+    PL_FILTER_DOWNSCALING = (1 << 1),
     PL_FILTER_FRAME_MIXING = (1 << 2),
 
     PL_FILTER_SCALING = PL_FILTER_UPSCALING | PL_FILTER_DOWNSCALING,
-    PL_FILTER_ALL     = PL_FILTER_SCALING | PL_FILTER_FRAME_MIXING,
+    PL_FILTER_ALL = PL_FILTER_SCALING | PL_FILTER_FRAME_MIXING,
 };
 
 // Represents a tuned combination of filter functions, plus parameters
-struct pl_filter_config {
+struct pl_filter_config
+{
     // The cosmetic name associated with this filter config. Optional for
     // user-provided configs, but always set by built-in configurations.
     const char *name;
@@ -257,8 +261,7 @@ struct pl_filter_config {
     float antiring;
 };
 
-PL_API bool pl_filter_config_eq(const struct pl_filter_config *a,
-                                const struct pl_filter_config *b);
+PL_API bool pl_filter_config_eq(const struct pl_filter_config *a, const struct pl_filter_config *b);
 
 // Samples a given filter configuration at a given x coordinate, while
 // respecting all parameters of the configuration.
@@ -267,9 +270,9 @@ PL_API double pl_filter_sample(const struct pl_filter_config *c, double x);
 // A list of built-in filter configurations. Since they are just combinations
 // of the above filter functions, they are not described in much further
 // detail.
-PL_API extern const struct pl_filter_config pl_filter_spline16;    // 2 taps
-PL_API extern const struct pl_filter_config pl_filter_spline36;    // 3 taps
-PL_API extern const struct pl_filter_config pl_filter_spline64;    // 4 taps
+PL_API extern const struct pl_filter_config pl_filter_spline16; // 2 taps
+PL_API extern const struct pl_filter_config pl_filter_spline36; // 3 taps
+PL_API extern const struct pl_filter_config pl_filter_spline64; // 4 taps
 PL_API extern const struct pl_filter_config pl_filter_nearest;
 PL_API extern const struct pl_filter_config pl_filter_box;
 PL_API extern const struct pl_filter_config pl_filter_bilinear;
@@ -298,21 +301,21 @@ PL_API extern const struct pl_filter_config pl_filter_ewa_robidouxsharp;
 PL_API extern const struct pl_filter_config pl_filter_oversample;
 
 // Backwards compatibility
-#define pl_filter_triangle          pl_filter_bilinear
-#define pl_oversample_frame_mixer   pl_filter_oversample
+#define pl_filter_triangle pl_filter_bilinear
+#define pl_oversample_frame_mixer pl_filter_oversample
 
 // A list of built-in filter configs, terminated by NULL
-PL_API extern const struct pl_filter_config * const pl_filter_configs[];
+PL_API extern const struct pl_filter_config *const pl_filter_configs[];
 PL_API extern const int pl_num_filter_configs; // excluding trailing NULL
 
 // Find the filter config with the given name, or NULL on failure.
 // `usage` restricts the valid usage (based on `pl_filter_config.allowed`).
-PL_API const struct pl_filter_config *
-pl_find_filter_config(const char *name, enum pl_filter_usage usage);
+PL_API const struct pl_filter_config *pl_find_filter_config(const char *name, enum pl_filter_usage usage);
 
 // Backward compatibility with the previous filter configuration API. Redundant
 // with pl_filter_config.name/description. May be deprecated in the future.
-struct pl_filter_preset {
+struct pl_filter_preset
+{
     const char *name;
     const struct pl_filter_config *filter;
 
@@ -328,7 +331,8 @@ PL_API extern const int pl_num_filter_presets; // excluding trailing {0}
 PL_API const struct pl_filter_preset *pl_find_filter_preset(const char *name);
 
 // Parameters for filter generation.
-struct pl_filter_params {
+struct pl_filter_params
+{
     // The particular filter configuration to be sampled. config.kernel must
     // be set to a valid pl_filter_function.
     struct pl_filter_config config;
@@ -361,12 +365,13 @@ struct pl_filter_params {
     PL_DEPRECATED_IN(v6.316) float filter_scale; // no effect, use `config.blur` instead
 };
 
-#define pl_filter_params(...) (&(struct pl_filter_params) { __VA_ARGS__ })
+#define pl_filter_params(...) (&(struct pl_filter_params){__VA_ARGS__})
 
 // Represents an initialized instance of a particular filter, with a
 // precomputed LUT. The interpretation of the LUT depends on the type of the
 // filter (polar or separable).
-typedef const struct pl_filter_t {
+typedef const struct pl_filter_t
+{
     // Deep copy of the parameters, for convenience.
     struct pl_filter_params params;
 

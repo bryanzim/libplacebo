@@ -30,28 +30,34 @@ PL_API_BEGIN
 // context. In other words, they must only be called from the thread the OpenGL
 // context is current on.
 
-typedef const struct pl_opengl_t {
+typedef const struct pl_opengl_t
+{
     pl_gpu gpu;
 
     // Detected GL version
     int major, minor;
 
     // List of GL/EGL extensions, provided for convenience
-    const char * const *extensions;
+    const char *const *extensions;
     int num_extensions;
 } *pl_opengl;
 
 static inline bool pl_opengl_has_ext(pl_opengl gl, const char *ext)
 {
-    for (int i = 0; i < gl->num_extensions; i++)
+    for (int i = 0; i < gl->num_extensions; ++i)
+    {
         if (!strcmp(ext, gl->extensions[i]))
+        {
             return true;
+        }
+    }
     return false;
 }
 
 typedef void (*pl_voidfunc_t)(void);
 
-struct pl_opengl_params {
+struct pl_opengl_params
+{
     // Main gl*GetProcAddr function. This will be used to load all GL/EGL
     // functions. Optional - if unspecified, libplacebo will default to an
     // internal loading logic which should work on most platforms.
@@ -98,7 +104,7 @@ struct pl_opengl_params {
 };
 
 // Default/recommended parameters
-#define pl_opengl_params(...) (&(struct pl_opengl_params) { __VA_ARGS__ })
+#define pl_opengl_params(...) (&(struct pl_opengl_params){__VA_ARGS__})
 PL_API extern const struct pl_opengl_params pl_opengl_default_params;
 
 // Creates a new OpenGL renderer based on the given parameters. This will
@@ -121,7 +127,8 @@ PL_API void pl_opengl_destroy(pl_opengl *gl);
 // the underlying `pl_opengl`. Returns NULL for any other type of `gpu`.
 PL_API pl_opengl pl_opengl_get(pl_gpu gpu);
 
-struct pl_opengl_framebuffer {
+struct pl_opengl_framebuffer
+{
     // ID of the framebuffer, or 0 to use the context's default framebuffer.
     int id;
 
@@ -131,7 +138,8 @@ struct pl_opengl_framebuffer {
     bool flipped;
 };
 
-struct pl_opengl_swapchain_params {
+struct pl_opengl_swapchain_params
+{
     // Set this to the platform-specific function to swap buffers, e.g.
     // glXSwapBuffers, eglSwapBuffers etc. This will be called internally by
     // `pl_swapchain_swap_buffers`. Required, unless you never call that
@@ -160,22 +168,21 @@ struct pl_opengl_swapchain_params {
     void *priv;
 };
 
-#define pl_opengl_swapchain_params(...) (&(struct pl_opengl_swapchain_params) { __VA_ARGS__ })
+#define pl_opengl_swapchain_params(...) (&(struct pl_opengl_swapchain_params){__VA_ARGS__})
 
 // Creates an instance of `pl_swapchain` tied to the active context.
 // Note: Due to OpenGL semantics, users *must* call `pl_swapchain_resize`
 // before attempting to use this swapchain, otherwise calls to
 // `pl_swapchain_start_frame` will fail.
-PL_API pl_swapchain pl_opengl_create_swapchain(pl_opengl gl,
-                                               const struct pl_opengl_swapchain_params *params);
+PL_API pl_swapchain pl_opengl_create_swapchain(pl_opengl gl, const struct pl_opengl_swapchain_params *params);
 
 // Update the framebuffer description. After calling this function, users
 // *must* call `pl_swapchain_resize` before attempting to use the swapchain
 // again, otherwise calls to `pl_swapchain_start_frame` will fail.
-PL_API void pl_opengl_swapchain_update_fb(pl_swapchain sw,
-                                          const struct pl_opengl_framebuffer *fb);
+PL_API void pl_opengl_swapchain_update_fb(pl_swapchain sw, const struct pl_opengl_framebuffer *fb);
 
-struct pl_opengl_wrap_params {
+struct pl_opengl_wrap_params
+{
     // The GLuint texture object itself. Optional. If no texture is provided,
     // then only the opaque framebuffer `fbo` will be wrapped, leaving the
     // resulting `pl_tex` object with some operations (such as sampling) being
@@ -209,7 +216,7 @@ struct pl_opengl_wrap_params {
     int iformat;
 };
 
-#define pl_opengl_wrap_params(...) (&(struct pl_opengl_wrap_params) { __VA_ARGS__ })
+#define pl_opengl_wrap_params(...) (&(struct pl_opengl_wrap_params){__VA_ARGS__})
 
 // Wraps an external OpenGL object into a `pl_tex` abstraction. Due to the
 // internally synchronized nature of OpenGL, no explicit synchronization
@@ -233,8 +240,8 @@ PL_API pl_tex pl_opengl_wrap(pl_gpu gpu, const struct pl_opengl_wrap_params *par
 //
 // For renderable/blittable textures, `out_fbo` will be updated to the ID of
 // the framebuffer attached to this texture, or 0 if there is none. (Optional)
-PL_API unsigned int pl_opengl_unwrap(pl_gpu gpu, pl_tex tex, unsigned int *out_target,
-                                     int *out_iformat, unsigned int *out_fbo);
+PL_API unsigned int pl_opengl_unwrap(pl_gpu gpu, pl_tex tex, unsigned int *out_target, int *out_iformat,
+                                     unsigned int *out_fbo);
 
 PL_API_END
 

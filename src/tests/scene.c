@@ -1,3 +1,4 @@
+
 #include "utils.h"
 
 #include <libplacebo/compositor.h>
@@ -18,7 +19,8 @@ static pl_scene create(pl_log log, const char *json)
 static void require_invalid(const char *json)
 {
     pl_scene scene = create(NULL, json);
-    if (scene) {
+    if (scene)
+    {
         fprintf(stderr, "Scene unexpectedly parsed: %s\n", json);
         exit(1);
     }
@@ -29,30 +31,29 @@ int main(void)
     pl_log log = pl_test_logger();
 
     // Parsing a scene does not require a GPU
-    pl_scene scene = create(log,
-        "{"
-        "  \"params\": { \"border\": \"tiles\", \"dither\": false },"
-        "  \"inputs\": ["
-        "    {"
-        "      \"start_pts\": \"1001/30000\","
-        "      \"stop_pts\": 12.5,"
-        "      \"stop_mode\": \"down\","
-        "      \"z_index\": -2,"
-        "      \"fit\": \"cover\","
-        "      \"src_rect\": { \"x0\": \"1/1000\", \"x1\": 0.999 },"
-        "      \"focus\": { \"x\": 0.25 },"
-        "      \"color\": { \"transfer\": \"pq\", \"hdr\": { \"max_luma\": 600 } },"
-        "      \"repr\": { \"sys\": \"bt.709\", \"bits\": { \"sample_depth\": 8 } },"
-        "      \"params\": {"
-        "        \"upscaler\": \"bilinear\","
-        "        \"deband\": true,"
-        "        \"deband_iterations\": 3,"
-        "        \"brightness\": 0.3"
-        "      }"
-        "    },"
-        "    { \"fit\": \"contain\" }"
-        "  ]"
-        "}");
+    pl_scene scene = create(log, "{"
+                                 "  \"params\": { \"border\": \"tiles\", \"dither\": false },"
+                                 "  \"inputs\": ["
+                                 "    {"
+                                 "      \"start_pts\": \"1001/30000\","
+                                 "      \"stop_pts\": 12.5,"
+                                 "      \"stop_mode\": \"down\","
+                                 "      \"z_index\": -2,"
+                                 "      \"fit\": \"cover\","
+                                 "      \"src_rect\": { \"x0\": \"1/1000\", \"x1\": 0.999 },"
+                                 "      \"focus\": { \"x\": 0.25 },"
+                                 "      \"color\": { \"transfer\": \"pq\", \"hdr\": { \"max_luma\": 600 } },"
+                                 "      \"repr\": { \"sys\": \"bt.709\", \"bits\": { \"sample_depth\": 8 } },"
+                                 "      \"params\": {"
+                                 "        \"upscaler\": \"bilinear\","
+                                 "        \"deband\": true,"
+                                 "        \"deband_iterations\": 3,"
+                                 "        \"brightness\": 0.3"
+                                 "      }"
+                                 "    },"
+                                 "    { \"fit\": \"contain\" }"
+                                 "  ]"
+                                 "}");
     REQUIRE(scene);
     pl_compositor comp = scene->comp;
     REQUIRE_CMP(comp->num_inputs, ==, 2, "d");
@@ -84,20 +85,21 @@ int main(void)
 
     // ... which are independent of the other input, using the defaults
     const struct pl_render_params *par1 = comp->inputs[1]->params;
-    REQUIRE(par1 && par1 != par);
+    REQUIRE(par1 && (par1 != par));
     REQUIRE_CMP(comp->inputs[1]->fit, ==, PL_FIT_CONTAIN, "d");
     REQUIRE_STREQ(par1->upscaler->name, pl_render_default_params.upscaler->name);
     REQUIRE(!par1->deband_params);
 
     // ... and of the canvas
-    REQUIRE(comp->params && comp->params != par && comp->params != par1);
+    REQUIRE(comp->params && (comp->params != par) && (comp->params != par1));
     REQUIRE_CMP(comp->params->border, ==, PL_CLEAR_TILES, "d");
     REQUIRE(!comp->params->dither_params);
     REQUIRE(par->dither_params);
 
     // The compositor starts out uninitialized ...
-    const struct pl_queue_params qparams = { PL_QUEUE_DEFAULTS .pts = 1.0 };
-    for (int i = 0; i < comp->num_inputs; i++) {
+    const struct pl_queue_params qparams = {PL_QUEUE_DEFAULTS.pts = 1.0};
+    for (int i = 0; i < comp->num_inputs; ++i)
+    {
         REQUIRE(!comp->inputs[i]->queue);
         REQUIRE(!comp->inputs[i]->renderer);
     }
@@ -109,7 +111,8 @@ int main(void)
     // ... and can be initialized after the fact
     pl_gpu gpu = pl_gpu_dummy_create(log, NULL);
     REQUIRE(pl_compositor_init(comp, gpu));
-    for (int i = 0; i < comp->num_inputs; i++) {
+    for (int i = 0; i < comp->num_inputs; ++i)
+    {
         REQUIRE(comp->inputs[i]->queue);
         REQUIRE(comp->inputs[i]->renderer);
     }
@@ -125,27 +128,26 @@ int main(void)
     require_invalid("{ \"inputs\": [ { \"fit\": \"cover\" }, { \"fit\": \"squish\" } ] }");
 
     // Animations, with keyframes given out of order
-    scene = create(log,
-        "{ \"inputs\": [ {"
-        "    \"stop_pts\": [ { \"pts\": 0, \"value\": 10 } ],"
-        "    \"dst_rect\": {"
-        "      \"x1\": ["
-        "        { \"pts\": 2, \"value\": 1 },"
-        "        { \"pts\": 0, \"value\": \"1/2\", \"easing\": [0, 0, 1, 1] }"
-        "      ],"
-        "      \"y1\": ["
-        "        { \"pts\": 0, \"value\": 0, \"easing\": \"ease-in\" },"
-        "        { \"pts\": 2, \"value\": 1 }"
-        "      ]"
-        "    },"
-        "    \"params\": {"
-        "      \"brightness\": ["
-        "        { \"pts\": 3, \"value\": 0.4 }, { \"pts\": 1, \"value\": 0.2 } ],"
-        "      \"contrast\": ["
-        "        { \"pts\": 0, \"value\": 0, \"easing\": [0, -1, 1, -1] },"
-        "        { \"pts\": 2, \"value\": 1 } ]"
-        "    }"
-        "} ] }");
+    scene = create(log, "{ \"inputs\": [ {"
+                        "    \"stop_pts\": [ { \"pts\": 0, \"value\": 10 } ],"
+                        "    \"dst_rect\": {"
+                        "      \"x1\": ["
+                        "        { \"pts\": 2, \"value\": 1 },"
+                        "        { \"pts\": 0, \"value\": \"1/2\", \"easing\": [0, 0, 1, 1] }"
+                        "      ],"
+                        "      \"y1\": ["
+                        "        { \"pts\": 0, \"value\": 0, \"easing\": \"ease-in\" },"
+                        "        { \"pts\": 2, \"value\": 1 }"
+                        "      ]"
+                        "    },"
+                        "    \"params\": {"
+                        "      \"brightness\": ["
+                        "        { \"pts\": 3, \"value\": 0.4 }, { \"pts\": 1, \"value\": 0.2 } ],"
+                        "      \"contrast\": ["
+                        "        { \"pts\": 0, \"value\": 0, \"easing\": [0, -1, 1, -1] },"
+                        "        { \"pts\": 2, \"value\": 1 } ]"
+                        "    }"
+                        "} ] }");
     REQUIRE(scene);
     in = scene->comp->inputs[0];
     par = in->params;
@@ -158,8 +160,8 @@ int main(void)
     REQUIRE(!scene->comp->params->dynamic_constants);
 
     pl_scene_update(scene, 1.0);
-    REQUIRE_CMP(in->dst_rect.x1, ==, 0.75f, "f");                // linear
-    REQUIRE(in->dst_rect.y1 > 0.0f && in->dst_rect.y1 < 0.5f); // ease-in
+    REQUIRE_CMP(in->dst_rect.x1, ==, 0.75f, "f");                  // linear
+    REQUIRE((in->dst_rect.y1 > 0.0f) && (in->dst_rect.y1 < 0.5f)); // ease-in
     REQUIRE_CMP(par->color_adjustment->brightness, ==, 0.2f, "f");
     REQUIRE_CMP(par->color_adjustment->contrast, ==, 0.0f, "f"); // clamped
     pl_scene_update(scene, 2.5);
@@ -173,23 +175,22 @@ int main(void)
     pl_scene_destroy(&scene);
 
     // Integer animations are rounded, other non-float animations hold
-    scene = create(log,
-        "{ \"inputs\": [ {"
-        "    \"fit\": ["
-        "      { \"pts\": 1, \"value\": \"cover\" },"
-        "      { \"pts\": 0, \"value\": \"fill\" } ],"
-        "    \"z_index\": [ { \"pts\": 0, \"value\": 1 }, { \"pts\": 2, \"value\": 5 } ],"
-        "    \"params\": {"
-        "      \"upscaler\": [ { \"pts\": 0, \"value\": \"bilinear\" },"
-        "                      { \"pts\": 1, \"value\": \"none\" } ],"
-        "      \"deband\": [ { \"pts\": 0, \"value\": false },"
-        "                    { \"pts\": 1, \"value\": true } ],"
-        "      \"deband_iterations\": ["
-        "        { \"pts\": 0, \"value\": 0, \"easing\": [0, 0, 1, 1] },"
-        "        { \"pts\": 2, \"value\": 4, \"easing\": [0, 3, 1, 3] },"
-        "        { \"pts\": 3, \"value\": 16 } ]"
-        "    }"
-        "} ] }");
+    scene = create(log, "{ \"inputs\": [ {"
+                        "    \"fit\": ["
+                        "      { \"pts\": 1, \"value\": \"cover\" },"
+                        "      { \"pts\": 0, \"value\": \"fill\" } ],"
+                        "    \"z_index\": [ { \"pts\": 0, \"value\": 1 }, { \"pts\": 2, \"value\": 5 } ],"
+                        "    \"params\": {"
+                        "      \"upscaler\": [ { \"pts\": 0, \"value\": \"bilinear\" },"
+                        "                      { \"pts\": 1, \"value\": \"none\" } ],"
+                        "      \"deband\": [ { \"pts\": 0, \"value\": false },"
+                        "                    { \"pts\": 1, \"value\": true } ],"
+                        "      \"deband_iterations\": ["
+                        "        { \"pts\": 0, \"value\": 0, \"easing\": [0, 0, 1, 1] },"
+                        "        { \"pts\": 2, \"value\": 4, \"easing\": [0, 3, 1, 3] },"
+                        "        { \"pts\": 3, \"value\": 16 } ]"
+                        "    }"
+                        "} ] }");
     REQUIRE(scene);
     in = scene->comp->inputs[0];
     par = in->params;
@@ -221,20 +222,20 @@ int main(void)
 
     require_invalid("{ \"inputs\": [ { \"fit\": [ { \"pts\": 0, \"value\": \"squish\" } ] } ] }");
     require_invalid("{ \"inputs\": [ { \"fit\": [ { \"pts\": 0, \"value\": \"fill\", "
-                     "\"easing\": [ 0, 0, 1, 1 ] } ] } ] }");
+                    "\"easing\": [ 0, 0, 1, 1 ] } ] } ] }");
     require_invalid("{ \"inputs\": [ { \"z_index\": [ { \"pts\": 0, \"value\": [ 1 ] } ] } ] }");
     require_invalid("{ \"inputs\": [ { \"params\": { \"preset\": [ "
-                     "{ \"pts\": 0, \"value\": \"fast\" } ] } } ] }");
+                    "{ \"pts\": 0, \"value\": \"fast\" } ] } } ] }");
     require_invalid("{ \"inputs\": [ { \"stop_pts\": [ ] } ] }");
     require_invalid("{ \"inputs\": [ { \"params\": { \"brightness\": [ "
-                     "{ \"pts\": 0, \"value\": 2 } ] } } ] }");
+                    "{ \"pts\": 0, \"value\": 2 } ] } } ] }");
     require_invalid("{ \"inputs\": [ { \"stop_pts\": [ { \"pts\": 0 } ] } ] }");
     require_invalid("{ \"inputs\": [ { \"stop_pts\": [ { \"pts\": 0, \"value\": 1, "
-                     "\"easing\": [ 1.5, 0, 1, 1 ] } ] } ] }");
+                    "\"easing\": [ 1.5, 0, 1, 1 ] } ] } ] }");
     require_invalid("{ \"inputs\": [ { \"stop_pts\": [ { \"pts\": 0, \"value\": 1, "
-                     "\"easing\": \"ease-sideways\" } ] } ] }");
+                    "\"easing\": \"ease-sideways\" } ] } ] }");
     require_invalid("{ \"inputs\": [ { \"stop_pts\": [ { \"pts\": 0, \"value\": 1, "
-                     "\"nope\": 1 } ] } ] }");
+                    "\"nope\": 1 } ] } ] }");
 
     pl_gpu_dummy_destroy(&gpu);
     pl_log_destroy(&log);

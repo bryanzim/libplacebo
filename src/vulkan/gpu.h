@@ -34,20 +34,23 @@ void pl_vk_print_heap(pl_gpu, enum pl_log_level);
 
 // --- pl_gpu internal structs and helpers
 
-struct pl_fmt_vk {
+struct pl_fmt_vk
+{
     const struct vk_format *vk_fmt;
     bool blit_emulated;
     bool can_host_copy;
 };
 
-enum queue_type {
+enum queue_type
+{
     GRAPHICS,
     COMPUTE,
     TRANSFER,
     ANY,
 };
 
-struct pl_vk {
+struct pl_vk
+{
     struct pl_gpu_fns impl;
     struct vk_ctx *vk;
     pl_spirv spirv;
@@ -81,7 +84,7 @@ struct pl_vk {
 struct vk_cmd *_begin_cmd(pl_gpu, enum queue_type, const char *label, pl_timer);
 bool _end_cmd(pl_gpu, struct vk_cmd **, bool submit);
 
-#define CMD_BEGIN(type)              _begin_cmd(gpu, type, __func__, NULL)
+#define CMD_BEGIN(type) _begin_cmd(gpu, type, __func__, NULL)
 #define CMD_BEGIN_TIMED(type, timer) _begin_cmd(gpu, type, __func__, timer)
 #define CMD_FINISH(cmd) _end_cmd(gpu, cmd, false)
 #define CMD_SUBMIT(cmd) _end_cmd(gpu, cmd, true)
@@ -93,7 +96,8 @@ bool _end_cmd(pl_gpu, struct vk_cmd **, bool submit);
 // creating the callback.
 void vk_gpu_idle_callback(pl_gpu, vk_cb, const void *priv, const void *arg);
 
-struct pl_tex_vk {
+struct pl_tex_vk
+{
     pl_rc_t rc;
     bool external_img;
     enum queue_type transfer_queue;
@@ -118,7 +122,7 @@ struct pl_tex_vk {
     struct vk_sem sem;
     VkImageLayout layout;
     PL_ARRAY(pl_vulkan_sem) ext_deps; // external semaphore, not owned by the pl_tex
-    uint32_t qf; // last queue family to access this texture (for barriers)
+    uint32_t qf;                      // last queue family to access this texture (for barriers)
     bool may_invalidate;
     bool held;
 };
@@ -131,10 +135,10 @@ void vk_tex_blit(pl_gpu, const struct pl_tex_blit_params *);
 bool vk_tex_upload(pl_gpu, const struct pl_tex_transfer_params *);
 bool vk_tex_download(pl_gpu, const struct pl_tex_transfer_params *);
 bool vk_tex_poll(pl_gpu, pl_tex, uint64_t timeout);
-void vk_tex_barrier(pl_gpu, struct vk_cmd *, pl_tex, VkPipelineStageFlags2,
-                    VkAccessFlags2, VkImageLayout, uint32_t qf);
+void vk_tex_barrier(pl_gpu, struct vk_cmd *, pl_tex, VkPipelineStageFlags2, VkAccessFlags2, VkImageLayout, uint32_t qf);
 
-struct pl_buf_vk {
+struct pl_buf_vk
+{
     pl_rc_t rc;
     struct vk_memslice mem;
     enum queue_type update_queue;
@@ -150,14 +154,13 @@ pl_buf vk_buf_create(pl_gpu, const struct pl_buf_params *);
 void vk_buf_deref(pl_gpu, pl_buf);
 void vk_buf_write(pl_gpu, pl_buf, size_t offset, const void *src, size_t size);
 bool vk_buf_read(pl_gpu, pl_buf, size_t offset, void *dst, size_t size);
-void vk_buf_copy(pl_gpu, pl_buf dst, size_t dst_offset,
-                 pl_buf src, size_t src_offset, size_t size);
+void vk_buf_copy(pl_gpu, pl_buf dst, size_t dst_offset, pl_buf src, size_t src_offset, size_t size);
 bool vk_buf_export(pl_gpu, pl_buf);
 bool vk_buf_poll(pl_gpu, pl_buf, uint64_t timeout);
 
 // Helper to ease buffer barrier creation. (`offset` is relative to pl_buf)
-void vk_buf_barrier(pl_gpu, struct vk_cmd *, pl_buf, VkPipelineStageFlags2,
-                    VkAccessFlags2, size_t offset, size_t size, bool export);
+void vk_buf_barrier(pl_gpu, struct vk_cmd *, pl_buf, VkPipelineStageFlags2, VkAccessFlags2, size_t offset, size_t size,
+                    bool export);
 
 // Flush visible writes to a buffer made by the API
 void vk_buf_flush(pl_gpu, struct vk_cmd *, pl_buf, size_t offset, size_t size);
