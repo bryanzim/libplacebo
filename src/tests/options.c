@@ -5,6 +5,7 @@
 
 #include <libplacebo/compositor.h>
 #include <libplacebo/options.h>
+#include <libplacebo/shaders/custom.h>
 
 // Set an option on an arbitrary struct, by path
 #define SET(log, base, list, key, value) pl_options_set_str_ex(log, base, list, pl_str0(key), pl_str0(value))
@@ -188,6 +189,36 @@ int main()
     REQUIRE(!SET(NULL, &input, pl_input_opts, "fit", "squish"));
     REQUIRE(!SET(NULL, &input, pl_input_opts, "params", "yes")); // not exposed
     REQUIRE(!SET(NULL, &input, pl_input_opts, "", "1"));
+
+    REQUIRE(pl_find_option("upscaler"));
+    REQUIRE_STREQ(pl_find_option("upscaler")->key, "upscaler");
+    REQUIRE(!pl_find_option("not-an-option"));
+    REQUIRE_CMP(pl_option_count, >, 0, "d");
+    for (int i = 0; i < pl_option_count; ++i)
+    {
+        REQUIRE(pl_option_list[i].key);
+        REQUIRE(pl_find_option(pl_option_list[i].key) == &pl_option_list[i]);
+    }
+
+    static const struct pl_hook hook_a = {.input = PL_HOOK_SIG_COLOR};
+    static const struct pl_hook hook_b = {.input = PL_HOOK_SIG_COLOR};
+    static const struct pl_hook hook_c = {.input = PL_HOOK_SIG_COLOR};
+    pl_options_add_hook(test, &hook_a);
+    pl_options_add_hook(test, &hook_c);
+    pl_options_insert_hook(test, &hook_b, 1);
+    REQUIRE_CMP(test->params.num_hooks, ==, 3, "d");
+    REQUIRE(test->params.hooks[0] == &hook_a);
+    REQUIRE(test->params.hooks[1] == &hook_b);
+    REQUIRE(test->params.hooks[2] == &hook_c);
+    pl_options_remove_hook_at(test, 1);
+    REQUIRE_CMP(test->params.num_hooks, ==, 2, "d");
+    REQUIRE(test->params.hooks[0] == &hook_a);
+    REQUIRE(test->params.hooks[1] == &hook_c);
+    pl_options_remove_hook_at(test, -1);
+    REQUIRE_CMP(test->params.num_hooks, ==, 1, "d");
+    REQUIRE(test->params.hooks[0] == &hook_a);
+    pl_options_remove_hook_at(test, 0);
+    REQUIRE_CMP(test->params.num_hooks, ==, 0, "d");
 
     pl_options_free(&test);
     pl_log_destroy(&log);

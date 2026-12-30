@@ -7,6 +7,7 @@
 #include <libplacebo/renderer.h>
 #include <libplacebo/vulkan.h>
 
+#include <string.h>
 #include <vulkan/vulkan.h>
 
 static void vulkan_interop_tests(pl_vulkan pl_vk, enum pl_handle_type handle_type)
@@ -63,6 +64,30 @@ static void vulkan_interop_tests(pl_vulkan pl_vk, enum pl_handle_type handle_typ
     }
 }
 
+static void vulkan_wrap_tests(pl_vulkan vk)
+{
+    pl_gpu gpu = vk->gpu;
+    printf("testing vulkan wrap/unwrap\n");
+    REQUIRE(pl_vulkan_get(gpu) == vk);
+
+    pl_fmt fmt = pl_find_fmt(gpu, PL_FMT_UNORM, 4, 8, 8, PL_FMT_CAP_SAMPLEABLE | PL_FMT_CAP_RENDERABLE);
+    if (!fmt)
+    {
+        return;
+    }
+
+    pl_tex tex =
+        pl_tex_create(gpu, pl_tex_params(.w = 16, .h = 16, .format = fmt, .sampleable = true, .renderable = true, ));
+    REQUIRE(tex);
+    VkFormat vk_fmt = VK_FORMAT_UNDEFINED;
+    VkImageUsageFlags usage = 0;
+    VkImage image = pl_vulkan_unwrap(gpu, tex, &vk_fmt, &usage);
+    REQUIRE(image);
+    REQUIRE(vk_fmt != VK_FORMAT_UNDEFINED);
+    REQUIRE(usage);
+    pl_tex_destroy(gpu, &tex);
+}
+
 static void vulkan_swapchain_tests(pl_vulkan vk, VkSurfaceKHR surf)
 {
     if (!surf)
@@ -79,19 +104,59 @@ static void vulkan_swapchain_tests(pl_vulkan vk, VkSurfaceKHR surf)
     // Attempt actually initializing the swapchain
     int w = 640, h = 480;
     REQUIRE(pl_swapchain_resize(sw, &w, &h));
+    REQUIRE_CMP(pl_swapchain_latency(sw), >=, 0, "d");
+    pl_swapchain_colorspace_hint(sw, &pl_color_space_srgb);
+
+    enum
+    {
+        IW = 16,
+        IH = 16
+    };
+    uint8_t src[IH][IW][4];
+    memset(src, 0x5A, sizeof(src));
+    for (int y = 0; y < IH; ++y)
+    {
+        for (int x = 0; x < IW; ++x)
+        {
+            src[y][x][3] = 255;
+        }
+    }
+    pl_fmt img_fmt = pl_find_named_fmt(gpu, "rgba8");
+    pl_tex img = NULL;
+    pl_renderer rr = pl_renderer_create(gpu->log, gpu);
+    REQUIRE(rr);
+    if (img_fmt)
+    {
+        img = pl_tex_create(
+            gpu, pl_tex_params(.w = IW, .h = IH, .format = img_fmt, .sampleable = true, .initial_data = src, ));
+    }
 
     for (int i = 0; i < 10; ++i)
     {
         struct pl_swapchain_frame frame;
         REQUIRE(pl_swapchain_start_frame(sw, &frame));
-        if (frame.fbo->params.blit_dst)
+        struct pl_frame target;
+        pl_frame_from_swapchain(&target, &frame);
+        if (img)
+        {
+            struct pl_frame image = {
+                .num_planes = 1,
+                .planes[0] =
+                    {
+                        .texture = img,
+                        .components = 4,
+                        .component_mapping = {0, 1, 2, 3},
+                    },
+                .repr = pl_color_repr_rgb,
+                .color = pl_color_space_srgb,
+                .crop = {0, 0, IW, IH},
+            };
+            REQUIRE(pl_render_image(rr, &image, &target, NULL));
+        }
+        else if (frame.fbo->params.blit_dst)
         {
             pl_tex_clear(gpu, frame.fbo, (float[4]){0});
         }
-
-        // TODO: test this with an actual pl_renderer instance
-        struct pl_frame target;
-        pl_frame_from_swapchain(&target, &frame);
 
         REQUIRE(pl_swapchain_submit_frame(sw));
         pl_swapchain_swap_buffers(sw);
@@ -105,6 +170,8 @@ static void vulkan_swapchain_tests(pl_vulkan vk, VkSurfaceKHR surf)
         }
     }
 
+    pl_renderer_destroy(&rr);
+    pl_tex_destroy(gpu, &img);
     pl_swapchain_destroy(&sw);
 }
 
@@ -252,6 +319,7 @@ int main()
         }
 
         gpu_shader_tests(vk->gpu);
+        vulkan_wrap_tests(vk);
         vulkan_swapchain_tests(vk, surf);
 
         // Print heap statistics

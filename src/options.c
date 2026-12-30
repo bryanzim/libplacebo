@@ -205,6 +205,7 @@ void pl_options_add_hook(pl_options opts, const struct pl_hook *hook)
     make_hooks_internal(opts);
     PL_ARRAY_APPEND(opts, p->hooks, hook);
     opts->params.hooks = p->hooks.elem;
+    opts->params.num_hooks = p->hooks.num;
 }
 
 void pl_options_insert_hook(pl_options opts, const struct pl_hook *hook, int idx)
@@ -213,6 +214,7 @@ void pl_options_insert_hook(pl_options opts, const struct pl_hook *hook, int idx
     make_hooks_internal(opts);
     PL_ARRAY_INSERT_AT(opts, p->hooks, idx, hook);
     opts->params.hooks = p->hooks.elem;
+    opts->params.num_hooks = p->hooks.num;
 }
 
 void pl_options_remove_hook_at(pl_options opts, int idx)
@@ -221,6 +223,7 @@ void pl_options_remove_hook_at(pl_options opts, int idx)
     make_hooks_internal(opts);
     PL_ARRAY_REMOVE_AT(p->hooks, idx);
     opts->params.hooks = p->hooks.elem;
+    opts->params.num_hooks = p->hooks.num;
 }
 
 // Options printing/parsing context

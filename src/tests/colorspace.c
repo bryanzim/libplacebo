@@ -3,6 +3,10 @@
 
 #include "utils.h"
 
+#include <libplacebo/shaders/colorspace.h>
+#include <libplacebo/shaders/icc.h>
+#include <libplacebo/utils/dolbyvision.h>
+
 #define PL_CLAMP(x, l, h) ((x) < (l) ? (l) : (x) > (h) ? (h) : (x))
 #define INT(x, s) lroundf(PL_CLAMP(x, 0, 1) * s)
 
@@ -743,6 +747,9 @@ int main()
 
     // These models should round-trip green
     TEST_CONE(pl_vision_normal, green);
+    TEST_CONE(pl_vision_deuteranopia, white);
+    TEST_CONE(pl_vision_tritanopia, white);
+    TEST_CONE(pl_vision_monochromacy, white);
 
     // Color adaptation tests
     struct pl_cie_xy d65 = pl_white_from_temp(6504);
@@ -895,4 +902,129 @@ int main()
     TEST_METADATA(bogus_vals, PL_HDR_METADATA_HDR10, PL_COLOR_HDR_BLACK, 10000, 0);
     TEST_METADATA(bogus_flip, PL_HDR_METADATA_HDR10, PL_COLOR_HDR_BLACK, 10000, 0);
     TEST_METADATA(bogus_sign, PL_HDR_METADATA_HDR10, PL_COLOR_HDR_BLACK, PL_COLOR_HLG_PEAK, 0);
+
+    REQUIRE(pl_hdr_metadata_equal(&pl_hdr_metadata_empty, &pl_hdr_metadata_empty));
+    REQUIRE(pl_hdr_metadata_contains(&pl_hdr_metadata_hdr10, PL_HDR_METADATA_HDR10));
+    REQUIRE_FEQ(pl_hdr_metadata_hdr10.max_luma, 10000.0f, 1e-3);
+    REQUIRE_CMP(pl_color_space_bt2020_hlg.primaries, ==, PL_COLOR_PRIM_BT_2020, "d");
+    REQUIRE_CMP(pl_color_space_bt2020_hlg.transfer, ==, PL_COLOR_TRC_HLG, "d");
+    REQUIRE(pl_color_space_is_hdr(&pl_color_space_bt2020_hlg));
+    REQUIRE_FEQ(pl_color_adjustment_neutral.contrast, 1.0f, 1e-7);
+    REQUIRE_FEQ(pl_color_adjustment_neutral.saturation, 1.0f, 1e-7);
+    REQUIRE_FEQ(pl_color_adjustment_neutral.gamma, 1.0f, 1e-7);
+    REQUIRE_FEQ(pl_color_adjustment_neutral.brightness, 0.0f, 1e-7);
+    REQUIRE(pl_hdr_metadata_equal(&hdr10plus.hdr, &hdr10plus.hdr));
+    REQUIRE(!pl_hdr_metadata_equal(&hdr10plus.hdr, &dovi.hdr));
+
+    struct pl_hdr_metadata merged = {0};
+    pl_hdr_metadata_merge(&merged, &hdr10plus.hdr);
+    REQUIRE(pl_hdr_metadata_equal(&merged, &hdr10plus.hdr));
+    pl_hdr_metadata_merge(&merged, &dovi.hdr);
+    REQUIRE_FEQ(merged.min_luma, hdr10plus.hdr.min_luma, 1e-6);
+    REQUIRE_FEQ(merged.max_luma, hdr10plus.hdr.max_luma, 1e-6);
+    REQUIRE_FEQ(merged.max_pq_y, dovi.hdr.max_pq_y, 1e-6);
+    REQUIRE_FEQ(merged.avg_pq_y, dovi.hdr.avg_pq_y, 1e-6);
+
+    struct pl_hdr_metadata rpu = hdr10plus.hdr;
+    pl_hdr_metadata_from_dovi_rpu(&rpu, NULL, 0);
+    REQUIRE(pl_hdr_metadata_equal(&rpu, &hdr10plus.hdr));
+    const uint8_t empty_rpu[1] = {0};
+    pl_hdr_metadata_from_dovi_rpu(&rpu, empty_rpu, 0);
+    REQUIRE(pl_hdr_metadata_equal(&rpu, &hdr10plus.hdr));
+
+    pl_matrix3x3 adapt = pl_get_adaptation_matrix(d65, d65);
+    for (int i = 0; i < 3; ++i)
+    {
+        for (int j = 0; j < 3; ++j)
+        {
+            REQUIRE_FEQ(adapt.m[i][j], i == j ? 1.0f : 0.0f, 1e-4);
+        }
+    }
+
+    struct pl_cie_xy daylight = pl_daylight_from_temp(6504);
+    struct pl_cie_xy blackbody = pl_blackbody_from_temp(6504);
+    REQUIRE(isfinite(daylight.x) && isfinite(daylight.y));
+    REQUIRE(isfinite(blackbody.x) && isfinite(blackbody.y));
+    REQUIRE(daylight.x > 0.0f && daylight.y > 0.0f);
+    REQUIRE(blackbody.x > 0.0f && blackbody.y > 0.0f);
+    REQUIRE(pl_cie_xy_equal(&daylight, &daylight));
+    REQUIRE(!pl_cie_xy_equal(&daylight, &blackbody) || (daylight.x == blackbody.x && daylight.y == blackbody.y));
+    struct pl_cie_xy from_xyz = pl_cie_from_XYZ(pl_cie_X(daylight), 1.0f, pl_cie_Z(daylight));
+    REQUIRE_FEQ(from_xyz.x, daylight.x, 1e-5);
+    REQUIRE_FEQ(from_xyz.y, daylight.y, 1e-5);
+
+    for (int i = 0; i < PL_COLOR_PRIM_COUNT; ++i)
+    {
+        REQUIRE(pl_color_primaries_names[i]);
+        REQUIRE_STREQ(pl_color_primaries_name(i), pl_color_primaries_names[i]);
+    }
+    for (int i = 0; i < PL_COLOR_SYSTEM_COUNT; ++i)
+    {
+        REQUIRE(pl_color_system_names[i]);
+        REQUIRE_STREQ(pl_color_system_name(i), pl_color_system_names[i]);
+    }
+    for (int i = 0; i < PL_COLOR_TRC_COUNT; ++i)
+    {
+        REQUIRE(pl_color_transfer_names[i]);
+        REQUIRE_STREQ(pl_color_transfer_name(i), pl_color_transfer_names[i]);
+    }
+
+    REQUIRE_CMP(pl_color_levels_guess(&pl_color_repr_rgb), ==, PL_COLOR_LEVELS_FULL, "d");
+    REQUIRE_CMP(pl_color_levels_guess(&pl_color_repr_hdtv), ==, PL_COLOR_LEVELS_LIMITED, "d");
+    REQUIRE_CMP(pl_color_repr_jpeg.sys, ==, PL_COLOR_SYSTEM_BT_601, "d");
+    REQUIRE_CMP(pl_color_repr_jpeg.levels, ==, PL_COLOR_LEVELS_FULL, "d");
+    REQUIRE_CMP(pl_color_repr_sdtv.levels, ==, PL_COLOR_LEVELS_LIMITED, "d");
+    REQUIRE_CMP(pl_color_repr_uhdtv.sys, ==, PL_COLOR_SYSTEM_BT_2020_NC, "d");
+    REQUIRE_CMP(pl_color_space_unknown.primaries, ==, PL_COLOR_PRIM_UNKNOWN, "d");
+    REQUIRE_CMP(pl_color_space_srgb.transfer, ==, PL_COLOR_TRC_SRGB, "d");
+    REQUIRE_CMP(pl_color_space_bt709.transfer, ==, PL_COLOR_TRC_BT_1886, "d");
+    REQUIRE_CMP(pl_color_space_hdr10.transfer, ==, PL_COLOR_TRC_PQ, "d");
+    REQUIRE(pl_color_space_is_hdr(&pl_color_space_hdr10));
+    REQUIRE_CMP(pl_color_space_monitor.primaries, ==, PL_COLOR_PRIM_BT_709, "d");
+    REQUIRE_CMP(pl_color_map_default_params.lut_size, >, 0, "d");
+    REQUIRE_FEQ(pl_color_map_high_quality_params.contrast_recovery, 0.30f, 1e-6);
+    REQUIRE_CMP(pl_icc_default_params.intent, ==, PL_INTENT_RELATIVE_COLORIMETRIC, "d");
+    struct pl_color_repr forced = pl_color_repr_hdtv;
+    forced.levels = PL_COLOR_LEVELS_FULL;
+    REQUIRE_CMP(pl_color_levels_guess(&forced), ==, PL_COLOR_LEVELS_FULL, "d");
+
+    struct pl_bit_encoding bits_a = {.sample_depth = 10, .color_depth = 10};
+    struct pl_bit_encoding bits_b = bits_a;
+    REQUIRE(pl_bit_encoding_equal(&bits_a, &bits_b));
+    bits_b.bit_shift = 6;
+    REQUIRE(!pl_bit_encoding_equal(&bits_a, &bits_b));
+
+    REQUIRE(pl_raw_primaries_equal(bt709, bt709));
+    REQUIRE(!pl_raw_primaries_equal(bt709, bt2020));
+    struct pl_raw_primaries merged_prim = {0};
+    pl_raw_primaries_merge(&merged_prim, bt709);
+    REQUIRE(pl_raw_primaries_equal(&merged_prim, bt709));
+
+    struct pl_color_space inferred = {0};
+    pl_color_space_infer_ref(&inferred, &pl_color_space_bt709);
+    REQUIRE_CMP(inferred.primaries, ==, PL_COLOR_PRIM_BT_709, "d");
+    REQUIRE_CMP(inferred.transfer, ==, PL_COLOR_TRC_BT_1886, "d");
+
+    struct pl_color_space map_src = {0};
+    struct pl_color_space map_dst = pl_color_space_srgb;
+    pl_color_space_infer_map(&map_src, &map_dst);
+    REQUIRE(map_src.primaries);
+    REQUIRE(map_src.transfer);
+    REQUIRE(map_dst.primaries);
+    REQUIRE(map_dst.transfer);
+
+    static const uint8_t icc_bytes[] = {1, 2, 3, 4};
+    struct pl_icc_profile icc_a = {.data = icc_bytes, .len = sizeof(icc_bytes)};
+    struct pl_icc_profile icc_b = icc_a;
+    pl_icc_profile_compute_signature(&icc_a);
+    pl_icc_profile_compute_signature(&icc_b);
+    REQUIRE(icc_a.signature);
+    REQUIRE(pl_icc_profile_equal(&icc_a, &icc_b));
+    icc_b.signature ^= 1;
+    REQUIRE(!pl_icc_profile_equal(&icc_a, &icc_b));
+    struct pl_icc_profile empty_a = {0};
+    struct pl_icc_profile empty_b = {.signature = 123};
+    REQUIRE(pl_icc_profile_equal(&empty_a, &empty_b));
+    pl_icc_profile_compute_signature(&empty_b);
+    REQUIRE_CMP(empty_b.signature, ==, 0, PRIu64);
 }

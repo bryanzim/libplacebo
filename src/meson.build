@@ -144,6 +144,7 @@ tests = [
   'filters.c',
   'scene.c',
   'options.c',
+  'queue.c',
   'string.c',
   'tone_mapping.c',
   'utils.c',

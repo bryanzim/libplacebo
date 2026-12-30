@@ -187,5 +187,64 @@ int main()
         free(tmp);
     }
 
+    params.input_min = pl_hdr_rescale(PL_HDR_NITS, params.input_scaling, 0.005);
+    params.input_max = pl_hdr_rescale(PL_HDR_NITS, params.input_scaling, 1000.0);
+    params.output_min = pl_hdr_rescale(PL_HDR_NORM, params.output_scaling, 0.001);
+    params.output_max = pl_hdr_rescale(PL_HDR_NORM, params.output_scaling, 1.0);
+    params.function = &pl_tone_map_clip;
+    pl_tone_map_params_infer(&params);
+    REQUIRE(!pl_tone_map_params_noop(&params));
+
+    struct pl_tone_map_params same = params;
+    REQUIRE(pl_tone_map_params_equal(&params, &same));
+    same.function = &pl_tone_map_spline;
+    REQUIRE(!pl_tone_map_params_equal(&params, &same));
+
+    float sample_x = params.input_min + 0.5f * (params.input_max - params.input_min);
+    float sampled = pl_tone_map_sample(sample_x, &params);
+    REQUIRE(isfinite(sampled));
+    static float sample_lut[32];
+    params.lut_size = PL_ARRAY_SIZE(sample_lut);
+    pl_tone_map_generate(sample_lut, &params);
+    REQUIRE_FEQ(sampled, sample_lut[PL_ARRAY_SIZE(sample_lut) / 2], 2e-2);
+
+    struct pl_tone_map_params noop = params;
+    noop.output_min = noop.input_min;
+    noop.output_max = noop.input_max;
+    noop.output_scaling = noop.input_scaling;
+    REQUIRE(pl_tone_map_params_noop(&noop));
+
+    struct pl_tone_map_params inferred = {0};
+    pl_tone_map_params_infer(&inferred);
+    REQUIRE(inferred.function == &pl_tone_map_clip);
+
+    struct pl_gamut_map_params gamut_a =
+        *pl_gamut_map_params(.function = &pl_gamut_map_clip, .input_gamut = *pl_raw_primaries_get(PL_COLOR_PRIM_BT_709),
+                             .output_gamut = *pl_raw_primaries_get(PL_COLOR_PRIM_BT_709),
+                             .max_luma = pl_hdr_rescale(PL_HDR_NITS, PL_HDR_PQ, 100.0f), );
+    struct pl_gamut_map_params gamut_b = gamut_a;
+    REQUIRE(pl_gamut_map_params_equal(&gamut_a, &gamut_b));
+    REQUIRE(pl_gamut_map_params_noop(&gamut_a));
+    gamut_b.output_gamut = *pl_raw_primaries_get(PL_COLOR_PRIM_BT_2020);
+    REQUIRE(!pl_gamut_map_params_equal(&gamut_a, &gamut_b));
+    gamut_b.function = &pl_gamut_map_perceptual;
+    gamut_b.input_gamut = *pl_raw_primaries_get(PL_COLOR_PRIM_BT_2020);
+    gamut_b.output_gamut = *pl_raw_primaries_get(PL_COLOR_PRIM_BT_709);
+    REQUIRE(!pl_gamut_map_params_noop(&gamut_b));
+
+    for (int i = 0; i < pl_num_tone_map_functions; ++i)
+    {
+        const struct pl_tone_map_function *fun = pl_tone_map_functions[i];
+        REQUIRE(pl_find_tone_map_function(fun->name) == fun);
+    }
+    REQUIRE(!pl_find_tone_map_function("not-a-tone-map"));
+
+    for (int i = 0; i < pl_num_gamut_map_functions; ++i)
+    {
+        const struct pl_gamut_map_function *fun = pl_gamut_map_functions[i];
+        REQUIRE(pl_find_gamut_map_function(fun->name) == fun);
+    }
+    REQUIRE(!pl_find_gamut_map_function("not-a-gamut-map"));
+
     pl_log_destroy(&log);
 }

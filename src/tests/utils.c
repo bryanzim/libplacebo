@@ -3,6 +3,7 @@
 
 #include "gpu.h"
 
+#include <libplacebo/gpu.h>
 #include <libplacebo/utils/upload.h>
 
 int main()
@@ -163,4 +164,70 @@ int main()
         var.dim_a = 100;
         REQUIRE_STREQ(nvar->glsl_name, pl_var_glsl_type_name(var));
     }
+
+    struct pl_color_repr grain_repr = pl_color_repr_rgb;
+    struct pl_film_grain_params grain = {
+        .repr = &grain_repr,
+        .components = 3,
+        .component_mapping = {0, 1, 2},
+    };
+    REQUIRE(!pl_needs_film_grain(&grain));
+    grain.data.type = PL_FILM_GRAIN_AV1;
+    REQUIRE(!pl_needs_film_grain(&grain));
+    grain.data.params.av1 = av1_grain_data;
+    REQUIRE(pl_needs_film_grain(&grain));
+    grain.data.type = PL_FILM_GRAIN_H274;
+    grain.data.params.h274 = (struct pl_h274_grain_data){0};
+    REQUIRE(!pl_needs_film_grain(&grain));
+    grain.data.params.h274 = h274_grain_data;
+    REQUIRE(pl_needs_film_grain(&grain));
+
+    REQUIRE_CMP(pl_var_type_size(PL_VAR_FLOAT), ==, sizeof(float), "zu");
+    REQUIRE_CMP(pl_var_type_size(PL_VAR_SINT), ==, sizeof(int), "zu");
+    REQUIRE_CMP(pl_var_type_size(PL_VAR_UINT), ==, sizeof(unsigned int), "zu");
+    struct pl_var vec4 = pl_var_vec4("v");
+    REQUIRE_CMP(vec4.dim_v, ==, 4, "d");
+    REQUIRE_CMP(pl_var_mat4("m").dim_m, ==, 4, "d");
+    REQUIRE_CMP(pl_var_ivec3("i").type, ==, PL_VAR_SINT, "d");
+    REQUIRE_CMP(pl_var_uvec2("u").type, ==, PL_VAR_UINT, "d");
+    REQUIRE_CMP(pl_var_int("i").type, ==, PL_VAR_SINT, "d");
+    REQUIRE_CMP(pl_var_ivec2("i2").dim_v, ==, 2, "d");
+    REQUIRE_CMP(pl_var_ivec4("i4").dim_v, ==, 4, "d");
+    REQUIRE_CMP(pl_var_uint("u").type, ==, PL_VAR_UINT, "d");
+    REQUIRE_CMP(pl_var_uvec3("u3").dim_v, ==, 3, "d");
+    REQUIRE_CMP(pl_var_uvec4("u4").dim_v, ==, 4, "d");
+    REQUIRE_CMP(pl_var_mat2x3("m23").dim_v, ==, 3, "d");
+    REQUIRE_CMP(pl_var_mat2x3("m23").dim_m, ==, 2, "d");
+    REQUIRE_CMP(pl_var_mat2x4("m24").dim_v, ==, 4, "d");
+    REQUIRE_CMP(pl_var_mat3x4("m34").dim_m, ==, 3, "d");
+    REQUIRE_CMP(pl_var_mat4x2("m42").dim_v, ==, 2, "d");
+    REQUIRE_CMP(pl_var_mat4x3("m43").dim_v, ==, 3, "d");
+    REQUIRE_STREQ(pl_desc_access_glsl_name(PL_DESC_ACCESS_READONLY), "readonly");
+    REQUIRE_STREQ(pl_desc_access_glsl_name(PL_DESC_ACCESS_WRITEONLY), "writeonly");
+    REQUIRE_STREQ(pl_desc_access_glsl_name(PL_DESC_ACCESS_READWRITE), "");
+
+    struct pl_plane_data from_comps = {0};
+    pl_plane_data_from_comps(&from_comps, (int[4]){8, 8, 8, 8}, (int[4]){0, 8, 16, 24});
+    REQUIRE_CMP(from_comps.component_size[0], ==, 8, "d");
+    REQUIRE_CMP(from_comps.component_map[0], ==, 0, "d");
+    REQUIRE_CMP(from_comps.component_map[3], ==, 3, "d");
+    REQUIRE_CMP(from_comps.component_pad[1], ==, 0, "d");
+
+    layout = pl_var_host_layout(4, &vec3);
+    REQUIRE_CMP(layout.offset, ==, 4, "zu");
+    REQUIRE_CMP(layout.stride, ==, 3 * sizeof(float), "zu");
+    REQUIRE_CMP(layout.size, ==, 3 * sizeof(float), "zu");
+
+    float src_vec[3] = {1.0f, 2.0f, 3.0f};
+    float dst_vec[4] = {0};
+    struct pl_var_layout host = pl_var_host_layout(0, &vec3);
+    struct pl_var_layout packed = pl_std140_layout(0, &vec3);
+    memcpy_layout(dst_vec, packed, src_vec, host);
+    REQUIRE_FEQ(dst_vec[0], 1.0f, 1e-6);
+    REQUIRE_FEQ(dst_vec[1], 2.0f, 1e-6);
+    REQUIRE_FEQ(dst_vec[2], 3.0f, 1e-6);
+    float roundtrip[3] = {0};
+    memcpy_layout(roundtrip, host, dst_vec, packed);
+    REQUIRE_FEQ(roundtrip[0], 1.0f, 1e-6);
+    REQUIRE_FEQ(roundtrip[2], 3.0f, 1e-6);
 }

@@ -2,6 +2,7 @@
 #include "utils.h"
 
 #include <libplacebo/filters.h>
+#include <libplacebo/renderer.h>
 
 int main()
 {
@@ -100,6 +101,60 @@ int main()
 
         pl_filter_free(&flt);
     }
+
+    for (int i = 0; i < pl_num_filter_functions; ++i)
+    {
+        const struct pl_filter_function *fun = pl_filter_functions[i];
+        REQUIRE(pl_find_filter_function(fun->name) == fun);
+        REQUIRE(pl_filter_function_eq(fun, fun));
+    }
+    REQUIRE(!pl_find_filter_function("not-a-filter"));
+    REQUIRE(!pl_filter_function_eq(&pl_filter_function_box, &pl_filter_function_triangle));
+
+    for (int c = 0; c < pl_num_filter_configs; ++c)
+    {
+        const struct pl_filter_config *conf = pl_filter_configs[c];
+        REQUIRE(pl_find_filter_config(conf->name, 0) == conf);
+        REQUIRE(pl_filter_config_eq(conf, conf));
+    }
+    REQUIRE(!pl_find_filter_config("not-a-config", 0));
+    REQUIRE(!pl_filter_config_eq(&pl_filter_box, &pl_filter_bilinear));
+
+    for (int i = 0; i < pl_num_filter_presets; ++i)
+    {
+        const struct pl_filter_preset *preset = &pl_filter_presets[i];
+        REQUIRE(pl_find_filter_preset(preset->name) == preset);
+    }
+    REQUIRE(!pl_find_filter_preset("not-a-preset"));
+
+    for (int i = 0; i < pl_num_filter_function_presets; ++i)
+    {
+        const struct pl_filter_function_preset *preset = &pl_filter_function_presets[i];
+        REQUIRE(pl_find_filter_function_preset(preset->name) == preset);
+        REQUIRE(preset->function || !strcmp(preset->name, "none"));
+    }
+    REQUIRE(!pl_find_filter_function_preset("not-a-function-preset"));
+    REQUIRE_FEQ(pl_filter_sample(&pl_filter_box, 0.0), 1.0, 1e-7);
+    REQUIRE_FEQ(pl_filter_sample(&pl_filter_box, 2.0), 0.0, 1e-7);
+
+    REQUIRE_CMP(pl_num_frame_mixers, >, 0, "d");
+    for (int i = 0; i < pl_num_frame_mixers; ++i)
+    {
+        REQUIRE(pl_frame_mixers[i].name);
+        REQUIRE(pl_frame_mixers[i].filter || !strcmp(pl_frame_mixers[i].name, "none"));
+    }
+    REQUIRE(!pl_frame_mixers[pl_num_frame_mixers].name);
+    REQUIRE_CMP(pl_num_scale_filters, >, 0, "d");
+    for (int i = 0; i < pl_num_scale_filters; ++i)
+    {
+        REQUIRE(pl_scale_filters[i].name);
+        REQUIRE(pl_scale_filters[i].filter || !strcmp(pl_scale_filters[i].name, "none"));
+    }
+    REQUIRE(!pl_scale_filters[pl_num_scale_filters].name);
+
+    REQUIRE(pl_find_filter_config("bilinear", PL_FILTER_UPSCALING) ||
+            pl_find_filter_config("bilinear", PL_FILTER_DOWNSCALING));
+    REQUIRE(!pl_find_filter_config("ewa_lanczos", PL_FILTER_FRAME_MIXING) || pl_find_filter_config("ewa_lanczos", 0));
 
     pl_log_destroy(&log);
 }
