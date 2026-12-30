@@ -15,16 +15,16 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-#include <ctype.h>
-
 #include "shaders.h"
 
 #include <libplacebo/shaders/lut.h>
 
+#include <ctype.h>
+#include <math.h>
+
 static inline bool isnumeric(char c)
 {
-    return (c >= '0' && c <= '9') || c == '-';
+    return ((c >= '0') && (c <= '9')) || (c == '-');
 }
 
 void pl_lut_free(struct pl_custom_lut **lut)
@@ -35,32 +35,39 @@ void pl_lut_free(struct pl_custom_lut **lut)
 struct pl_custom_lut *pl_lut_parse_cube(pl_log log, const char *cstr, size_t cstr_len)
 {
     struct pl_custom_lut *lut = pl_zalloc_ptr(NULL, lut);
-    pl_str str = (pl_str) { (uint8_t *) cstr, cstr_len };
+    pl_str str = (pl_str){(uint8_t *)cstr, cstr_len};
     lut->signature = pl_str_hash(str);
     int entries = 0;
 
-    float min[3] = { 0.0, 0.0, 0.0 };
-    float max[3] = { 1.0, 1.0, 1.0 };
+    float min[3] = {0.0, 0.0, 0.0};
+    float max[3] = {1.0, 1.0, 1.0};
 
     // Parse header
-    while (str.len && !isnumeric(str.buf[0])) {
+    while (str.len && !isnumeric(str.buf[0]))
+    {
         pl_str line = pl_str_strip(pl_str_getline(str, &str));
         if (!line.len)
-            continue; // skip empty line
+        {
+            continue;
+        } // skip empty line
 
-        if (pl_str_eatstart0(&line, "TITLE")) {
+        if (pl_str_eatstart0(&line, "TITLE"))
+        {
             pl_info(log, "Loading LUT: %.*s", PL_STR_FMT(pl_str_strip(line)));
             continue;
         }
 
-        if (pl_str_eatstart0(&line, "LUT_3D_SIZE")) {
+        if (pl_str_eatstart0(&line, "LUT_3D_SIZE"))
+        {
             line = pl_str_strip(line);
             int size;
-            if (!pl_str_parse_int(line, &size)) {
+            if (!pl_str_parse_int(line, &size))
+            {
                 pl_err(log, "Failed parsing dimension '%.*s'", PL_STR_FMT(line));
                 goto error;
             }
-            if (size <= 0 || size > 1024) {
+            if ((size <= 0) || (size > 1024))
+            {
                 pl_err(log, "Invalid 3DLUT size: %dx%dx%d", size, size, size);
                 goto error;
             }
@@ -70,14 +77,17 @@ struct pl_custom_lut *pl_lut_parse_cube(pl_log log, const char *cstr, size_t cst
             continue;
         }
 
-        if (pl_str_eatstart0(&line, "LUT_1D_SIZE")) {
+        if (pl_str_eatstart0(&line, "LUT_1D_SIZE"))
+        {
             line = pl_str_strip(line);
             int size;
-            if (!pl_str_parse_int(line, &size)) {
+            if (!pl_str_parse_int(line, &size))
+            {
                 pl_err(log, "Failed parsing dimension '%.*s'", PL_STR_FMT(line));
                 goto error;
             }
-            if (size <= 0 || size > 65536) {
+            if ((size <= 0) || (size > 65536))
+            {
                 pl_err(log, "Invalid 1DLUT size: %d", size);
                 goto error;
             }
@@ -88,11 +98,11 @@ struct pl_custom_lut *pl_lut_parse_cube(pl_log log, const char *cstr, size_t cst
             continue;
         }
 
-        if (pl_str_eatstart0(&line, "DOMAIN_MIN")) {
+        if (pl_str_eatstart0(&line, "DOMAIN_MIN"))
+        {
             line = pl_str_strip(line);
             if (!pl_str_parse_float(pl_str_split_char(line, ' ', &line), &min[0]) ||
-                !pl_str_parse_float(pl_str_split_char(line, ' ', &line), &min[1]) ||
-                !pl_str_parse_float(line, &min[2]))
+                !pl_str_parse_float(pl_str_split_char(line, ' ', &line), &min[1]) || !pl_str_parse_float(line, &min[2]))
             {
                 pl_err(log, "Failed parsing domain: '%.*s'", PL_STR_FMT(line));
                 goto error;
@@ -100,11 +110,11 @@ struct pl_custom_lut *pl_lut_parse_cube(pl_log log, const char *cstr, size_t cst
             continue;
         }
 
-        if (pl_str_eatstart0(&line, "DOMAIN_MAX")) {
+        if (pl_str_eatstart0(&line, "DOMAIN_MAX"))
+        {
             line = pl_str_strip(line);
             if (!pl_str_parse_float(pl_str_split_char(line, ' ', &line), &max[0]) ||
-                !pl_str_parse_float(pl_str_split_char(line, ' ', &line), &max[1]) ||
-                !pl_str_parse_float(line, &max[2]))
+                !pl_str_parse_float(pl_str_split_char(line, ' ', &line), &max[1]) || !pl_str_parse_float(line, &max[2]))
             {
                 pl_err(log, "Failed parsing domain: '%.*s'", PL_STR_FMT(line));
                 goto error;
@@ -112,22 +122,25 @@ struct pl_custom_lut *pl_lut_parse_cube(pl_log log, const char *cstr, size_t cst
             continue;
         }
 
-        if (pl_str_eatstart0(&line, "#")) {
-            pl_debug(log, "Unhandled .cube comment: %.*s",
-                     PL_STR_FMT(pl_str_strip(line)));
+        if (pl_str_eatstart0(&line, "#"))
+        {
+            pl_debug(log, "Unhandled .cube comment: %.*s", PL_STR_FMT(pl_str_strip(line)));
             continue;
         }
 
         pl_warn(log, "Unhandled .cube line: %.*s", PL_STR_FMT(pl_str_strip(line)));
     }
 
-    if (!entries) {
+    if (!entries)
+    {
         pl_err(log, "Missing LUT size specification?");
         goto error;
     }
 
-    for (int i = 0; i < 3; i++) {
-        if (max[i] - min[i] < 1e-6) {
+    for (int i = 0; i < 3; ++i)
+    {
+        if (max[i] - min[i] < 1e-6)
+        {
             pl_err(log, "Invalid domain range: [%f, %f]", min[i], max[i]);
             goto error;
         }
@@ -138,29 +151,40 @@ struct pl_custom_lut *pl_lut_parse_cube(pl_log log, const char *cstr, size_t cst
 
     // Parse LUT body
     pl_clock_t start = pl_clock_now();
-    for (int n = 0; n < entries; n++) {
-        for (int c = 0; c < 3; c++) {
-            static const char * const digits = "0123456789.-+e";
+    for (int n = 0; n < entries; ++n)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            static const char *const digits = "0123456789.-+e";
 
             // Extract valid digit sequence
             size_t len = pl_strspn(str, digits);
-            pl_str entry = (pl_str) { str.buf, len };
+            pl_str entry = (pl_str){str.buf, len};
             str.buf += len;
             str.len -= len;
 
-            if (!entry.len) {
-                if (!str.len) {
-                    pl_err(log, "Failed parsing LUT: Unexpected EOF, expected "
-                           "%d entries, got %d", entries * 3, n * 3 + c + 1);
-                } else {
-                    pl_err(log, "Failed parsing LUT: Unexpected '%c', expected "
-                           "digit", str.buf[0]);
+            if (!entry.len)
+            {
+                if (!str.len)
+                {
+                    pl_err(log,
+                           "Failed parsing LUT: Unexpected EOF, expected "
+                           "%d entries, got %d",
+                           entries * 3, n * 3 + c + 1);
+                }
+                else
+                {
+                    pl_err(log,
+                           "Failed parsing LUT: Unexpected '%c', expected "
+                           "digit",
+                           str.buf[0]);
                 }
                 goto error;
             }
 
             float num;
-            if (!pl_str_parse_float(entry, &num)) {
+            if (!pl_str_parse_float(entry, &num))
+            {
                 pl_err(log, "Failed parsing float value '%.*s'", PL_STR_FMT(entry));
                 goto error;
             }
@@ -175,7 +199,9 @@ struct pl_custom_lut *pl_lut_parse_cube(pl_log log, const char *cstr, size_t cst
 
     str = pl_str_strip(str);
     if (str.len)
+    {
         pl_warn(log, "Extra data after LUT?... ignoring '%c'", str.buf[0]);
+    }
 
     pl_log_cpu_time(log, start, pl_clock_now(), "parsing .cube LUT");
     return lut;
@@ -194,9 +220,12 @@ static void fill_lut(void *datap, const struct sh_lut_params *params)
     int dim_b = PL_DEF(params->depth, 1);
 
     float *data = datap;
-    for (int b = 0; b < dim_b; b++) {
-        for (int g = 0; g < dim_g; g++) {
-            for (int r = 0; r < dim_r; r++) {
+    for (int b = 0; b < dim_b; ++b)
+    {
+        for (int g = 0; g < dim_g; ++g)
+        {
+            for (int r = 0; r < dim_r; ++r)
+            {
                 size_t offset = (b * dim_g + g) * dim_r + r;
                 const float *src = &lut->data[offset * 3];
                 float *dst = &data[offset * 4];
@@ -209,40 +238,46 @@ static void fill_lut(void *datap, const struct sh_lut_params *params)
     }
 }
 
-void pl_shader_custom_lut(pl_shader sh, const struct pl_custom_lut *lut,
-                          pl_shader_obj *lut_state)
+void pl_shader_custom_lut(pl_shader sh, const struct pl_custom_lut *lut, pl_shader_obj *lut_state)
 {
     if (!lut)
-        return;
-
-    int dims;
-    if (lut->size[0] > 0 && lut->size[1] > 0 && lut->size[2] > 0) {
-        dims = 3;
-    } else if (lut->size[0] > 0 && !lut->size[1] && !lut->size[2]) {
-        dims = 1;
-    } else {
-        SH_FAIL(sh, "Invalid dimensions %dx%dx%d for pl_custom_lut, must be 1D "
-                "or 3D!", lut->size[0], lut->size[1], lut->size[2]);
+    {
         return;
     }
 
+    int dims;
+    if ((lut->size[0] > 0) && (lut->size[1] > 0) && (lut->size[2] > 0))
+    {
+        dims = 3;
+    }
+    else
+    {
+        if ((lut->size[0] > 0) && !lut->size[1] && !lut->size[2])
+        {
+            dims = 1;
+        }
+        else
+        {
+            SH_FAIL(sh,
+                    "Invalid dimensions %dx%dx%d for pl_custom_lut, must be 1D "
+                    "or 3D!",
+                    lut->size[0], lut->size[1], lut->size[2]);
+            return;
+        }
+    }
+
     if (!sh_require(sh, PL_SHADER_SIG_COLOR, 0, 0))
+    {
         return;
+    }
 
-    ident_t fun = sh_lut(sh, sh_lut_params(
-        .object     = lut_state,
-        .var_type   = PL_VAR_FLOAT,
-        .method     = SH_LUT_TETRAHEDRAL,
-        .width      = lut->size[0],
-        .height     = lut->size[1],
-        .depth      = lut->size[2],
-        .comps      = 4, // for better texel alignment
-        .signature  = lut->signature,
-        .fill       = fill_lut,
-        .priv       = (void *) lut,
-    ));
+    ident_t fun = sh_lut(sh, sh_lut_params(.object = lut_state, .var_type = PL_VAR_FLOAT, .method = SH_LUT_TETRAHEDRAL,
+                                           .width = lut->size[0], .height = lut->size[1], .depth = lut->size[2],
+                                           .comps = 4, // for better texel alignment
+                                           .signature = lut->signature, .fill = fill_lut, .priv = (void *)lut, ));
 
-    if (!fun) {
+    if (!fun)
+    {
         SH_FAIL(sh, "pl_shader_custom_lut: failed generating LUT object");
         return;
     }
@@ -250,14 +285,16 @@ void pl_shader_custom_lut(pl_shader sh, const struct pl_custom_lut *lut,
     GLSL("// pl_shader_custom_lut \n");
 
     static const pl_matrix3x3 zero = {0};
-    if (memcmp(&lut->shaper_in, &zero, sizeof(zero)) != 0) {
+    if (memcmp(&lut->shaper_in, &zero, sizeof(zero)) != 0)
+    {
         GLSL("color.rgb = "$" * color.rgb; \n", sh_var(sh, (struct pl_shader_var) {
             .var = pl_var_mat3("shaper_in"),
             .data = PL_TRANSPOSE_3X3(lut->shaper_in.m),
         }));
     }
 
-    switch (dims) {
+    switch (dims)
+    {
     case 1:
         sh_describe(sh, "custom 1DLUT");
         GLSL("color.rgb = vec3("$"(color.r).r,  \n"
@@ -271,7 +308,8 @@ void pl_shader_custom_lut(pl_shader sh, const struct pl_custom_lut *lut,
         break;
     }
 
-    if (memcmp(&lut->shaper_out, &zero, sizeof(zero)) != 0) {
+    if (memcmp(&lut->shaper_out, &zero, sizeof(zero)) != 0)
+    {
         GLSL("color.rgb = "$" * color.rgb; \n", sh_var(sh, (struct pl_shader_var) {
             .var = pl_var_mat3("shaper_out"),
             .data = PL_TRANSPOSE_3X3(lut->shaper_out.m),
@@ -294,7 +332,8 @@ static ident_t texel_scale(pl_shader sh, int lut_size, bool normalized)
     return name;
 }
 
-struct sh_lut_obj {
+struct sh_lut_obj
+{
     enum sh_lut_type type;
     enum sh_lut_method method;
     enum pl_var_type vartype;
@@ -316,7 +355,7 @@ static void sh_lut_uninit(pl_gpu gpu, void *ptr)
     pl_free(lut->str.buf);
     pl_free(lut->data);
 
-    *lut = (struct sh_lut_obj) {0};
+    *lut = (struct sh_lut_obj){0};
 }
 
 // Maximum number of floats to embed as a literal array (when using SH_LUT_AUTO)
@@ -326,45 +365,50 @@ static void sh_lut_uninit(pl_gpu gpu, void *ptr)
 ident_t sh_lut(pl_shader sh, const struct sh_lut_params *params)
 {
     pl_gpu gpu = SH_GPU(sh);
-    pl_cache_obj obj = { .key = CACHE_KEY_SH_LUT ^ params->signature };
+    pl_cache_obj obj = {.key = CACHE_KEY_SH_LUT ^ params->signature};
 
     const enum pl_var_type vartype = params->var_type;
     pl_assert(vartype != PL_VAR_INVALID);
-    pl_assert(params->method == SH_LUT_NONE || vartype == PL_VAR_FLOAT);
-    pl_assert(params->width > 0 && params->height >= 0 && params->depth >= 0);
+    pl_assert((params->method == SH_LUT_NONE) || (vartype == PL_VAR_FLOAT));
+    pl_assert((params->width > 0) && (params->height >= 0) && (params->depth >= 0));
     pl_assert(params->comps > 0);
     pl_assert(!params->cache || params->signature);
 
-    int sizes[] = { params->width, params->height, params->depth };
+    int sizes[] = {params->width, params->height, params->depth};
     int size = params->width * PL_DEF(params->height, 1) * PL_DEF(params->depth, 1);
     int dims = params->depth ? 3 : params->height ? 2 : 1;
     enum sh_lut_method method = params->method;
-    if (method == SH_LUT_TETRAHEDRAL && dims != 3)
+    if ((method == SH_LUT_TETRAHEDRAL) && (dims != 3))
+    {
         method = SH_LUT_LINEAR;
-    if (method == SH_LUT_CUBIC && dims != 3)
+    }
+    if ((method == SH_LUT_CUBIC) && (dims != 3))
+    {
         method = SH_LUT_LINEAR;
+    }
 
     int texdim = 0;
     uint32_t max_tex_dim[] = {
         gpu ? gpu->limits.max_tex_1d_dim : 0,
         gpu ? gpu->limits.max_tex_2d_dim : 0,
-        (gpu && gpu->glsl.version > 100) ? gpu->limits.max_tex_3d_dim : 0,
+        (gpu && (gpu->glsl.version > 100)) ? gpu->limits.max_tex_3d_dim : 0,
     };
 
-    struct sh_lut_obj *lut = SH_OBJ(sh, params->object, PL_SHADER_OBJ_LUT,
-                                    struct sh_lut_obj, sh_lut_uninit);
+    struct sh_lut_obj *lut = SH_OBJ(sh, params->object, PL_SHADER_OBJ_LUT, struct sh_lut_obj, sh_lut_uninit);
 
     if (!lut)
+    {
         return NULL_IDENT;
+    }
 
-    bool update = params->update || lut->signature != params->signature ||
-                  vartype != lut->vartype || params->fmt != lut->fmt ||
-                  params->width != lut->width || params->height != lut->height ||
-                  params->depth != lut->depth || params->comps != lut->comps ||
-                  method != lut->method;
+    bool update = params->update || (lut->signature != params->signature) || (vartype != lut->vartype) ||
+                  (params->fmt != lut->fmt) || (params->width != lut->width) || (params->height != lut->height) ||
+                  (params->depth != lut->depth) || (params->comps != lut->comps) || (method != lut->method);
 
     if (lut->error && !update)
-        return NULL_IDENT; // suppress error spam until something changes
+    {
+        return NULL_IDENT;
+    } // suppress error spam until something changes
 
     // Record the request before anything can fail, so that a failed request
     // is only retried once its parameters change
@@ -379,97 +423,129 @@ ident_t sh_lut(pl_shader sh, const struct sh_lut_params *params)
 
     // Try picking the right number of dimensions for the texture LUT. This
     // allows e.g. falling back to 2D textures if 1D textures are unsupported.
-    for (int d = dims; d <= PL_ARRAY_SIZE(max_tex_dim); d++) {
+    for (int d = dims; d <= PL_ARRAY_SIZE(max_tex_dim); ++d)
+    {
         // For a given dimension to be compatible, all coordinates need to be
         // within the maximum texture size for that dimension
-        for (int i = 0; i < d; i++) {
+        for (int i = 0; i < d; ++i)
+        {
             if (sizes[i] > max_tex_dim[d - 1])
+            {
                 goto next_dim;
+            }
         }
 
         // All dimensions are compatible, so pick this texture dimension
         texdim = d;
         break;
 
-next_dim: ; // `continue` out of the inner loop
+    next_dim:; // `continue` out of the inner loop
     }
 
     static const enum pl_fmt_type fmt_type[PL_VAR_TYPE_COUNT] = {
-        [PL_VAR_SINT]   = PL_FMT_SINT,
-        [PL_VAR_UINT]   = PL_FMT_UINT,
-        [PL_VAR_FLOAT]  = PL_FMT_FLOAT,
+        [PL_VAR_SINT] = PL_FMT_SINT,
+        [PL_VAR_UINT] = PL_FMT_UINT,
+        [PL_VAR_FLOAT] = PL_FMT_FLOAT,
     };
 
     enum pl_fmt_caps texcaps = PL_FMT_CAP_SAMPLEABLE;
-    bool is_linear = method == SH_LUT_LINEAR || method == SH_LUT_CUBIC;
+    bool is_linear = (method == SH_LUT_LINEAR) || (method == SH_LUT_CUBIC);
     if (is_linear)
+    {
         texcaps |= PL_FMT_CAP_LINEAR;
+    }
 
     pl_fmt texfmt = params->fmt;
-    if (texfmt) {
+    if (texfmt)
+    {
         bool ok;
-        switch (texfmt->type) {
+        switch (texfmt->type)
+        {
         case PL_FMT_SINT: ok = vartype == PL_VAR_SINT; break;
         case PL_FMT_UINT: ok = vartype == PL_VAR_UINT; break;
-        default:          ok = vartype == PL_VAR_FLOAT; break;
+        default: ok = vartype == PL_VAR_FLOAT; break;
         }
 
-        if (!ok) {
-            PL_ERR(sh, "Specified texture format '%s' does not match LUT "
-                   "data type!", texfmt->name);
+        if (!ok)
+        {
+            PL_ERR(sh,
+                   "Specified texture format '%s' does not match LUT "
+                   "data type!",
+                   texfmt->name);
             goto error;
         }
 
-        if (~texfmt->caps & texcaps) {
-            PL_ERR(sh, "Specified texture format '%s' does not match "
-                   "required capabilities 0x%x!\n", texfmt->name, texcaps);
+        if (~texfmt->caps & texcaps)
+        {
+            PL_ERR(sh,
+                   "Specified texture format '%s' does not match "
+                   "required capabilities 0x%x!\n",
+                   texfmt->name, texcaps);
             goto error;
         }
     }
 
-    if (texdim && !texfmt) {
-        texfmt = pl_find_fmt(gpu, fmt_type[vartype], params->comps,
-                             vartype == PL_VAR_FLOAT ? 16 : 32,
-                             pl_var_type_size(vartype) * 8,
-                             texcaps);
+    if (texdim && !texfmt)
+    {
+        texfmt = pl_find_fmt(gpu, fmt_type[vartype], params->comps, vartype == PL_VAR_FLOAT ? 16 : 32,
+                             pl_var_type_size(vartype) * 8, texcaps);
     }
 
     enum sh_lut_type type = params->lut_type;
 
     // The linear sampling code currently only supports 1D linear interpolation
-    if (is_linear && dims > 1) {
-        if (texfmt) {
+    if (is_linear && (dims > 1))
+    {
+        if (texfmt)
+        {
             type = SH_LUT_TEXTURE;
-        } else {
+        }
+        else
+        {
             PL_ERR(sh, "Can't emulate linear LUTs for 2D/3D LUTs and no "
-                  "texture support available!");
+                       "texture support available!");
             goto error;
         }
     }
 
-    bool can_uniform = gpu && gpu->limits.max_variable_comps >= size * params->comps;
+    bool can_uniform = gpu && (gpu->limits.max_variable_comps >= size * params->comps);
     bool can_literal = sh_glsl(sh).version > 110; // needed for literal arrays
-    can_literal &= size <= SH_LUT_MAX_LITERAL_HARD && !params->dynamic;
+    can_literal &= (size <= SH_LUT_MAX_LITERAL_HARD) && !params->dynamic;
 
     // Deselect unsupported methods
-    if (type == SH_LUT_UNIFORM && !can_uniform)
+    if ((type == SH_LUT_UNIFORM) && !can_uniform)
+    {
         type = SH_LUT_AUTO;
-    if (type == SH_LUT_LITERAL && !can_literal)
+    }
+    if ((type == SH_LUT_LITERAL) && !can_literal)
+    {
         type = SH_LUT_AUTO;
-    if (type == SH_LUT_TEXTURE && !texfmt)
+    }
+    if ((type == SH_LUT_TEXTURE) && !texfmt)
+    {
         type = SH_LUT_AUTO;
+    }
 
     // Sorted by priority
-    if (!type && can_literal && !method && size <= SH_LUT_MAX_LITERAL_SOFT)
+    if (!type && can_literal && !method && (size <= SH_LUT_MAX_LITERAL_SOFT))
+    {
         type = SH_LUT_LITERAL;
+    }
     if (!type && texfmt)
+    {
         type = SH_LUT_TEXTURE;
+    }
     if (!type && can_uniform)
+    {
         type = SH_LUT_UNIFORM;
+    }
     if (!type && can_literal)
+    {
         type = SH_LUT_LITERAL;
+    }
 
-    if (!type) {
+    if (!type)
+    {
         PL_ERR(sh, "Can't generate LUT: no compatible methods!");
         goto error;
     }
@@ -477,19 +553,26 @@ next_dim: ; // `continue` out of the inner loop
     // Reinitialize the existing LUT if needed
     update |= type != lut->type;
 
-    if (update) {
+    if (update)
+    {
         if (params->dynamic)
+        {
             pl_log_level_cap(sh->log, PL_LOG_TRACE);
+        }
 
         size_t el_size = params->comps * pl_var_type_size(vartype);
         if (type == SH_LUT_TEXTURE)
+        {
             el_size = texfmt->texel_size;
+        }
 
         size_t buf_size = size * el_size;
-        if (pl_cache_get(params->cache, &obj) && obj.size == buf_size) {
-            PL_DEBUG(sh, "Re-using cached LUT (0x%"PRIx64") with size %zu",
-                     obj.key, obj.size);
-        } else {
+        if (pl_cache_get(params->cache, &obj) && (obj.size == buf_size))
+        {
+            PL_DEBUG(sh, "Re-using cached LUT (0x%" PRIx64 ") with size %zu", obj.key, obj.size);
+        }
+        else
+        {
             PL_DEBUG(sh, "LUT invalidated, regenerating..");
             pl_cache_obj_resize(NULL, &obj, buf_size);
             pl_clock_t start = pl_clock_now();
@@ -499,48 +582,55 @@ next_dim: ; // `continue` out of the inner loop
 
         pl_assert(obj.data && obj.size);
         if (params->dynamic)
+        {
             pl_log_level_cap(sh->log, PL_LOG_NONE);
+        }
 
-        switch (type) {
+        switch (type)
+        {
         case SH_LUT_TEXTURE: {
-            if (!texdim) {
+            if (!texdim)
+            {
                 PL_ERR(sh, "Texture LUT exceeds texture dimensions!");
                 goto error;
             }
 
-            if (!texfmt) {
+            if (!texfmt)
+            {
                 PL_ERR(sh, "Found no compatible texture format for LUT!");
                 goto error;
             }
 
             struct pl_tex_params tex_params = {
-                .w              = params->width,
-                .h              = PL_DEF(params->height, texdim >= 2 ? 1 : 0),
-                .d              = PL_DEF(params->depth,  texdim >= 3 ? 1 : 0),
-                .format         = texfmt,
-                .sampleable     = true,
-                .host_writable  = params->dynamic,
-                .initial_data   = params->dynamic ? NULL : obj.data,
-                .debug_tag      = params->debug_tag,
+                .w = params->width,
+                .h = PL_DEF(params->height, texdim >= 2 ? 1 : 0),
+                .d = PL_DEF(params->depth, texdim >= 3 ? 1 : 0),
+                .format = texfmt,
+                .sampleable = true,
+                .host_writable = params->dynamic,
+                .initial_data = params->dynamic ? NULL : obj.data,
+                .debug_tag = params->debug_tag,
             };
 
             bool ok;
-            if (params->dynamic) {
+            if (params->dynamic)
+            {
                 ok = pl_tex_recreate(gpu, &lut->tex, &tex_params);
-                if (ok) {
-                    ok = pl_tex_upload(gpu, pl_tex_transfer_params(
-                        .tex = lut->tex,
-                        .ptr = obj.data,
-                    ));
+                if (ok)
+                {
+                    ok = pl_tex_upload(gpu, pl_tex_transfer_params(.tex = lut->tex, .ptr = obj.data, ));
                 }
-            } else {
+            }
+            else
+            {
                 // Can't use pl_tex_recreate because of `initial_data`
                 pl_tex_destroy(gpu, &lut->tex);
                 lut->tex = pl_tex_create(gpu, &tex_params);
                 ok = lut->tex;
             }
 
-            if (!ok) {
+            if (!ok)
+            {
                 PL_ERR(sh, "Failed creating LUT texture!");
                 goto error;
             }
@@ -555,48 +645,48 @@ next_dim: ; // `continue` out of the inner loop
         case SH_LUT_LITERAL: {
             lut->str.len = 0;
             static const char prefix[PL_VAR_TYPE_COUNT] = {
-                [PL_VAR_SINT]   = 'i',
-                [PL_VAR_UINT]   = 'u',
-                [PL_VAR_FLOAT]  = ' ',
+                [PL_VAR_SINT] = 'i',
+                [PL_VAR_UINT] = 'u',
+                [PL_VAR_FLOAT] = ' ',
             };
 
-            for (int i = 0; i < size * params->comps; i += params->comps) {
+            for (int i = 0; i < size * params->comps; i += params->comps)
+            {
                 if (i > 0)
+                {
                     pl_str_append_asprintf_c(lut, &lut->str, ",");
-                if (params->comps > 1) {
-                    pl_str_append_asprintf_c(lut, &lut->str, "%cvec%d(",
-                                             prefix[vartype], params->comps);
                 }
-                for (int c = 0; c < params->comps; c++) {
-                    switch (vartype) {
+                if (params->comps > 1)
+                {
+                    pl_str_append_asprintf_c(lut, &lut->str, "%cvec%d(", prefix[vartype], params->comps);
+                }
+                for (int c = 0; c < params->comps; ++c)
+                {
+                    switch (vartype)
+                    {
                     case PL_VAR_FLOAT:
-                        pl_str_append_asprintf_c(lut, &lut->str, "%s%f",
-                                                 c > 0 ? "," : "",
-                                                 ((float *) obj.data)[i+c]);
+                        pl_str_append_asprintf_c(lut, &lut->str, "%s%f", c > 0 ? "," : "", ((float *)obj.data)[i + c]);
                         break;
                     case PL_VAR_UINT:
-                        pl_str_append_asprintf_c(lut, &lut->str, "%s%u",
-                                                 c > 0 ? "," : "",
-                                                 ((unsigned int *) obj.data)[i+c]);
+                        pl_str_append_asprintf_c(lut, &lut->str, "%s%u", c > 0 ? "," : "",
+                                                 ((unsigned int *)obj.data)[i + c]);
                         break;
                     case PL_VAR_SINT:
-                        pl_str_append_asprintf_c(lut, &lut->str, "%s%d",
-                                                 c > 0 ? "," : "",
-                                                 ((int *) obj.data)[i+c]);
+                        pl_str_append_asprintf_c(lut, &lut->str, "%s%d", c > 0 ? "," : "", ((int *)obj.data)[i + c]);
                         break;
                     case PL_VAR_INVALID:
-                    case PL_VAR_TYPE_COUNT:
-                        pl_unreachable();
+                    case PL_VAR_TYPE_COUNT: pl_unreachable();
                     }
                 }
                 if (params->comps > 1)
+                {
                     pl_str_append_asprintf_c(lut, &lut->str, ")");
+                }
             }
             break;
         }
 
-        case SH_LUT_AUTO:
-            pl_unreachable();
+        case SH_LUT_AUTO: pl_unreachable();
         }
 
         lut->type = type;
@@ -607,57 +697,69 @@ next_dim: ; // `continue` out of the inner loop
     ident_t name = sh_fresh(sh, "lut");
     ident_t arr_name = NULL_IDENT;
 
-    static const char * const swizzles[] = {"x", "xy", "xyz", "xyzw"};
-    static const char * const vartypes[PL_VAR_TYPE_COUNT][4] = {
-        [PL_VAR_SINT] = { "int", "ivec2", "ivec3", "ivec4" },
-        [PL_VAR_UINT] = { "uint", "uvec2", "uvec3", "uvec4" },
-        [PL_VAR_FLOAT] = { "float", "vec2", "vec3", "vec4" },
+    static const char *const swizzles[] = {"x", "xy", "xyz", "xyzw"};
+    static const char *const vartypes[PL_VAR_TYPE_COUNT][4] = {
+        [PL_VAR_SINT] = {"int", "ivec2", "ivec3", "ivec4"},
+        [PL_VAR_UINT] = {"uint", "uvec2", "uvec3", "uvec4"},
+        [PL_VAR_FLOAT] = {"float", "vec2", "vec3", "vec4"},
     };
 
-    switch (type) {
+    switch (type)
+    {
     case SH_LUT_TEXTURE: {
         assert(texdim);
-        ident_t tex = sh_desc(sh, (struct pl_shader_desc) {
-            .desc = {
-                .name = "weights",
-                .type = PL_DESC_SAMPLED_TEX,
-            },
-            .binding = {
-                .object = lut->tex,
-                .sample_mode = is_linear ? PL_TEX_SAMPLE_LINEAR
-                                         : PL_TEX_SAMPLE_NEAREST,
-            }
-        });
+        ident_t tex = sh_desc(
+            sh, (struct pl_shader_desc){.desc =
+                                            {
+                                                .name = "weights",
+                                                .type = PL_DESC_SAMPLED_TEX,
+                                            },
+                                        .binding = {
+                                            .object = lut->tex,
+                                            .sample_mode = is_linear ? PL_TEX_SAMPLE_LINEAR : PL_TEX_SAMPLE_NEAREST,
+                                        }});
 
-        if (is_linear) {
+        if (is_linear)
+        {
             ident_t pos_macros[PL_ARRAY_SIZE(sizes)] = {0};
-            for (int i = 0; i < dims; i++)
+            for (int i = 0; i < dims; ++i)
+            {
                 pos_macros[i] = texel_scale(sh, sizes[i], true);
+            }
 
             GLSLH("#define "$"(pos) (textureLod("$", %s(\\\n",
                   name, tex, vartypes[PL_VAR_FLOAT][texdim - 1]);
 
-            for (int i = 0; i < texdim; i++) {
+            for (int i = 0; i < texdim; ++i)
+            {
                 char sep = i == 0 ? ' ' : ',';
-                if (pos_macros[i]) {
-                    if (dims > 1) {
+                if (pos_macros[i])
+                {
+                    if (dims > 1)
+                    {
                         GLSLH("   %c"$"(%s(pos).%c)\\\n", sep, pos_macros[i],
                               vartypes[PL_VAR_FLOAT][dims - 1], "xyzw"[i]);
-                    } else {
+                    }
+                    else
+                    {
                         GLSLH("   %c"$"(float(pos))\\\n", sep, pos_macros[i]);
                     }
-                } else {
+                }
+                else
+                {
                     GLSLH("   %c%f\\\n", sep, 0.5);
                 }
             }
             GLSLH("  ), 0.0).%s)\n", swizzles[params->comps - 1]);
-        } else {
+        }
+        else
+        {
             GLSLH("#define "$"(pos) (texelFetch("$", %s(pos",
                   name, tex, vartypes[PL_VAR_SINT][texdim - 1]);
 
             // Fill up extra components of the index
-            for (int i = dims; i < texdim; i++)
-                GLSLH(", 0");
+            for (int i = dims; i < texdim; ++i)
+                { GLSLH(", 0"); }
 
             GLSLH("), 0).%s)\n", swizzles[params->comps - 1]);
         }
@@ -665,16 +767,17 @@ next_dim: ; // `continue` out of the inner loop
     }
 
     case SH_LUT_UNIFORM:
-        arr_name = sh_var(sh, (struct pl_shader_var) {
-            .var = {
-                .name = "weights",
-                .type = vartype,
-                .dim_v = params->comps,
-                .dim_m = 1,
-                .dim_a = size,
-            },
-            .data = lut->data,
-        });
+        arr_name = sh_var(sh, (struct pl_shader_var){
+                                  .var =
+                                      {
+                                          .name = "weights",
+                                          .type = vartype,
+                                          .dim_v = params->comps,
+                                          .dim_m = 1,
+                                          .dim_a = size,
+                                      },
+                                  .data = lut->data,
+                              });
         break;
 
     case SH_LUT_LITERAL:
@@ -686,21 +789,23 @@ next_dim: ; // `continue` out of the inner loop
         GLSLH(");\n");
         break;
 
-    case SH_LUT_AUTO:
-        pl_unreachable();
+    case SH_LUT_AUTO: pl_unreachable();
     }
 
-    if (arr_name) {
+    if (arr_name)
+    {
         GLSLH("#define "$"(pos) ("$"[int((pos)%s)\\\n",
               name, arr_name, dims > 1 ? "[0]" : "");
         int shift = params->width;
-        for (int i = 1; i < dims; i++) {
+        for (int i = 1; i < dims; ++i)
+        {
             GLSLH("    + %d * int((pos)[%d])\\\n", shift, i);
             shift *= sizes[i];
         }
         GLSLH("  ])\n");
 
-        if (is_linear) {
+        if (is_linear)
+        {
             pl_assert(dims == 1);
             pl_assert(vartype == PL_VAR_FLOAT);
             ident_t arr_lut = name;
@@ -718,7 +823,8 @@ next_dim: ; // `continue` out of the inner loop
         }
     }
 
-    if (method == SH_LUT_CUBIC && dims == 3) {
+    if ((method == SH_LUT_CUBIC) && (dims == 3))
+    {
         ident_t lin_lut = name;
         name = sh_fresh(sh, "lut_tricubic");
         GLSLH("%s "$"(vec3 pos) {                                       \n"
@@ -762,7 +868,8 @@ next_dim: ; // `continue` out of the inner loop
               lin_lut, lin_lut, lin_lut, lin_lut);
     }
 
-    if (method == SH_LUT_TETRAHEDRAL) {
+    if (method == SH_LUT_TETRAHEDRAL)
+    {
         ident_t int_lut = name;
         name = sh_fresh(sh, "lut_barycentric");
         GLSLH("%s "$"(vec3 pos) {                                       \n"
@@ -789,8 +896,9 @@ next_dim: ; // `continue` out of the inner loop
         // For each tetrahedron, test if the point is inside, and if so, update
         // the edge vertices. We test all six, even though only one case will
         // ever be true, because this avoids branches.
-        static const char *indices[] = { "xyz", "xzy", "zxy", "zyx", "yzx", "yxz"};
-        for (int i = 0; i < PL_ARRAY_SIZE(indices); i++) {
+        static const char *indices[] = {"xyz", "xzy", "zxy", "zyx", "yzx", "yxz"};
+        for (int i = 0; i < PL_ARRAY_SIZE(indices); ++i)
+        {
             const char x = indices[i][0], y = indices[i][1], z = indices[i][2];
             GLSLH("cond = c_%c%c && c_%c%c;          \n"
                   "s = cond ? fpart.%c%c%c : s;      \n"

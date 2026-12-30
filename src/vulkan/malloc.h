@@ -29,21 +29,23 @@ pl_handle_caps vk_malloc_handle_caps(const struct vk_malloc *ma, bool import);
 
 // Represents a single "slice" of generic (non-buffer) memory, plus some
 // metadata for accounting. This struct is essentially read-only.
-struct vk_memslice {
+struct vk_memslice
+{
     VkDeviceMemory vkmem;
     VkDeviceSize offset;
     VkDeviceSize size;
     void *priv;
     // depending on the type/flags:
     struct pl_shared_mem shared_mem;
-    VkBuffer buf;   // associated buffer (when `buf_usage` is nonzero)
-    void *data;     // pointer to slice (for persistently mapped slices)
-    bool coherent;  // whether `data` is coherent
+    VkBuffer buf;            // associated buffer (when `buf_usage` is nonzero)
+    void *data;              // pointer to slice (for persistently mapped slices)
+    bool coherent;           // whether `data` is coherent
     VkDeviceSize map_offset; // can be larger than offset/size
     VkDeviceSize map_size;
 };
 
-struct vk_malloc_params {
+struct vk_malloc_params
+{
     VkMemoryRequirements reqs;
     VkMemoryPropertyFlags required;
     VkMemoryPropertyFlags optimal;
@@ -59,8 +61,7 @@ struct vk_malloc_params {
 // flags. Always returns the highest single allocation, not the combined total.
 size_t vk_malloc_avail(struct vk_malloc *ma, VkMemoryPropertyFlags flags);
 
-bool vk_malloc_slice(struct vk_malloc *ma, struct vk_memslice *out,
-                     const struct vk_malloc_params *params);
+bool vk_malloc_slice(struct vk_malloc *ma, struct vk_memslice *out, const struct vk_malloc_params *params);
 
 void vk_malloc_free(struct vk_malloc *ma, struct vk_memslice *slice);
 

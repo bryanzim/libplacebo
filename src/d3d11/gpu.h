@@ -17,26 +17,27 @@
 
 #pragma once
 
-#include <d3d11_4.h>
-#include <dxgi1_6.h>
-#include <d3dcompiler.h>
-#include <spirv_cross_c.h>
-
-#include "../gpu.h"
-#include "../glsl/spirv.h"
-
 #include "common.h"
+
+#include "../glsl/spirv.h"
+#include "../gpu.h"
 #include "utils.h"
 
-pl_gpu pl_gpu_create_d3d11(struct d3d11_ctx *ctx,
-                           const struct pl_d3d11_params *params);
+#include <spirv_cross_c.h>
+
+#include <d3d11_4.h>
+#include <d3dcompiler.h>
+#include <dxgi1_6.h>
+
+pl_gpu pl_gpu_create_d3d11(struct d3d11_ctx *ctx, const struct pl_d3d11_params *params);
 
 // --- pl_gpu internal structs and helpers
 
 // Size of one constant in a constant buffer
 #define CBUF_ELEM (sizeof(float[4]))
 
-struct d3d_stream_buf {
+struct d3d_stream_buf
+{
     UINT bind_flags;
     ID3D11Buffer *buf;
     size_t size;
@@ -44,7 +45,8 @@ struct d3d_stream_buf {
     unsigned int align;
 };
 
-struct pl_gpu_d3d11 {
+struct pl_gpu_d3d11
+{
     struct pl_gpu_fns impl;
     struct d3d11_ctx *ctx;
     ID3D11Device *dev;
@@ -58,6 +60,9 @@ struct pl_gpu_d3d11 {
     int minor;
 
     pl_spirv spirv;
+
+    // Compiles shaders missing from the cache on background threads, or NULL
+    struct d3d11_compiler *compiler;
 
     pD3DCompile D3DCompile;
     struct dll_version d3d_compiler_ver;
@@ -93,11 +98,13 @@ struct pl_gpu_d3d11 {
 };
 
 void pl_d3d11_setup_formats(struct pl_gpu_t *gpu);
+void pl_d3d11_compiler_destroy(pl_gpu gpu);
 
 void pl_d3d11_timer_start(pl_gpu gpu, pl_timer timer);
 void pl_d3d11_timer_end(pl_gpu gpu, pl_timer timer);
 
-struct pl_buf_d3d11 {
+struct pl_buf_d3d11
+{
     ID3D11Buffer *buf;
     ID3D11Buffer *staging;
     ID3D11ShaderResourceView *raw_srv;
@@ -111,17 +118,15 @@ struct pl_buf_d3d11 {
 
 void pl_d3d11_buf_destroy(pl_gpu gpu, pl_buf buf);
 pl_buf pl_d3d11_buf_create(pl_gpu gpu, const struct pl_buf_params *params);
-void pl_d3d11_buf_write(pl_gpu gpu, pl_buf buf, size_t offset, const void *data,
-                        size_t size);
-bool pl_d3d11_buf_read(pl_gpu gpu, pl_buf buf, size_t offset, void *dest,
-                       size_t size);
-void pl_d3d11_buf_copy(pl_gpu gpu, pl_buf dst, size_t dst_offset, pl_buf src,
-                       size_t src_offset, size_t size);
+void pl_d3d11_buf_write(pl_gpu gpu, pl_buf buf, size_t offset, const void *data, size_t size);
+bool pl_d3d11_buf_read(pl_gpu gpu, pl_buf buf, size_t offset, void *dest, size_t size);
+void pl_d3d11_buf_copy(pl_gpu gpu, pl_buf dst, size_t dst_offset, pl_buf src, size_t src_offset, size_t size);
 
 // Ensure a buffer is up-to-date with its system memory mirror before it is used
 void pl_d3d11_buf_resolve(pl_gpu gpu, pl_buf buf);
 
-struct pl_tex_d3d11 {
+struct pl_tex_d3d11
+{
     // res mirrors one of tex1d, tex2d or tex3d for convenience. It does not
     // hold an additional reference to the texture object.
     ID3D11Resource *res;
@@ -150,19 +155,20 @@ struct pl_tex_d3d11 {
 void pl_d3d11_tex_destroy(pl_gpu gpu, pl_tex tex);
 pl_tex pl_d3d11_tex_create(pl_gpu gpu, const struct pl_tex_params *params);
 void pl_d3d11_tex_invalidate(pl_gpu gpu, pl_tex tex);
-void pl_d3d11_tex_clear_ex(pl_gpu gpu, pl_tex tex,
-                           const union pl_clear_color color);
+void pl_d3d11_tex_clear_ex(pl_gpu gpu, pl_tex tex, const union pl_clear_color color);
 void pl_d3d11_tex_blit(pl_gpu gpu, const struct pl_tex_blit_params *params);
 bool pl_d3d11_tex_upload(pl_gpu gpu, const struct pl_tex_transfer_params *params);
 bool pl_d3d11_tex_download(pl_gpu gpu, const struct pl_tex_transfer_params *params);
 
-enum {
-    HLSL_BINDING_NOT_USED = -1, // Slot should always be bound as NULL
+enum
+{
+    HLSL_BINDING_NOT_USED = -1,       // Slot should always be bound as NULL
     HLSL_BINDING_NUM_WORKGROUPS = -2, // Slot used for gl_NumWorkGroups emulation
 };
 
 // Represents a specific shader stage in a pl_pass (VS, PS, CS)
-struct d3d_pass_stage {
+struct d3d_pass_stage
+{
     // Lists for each resource type, to simplify binding in pl_pass_run. Indexes
     // match the index of the arrays passed to the ID3D11DeviceContext methods.
     // Entries are the index of pass->params.descriptors which should be bound
@@ -172,7 +178,8 @@ struct d3d_pass_stage {
     PL_ARRAY(int) samplers;
 };
 
-struct pl_pass_d3d11 {
+struct pl_pass_d3d11
+{
     ID3D11PixelShader *ps;
     ID3D11VertexShader *vs;
     ID3D11ComputeShader *cs;
@@ -202,6 +209,5 @@ struct pl_pass_d3d11 {
 };
 
 void pl_d3d11_pass_destroy(pl_gpu gpu, pl_pass pass);
-const struct pl_pass_t *pl_d3d11_pass_create(pl_gpu gpu,
-                                             const struct pl_pass_params *params);
+const struct pl_pass_t *pl_d3d11_pass_create(pl_gpu gpu, const struct pl_pass_params *params);
 void pl_d3d11_pass_run(pl_gpu gpu, const struct pl_pass_run_params *params);

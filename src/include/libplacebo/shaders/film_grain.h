@@ -29,15 +29,16 @@
 
 // Film grain synthesis shaders for AV1 / H.274.
 
-#include <stdint.h>
-#include <stdbool.h>
-
 #include <libplacebo/colorspace.h>
 #include <libplacebo/shaders.h>
 
+#include <stdbool.h>
+#include <stdint.h>
+
 PL_API_BEGIN
 
-enum pl_film_grain_type {
+enum pl_film_grain_type
+{
     PL_FILM_GRAIN_NONE = 0,
     PL_FILM_GRAIN_AV1,
     PL_FILM_GRAIN_H274,
@@ -46,9 +47,10 @@ enum pl_film_grain_type {
 
 // AV1 film grain parameters. For the exact meaning of these, see the AV1
 // specification (section 6.8.20).
-struct pl_av1_grain_data {
+struct pl_av1_grain_data
+{
     int num_points_y;
-    uint8_t points_y[14][2];     // [n][0] = value, [n][1] = scaling
+    uint8_t points_y[14][2]; // [n][0] = value, [n][1] = scaling
     bool chroma_scaling_from_luma;
     int num_points_uv[2];        // should be {0} for grayscale images
     uint8_t points_uv[2][10][2]; // like points_y for points_uv[0, 1] = u, v
@@ -60,13 +62,14 @@ struct pl_av1_grain_data {
     int grain_scale_shift;
     int8_t uv_mult[2];
     int8_t uv_mult_luma[2];
-    int16_t uv_offset[2];        // 9-bit value, range [-256, 255]
+    int16_t uv_offset[2]; // 9-bit value, range [-256, 255]
     bool overlap;
 };
 
 // H.274 film grain parameters. For the exact meaning of these, see the H.274
 // specification (section 8.5).
-struct pl_h274_grain_data {
+struct pl_h274_grain_data
+{
     int model_id;
     int blending_mode_id;
     int log2_scale_factor;
@@ -79,9 +82,10 @@ struct pl_h274_grain_data {
 };
 
 // Tagged union for film grain data
-struct pl_film_grain_data {
-    enum pl_film_grain_type type;   // film grain type
-    uint64_t seed;                  // shared seed value
+struct pl_film_grain_data
+{
+    enum pl_film_grain_type type; // film grain type
+    uint64_t seed;                // shared seed value
 
     union {
         // Warning: These values are not sanity-checked at all, Invalid grain
@@ -92,13 +96,14 @@ struct pl_film_grain_data {
 };
 
 // Options for the `pl_shader_film_grain` call.
-struct pl_film_grain_params {
+struct pl_film_grain_params
+{
     // Required for all film grain types:
     struct pl_film_grain_data data; // film grain data
     pl_tex tex;                     // texture to sample from
     struct pl_color_repr *repr;     // underlying color representation (see notes)
     int components;
-    int component_mapping[4];       // same as `struct pl_plane`
+    int component_mapping[4]; // same as `struct pl_plane`
 
     // Notes for `repr`:
     //  - repr->bits affects the rounding for grain generation
@@ -107,8 +112,8 @@ struct pl_film_grain_params {
     //  - *repr gets normalized by this shader, which is why it's a pointer
 
     // Required for PL_FILM_GRAIN_AV1 only:
-    pl_tex luma_tex;                // "luma" texture (see notes)
-    int luma_comp;                  // index of luma in `luma_tex`
+    pl_tex luma_tex; // "luma" texture (see notes)
+    int luma_comp;   // index of luma in `luma_tex`
 
     // Notes for `luma_tex`:
     //  - `luma_tex` must be specified if the `tex` does not itself contain the
@@ -116,7 +121,7 @@ struct pl_film_grain_params {
     //     component. For RGB systems, the G channel is.
 };
 
-#define pl_film_grain_params(...) (&(struct pl_film_grain_params) { __VA_ARGS__ })
+#define pl_film_grain_params(...) (&(struct pl_film_grain_params){__VA_ARGS__})
 
 // Test if film grain needs to be applied. This is a helper function that users
 // can use to decide whether or not `pl_shader_film_grain` needs to be called,
@@ -129,8 +134,7 @@ PL_API bool pl_needs_film_grain(const struct pl_film_grain_params *params);
 //
 // Returns false on any error, or if film grain generation is not supported
 // due to GLSL limitations.
-PL_API bool pl_shader_film_grain(pl_shader sh, pl_shader_obj *grain_state,
-                                 const struct pl_film_grain_params *params);
+PL_API bool pl_shader_film_grain(pl_shader sh, pl_shader_obj *grain_state, const struct pl_film_grain_params *params);
 
 PL_API_END
 

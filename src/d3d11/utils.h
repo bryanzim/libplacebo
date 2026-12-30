@@ -18,6 +18,7 @@
 #pragma once
 
 #include "common.h"
+
 #include "../dxgi/utils.h"
 
 extern const struct dxgi_debug_params pl_d3d11_debug_params;

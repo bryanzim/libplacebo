@@ -17,32 +17,32 @@
 
 #pragma once
 
-#include <time.h>
-#include <stdint.h>
-
 #include "os.h"
 
+#include <stdint.h>
+#include <time.h>
+
 #ifdef PL_HAVE_WIN32
-# include <windows.h>
-# define PL_CLOCK_QPC
+#include <windows.h>
+#define PL_CLOCK_QPC
 #elif defined(PL_HAVE_APPLE)
-# include <Availability.h>
-# if (defined(__MAC_OS_X_VERSION_MIN_REQUIRED)  && __MAC_OS_X_VERSION_MIN_REQUIRED  < 101200) || \
-     (defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 100000) || \
-     (defined(__TV_OS_VERSION_MIN_REQUIRED)     && __TV_OS_VERSION_MIN_REQUIRED     < 100000) || \
-     (defined(__WATCH_OS_VERSION_MIN_REQUIRED)  && __WATCH_OS_VERSION_MIN_REQUIRED  < 30000)  || \
-     !defined(CLOCK_MONOTONIC_RAW)
-#  include <mach/mach_time.h>
-#  define PL_CLOCK_MACH
-# else
-#  define PL_CLOCK_MONOTONIC_RAW
-# endif
-#elif defined(CLOCK_MONOTONIC_RAW)
-# define PL_CLOCK_MONOTONIC_RAW
-#elif defined(TIME_UTC)
-# define PL_CLOCK_TIMESPEC_GET
+#include <Availability.h>
+#if (defined(__MAC_OS_X_VERSION_MIN_REQUIRED) && __MAC_OS_X_VERSION_MIN_REQUIRED < 101200) ||   \
+    (defined(__IPHONE_OS_VERSION_MIN_REQUIRED) && __IPHONE_OS_VERSION_MIN_REQUIRED < 100000) || \
+    (defined(__TV_OS_VERSION_MIN_REQUIRED) && __TV_OS_VERSION_MIN_REQUIRED < 100000) ||         \
+    (defined(__WATCH_OS_VERSION_MIN_REQUIRED) && __WATCH_OS_VERSION_MIN_REQUIRED < 30000) ||    \
+    !defined(CLOCK_MONOTONIC_RAW)
+#include <mach/mach_time.h>
+#define PL_CLOCK_MACH
 #else
-# warning "pl_clock not implemented for this platform!"
+#define PL_CLOCK_MONOTONIC_RAW
+#endif
+#elif defined(CLOCK_MONOTONIC_RAW)
+#define PL_CLOCK_MONOTONIC_RAW
+#elif defined(TIME_UTC)
+#define PL_CLOCK_TIMESPEC_GET
+#else
+#warning "pl_clock not implemented for this platform!"
 #endif
 
 typedef uint64_t pl_clock_t;
@@ -61,7 +61,7 @@ static inline pl_clock_t pl_clock_now(void)
 
 #else
 
-    struct timespec tp = { .tv_sec = 0, .tv_nsec = 0 };
+    struct timespec tp = {.tv_sec = 0, .tv_nsec = 0};
 #if defined(PL_CLOCK_MONOTONIC_RAW)
     clock_gettime(CLOCK_MONOTONIC_RAW, &tp);
 #elif defined(PL_CLOCK_TIMESPEC_GET)
@@ -86,13 +86,19 @@ static inline double pl_clock_diff(pl_clock_t a, pl_clock_t b)
 
     mach_timebase_info_data_t time_base;
     if (mach_timebase_info(&time_base) != KERN_SUCCESS)
+    {
         return 0;
+    }
     frequency = (time_base.denom * 1e9) / time_base.numer;
 
 #endif
 
     if (b > a)
+    {
         return (b - a) / -frequency;
+    }
     else
+    {
         return (a - b) / frequency;
+    }
 }

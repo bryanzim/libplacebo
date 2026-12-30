@@ -1,18 +1,21 @@
-#include <libavcodec/avcodec.h>
-#include <libavformat/avformat.h>
+
+#include "common.h"
+
+#include "pl_thread.h"
 
 #include <libplacebo/compositor.h>
 #include <libplacebo/options.h>
 
-#include "common.h"
-#include "pl_thread.h"
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
 
 #define MAX_FRAME_PASSES 256
 #define MAX_BLEND_PASSES 8
 #define MAX_BLEND_FRAMES 8
 #define MAX_MOTION_PASSES 128
 
-struct plplay_args {
+struct plplay_args
+{
     const struct pl_render_params *preset;
     enum pl_log_level verbosity;
     const char *window_impl;
@@ -22,7 +25,8 @@ struct plplay_args {
 
 bool parse_args(struct plplay_args *args, int argc, char *argv[]);
 
-struct plplay {
+struct plplay
+{
     struct plplay_args args;
     struct window *win;
     struct ui *ui;
@@ -62,8 +66,8 @@ struct plplay {
 
     // playback controls
     bool paused;
-    double step;          // requested PTS step in seconds, or 0 if none
-    float step_fps;       // custom step, 0 until initialized from the content FPS
+    double step;    // requested PTS step in seconds, or 0 if none
+    float step_fps; // custom step, 0 until initialized from the content FPS
 
     // ICC profile
     pl_icc_object icc;
@@ -86,7 +90,8 @@ struct plplay {
     int num_motion_passes;
 
     // playback statistics
-    struct {
+    struct
+    {
         _Atomic uint32_t decoded;
         uint32_t rendered;
         uint32_t mapped;
@@ -97,11 +102,11 @@ struct plplay {
         double stalled_ms;
         double current_pts;
 
-        struct timing {
+        struct timing
+        {
             double sum, sum2, peak;
             uint64_t count;
-        } acquire, update, render, draw_ui, sleep, submit, swap,
-          vsync_interval, pts_interval;
+        } acquire, update, render, draw_ui, sleep, submit, swap, vsync_interval, pts_interval;
     } stats;
 };
 
@@ -111,11 +116,16 @@ void update_settings(struct plplay *p, const struct pl_frame *target);
 static inline double next_frame_pts(pl_queue queue, double pts)
 {
     struct pl_source_frame next;
-    for (int i = 0;; i++) {
+    for (int i = 0;; ++i)
+    {
         if (!pl_queue_peek(queue, i, &next))
+        {
             break;
+        }
         if (next.pts > pts)
+        {
             return next.pts;
+        }
     }
 
     return 0.0;
@@ -130,7 +140,9 @@ static inline double content_fps(const struct plplay *p)
 static inline double vsync_fps(const struct plplay *p)
 {
     if (p->fps_override)
+    {
         return p->fps;
+    }
 
     // Not pl_queue_estimate_vps(), since stepping feeds into that estimate
     const struct timing *t = &p->stats.vsync_interval;
@@ -141,7 +153,9 @@ static inline double vsync_fps(const struct plplay *p)
 static inline void step_by_fps(struct plplay *p, double fps)
 {
     if (fps <= 0)
+    {
         return;
+    }
     p->step_fps = fps;
     p->step = 1.0 / fps;
 }
@@ -152,29 +166,36 @@ static inline void step_to_next_frame(struct plplay *p)
     double pts = p->stats.current_pts;
     double next = next_frame_pts(p->input->queue, pts);
     if (next)
+    {
         p->step = next - pts;
+    }
     p->step_fps = content_fps(p);
 }
 
 static inline void apply_csp_overrides(struct plplay *p, struct pl_color_space *csp)
 {
-    if (p->force_prim) {
+    if (p->force_prim)
+    {
         csp->primaries = p->force_prim;
         csp->hdr.prim = *pl_raw_primaries_get(csp->primaries);
     }
     if (p->force_trc)
+    {
         csp->transfer = p->force_trc;
-    if (p->force_hdr_enable) {
+    }
+    if (p->force_hdr_enable)
+    {
         struct pl_hdr_metadata fix = p->force_hdr;
         fix.prim = csp->hdr.prim;
         csp->hdr = fix;
-    } else if (p->colorspace_hint_dynamic) {
-        pl_color_space_nominal_luma_ex(pl_nominal_luma_params(
-            .color      = csp,
-            .metadata   = PL_HDR_METADATA_ANY,
-            .scaling    = PL_HDR_NITS,
-            .out_min    = &csp->hdr.min_luma,
-            .out_max    = &csp->hdr.max_luma,
-        ));
+    }
+    else
+    {
+        if (p->colorspace_hint_dynamic)
+        {
+            pl_color_space_nominal_luma_ex(pl_nominal_luma_params(.color = csp, .metadata = PL_HDR_METADATA_ANY,
+                                                                  .scaling = PL_HDR_NITS, .out_min = &csp->hdr.min_luma,
+                                                                  .out_max = &csp->hdr.max_luma, ));
+        }
     }
 }

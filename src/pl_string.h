@@ -21,7 +21,8 @@
 
 PL_API_BEGIN
 
-typedef struct pl_str {
+typedef struct pl_str
+{
     uint8_t *buf;
     size_t len;
 } pl_str;
@@ -29,21 +30,27 @@ typedef struct pl_str {
 // For formatting with "%.*s"
 #define PL_STR_FMT(str) (int)((str).len), ((str).buf ? (char *)((str).buf) : "")
 
+#ifdef __cplusplus
+#define PL_STR_INIT pl_str
+#else
+#define PL_STR_INIT (pl_str)
+#endif
+
 static inline pl_str pl_str0(const char *str)
 {
-    return (pl_str) {
-        .buf = (uint8_t *) str,
+    return PL_STR_INIT{
+        .buf = (uint8_t *)str,
         .len = str ? strlen(str) : 0,
     };
 }
 
-// Macro version of pl_str0, for constants
-#define PL_STR0(str) ((pl_str) { (uint8_t *) (str), (str) ? strlen(str) : 0 })
+// Macro version of pl_str0, for initializing constants from string literals
+#define PL_STR0(str) {(uint8_t *)("" str ""), sizeof("" str "") - 1}
 
 static inline pl_str pl_strdup(void *alloc, pl_str str)
 {
-    return (pl_str) {
-        .buf = (uint8_t *) (str.len ? pl_memdup(alloc, str.buf, str.len) : NULL),
+    return PL_STR_INIT{
+        .buf = (uint8_t *)(str.len ? pl_memdup(alloc, str.buf, str.len) : NULL),
         .len = str.len,
     };
 }
@@ -51,7 +58,7 @@ static inline pl_str pl_strdup(void *alloc, pl_str str)
 // Always returns a valid string
 static inline char *pl_strdup0(void *alloc, pl_str str)
 {
-    return pl_strndup0(alloc, str.len ? (char *) str.buf : "", str.len);
+    return pl_strndup0(alloc, str.len ? (char *)str.buf : "", str.len);
 }
 
 // Adds a trailing \0 for convenience, even if `append` is an empty string
@@ -61,24 +68,18 @@ void pl_str_append(void *alloc, pl_str *str, pl_str append);
 void pl_str_append_raw(void *alloc, pl_str *str, const void *ptr, size_t size);
 
 // Locale-sensitive string functions
-char *pl_asprintf(void *parent, const char *fmt, ...)
-    PL_PRINTF(2, 3);
-char *pl_vasprintf(void *parent, const char *fmt, va_list ap)
-    PL_PRINTF(2, 0);
-void pl_str_append_asprintf(void *alloc, pl_str *str, const char *fmt, ...)
-    PL_PRINTF(3, 4);
-void pl_str_append_vasprintf(void *alloc, pl_str *str, const char *fmt, va_list va)
-    PL_PRINTF(3, 0);
+char *pl_asprintf(void *parent, const char *fmt, ...) PL_PRINTF(2, 3);
+char *pl_vasprintf(void *parent, const char *fmt, va_list ap) PL_PRINTF(2, 0);
+void pl_str_append_asprintf(void *alloc, pl_str *str, const char *fmt, ...) PL_PRINTF(3, 4);
+void pl_str_append_vasprintf(void *alloc, pl_str *str, const char *fmt, va_list va) PL_PRINTF(3, 0);
 int pl_str_sscanf(pl_str str, const char *fmt, ...);
 
 // Locale-invariant versions of append_(v)asprintf
 //
 // NOTE: These only support a small handful of modifiers. Check `format.c`
 // for a list. Calling them on an invalid string will abort!
-void pl_str_append_asprintf_c(void *alloc, pl_str *str, const char *fmt, ...)
-    PL_PRINTF(3, 4);
-void pl_str_append_vasprintf_c(void *alloc, pl_str *str, const char *fmt, va_list va)
-    PL_PRINTF(3, 0);
+void pl_str_append_asprintf_c(void *alloc, pl_str *str, const char *fmt, ...) PL_PRINTF(3, 4);
+void pl_str_append_vasprintf_c(void *alloc, pl_str *str, const char *fmt, va_list va) PL_PRINTF(3, 0);
 
 // Variant of the above which takes arguments directly from a pointer in memory,
 // reading them incrementally (tightly packed). Returns the amount of bytes
@@ -91,9 +92,7 @@ void pl_str_append_vasprintf_c(void *alloc, pl_str *str, const char *fmt, va_lis
 // %zu: sizeof(size_t)
 // %s: \0 terminated string
 // %.*s: sizeof(int) + that many bytes (no \0 terminator)
-size_t pl_str_append_memprintf_c(void *alloc, pl_str *str, const char *fmt,
-                                 const void *args)
-    PL_PRINTF(3, 0);
+size_t pl_str_append_memprintf_c(void *alloc, pl_str *str, const char *fmt, const void *args) PL_PRINTF(3, 0);
 
 // Locale-invariant number printing
 int pl_str_print_hex(char *buf, size_t len, unsigned short n);
@@ -130,14 +129,18 @@ pl_str pl_str_strip(pl_str str);
 static inline pl_str pl_str_take(pl_str str, size_t len)
 {
     if (len < str.len)
+    {
         str.len = len;
+    }
     return str;
 }
 
 static inline pl_str pl_str_drop(pl_str str, size_t len)
 {
     if (len >= str.len)
-        return (pl_str) { .buf = NULL, .len = 0 };
+    {
+        return PL_STR_INIT{.buf = NULL, .len = 0};
+    }
 
     str.buf += len;
     str.len -= len;
@@ -169,34 +172,48 @@ bool pl_str_decode_hex(void *alloc, pl_str hex, pl_str *out);
 static inline bool pl_str_equals(pl_str str1, pl_str str2)
 {
     if (str1.len != str2.len)
+    {
         return false;
-    if (str1.buf == str2.buf || !str1.len)
+    }
+    if ((str1.buf == str2.buf) || !str1.len)
+    {
         return true;
+    }
     return memcmp(str1.buf, str2.buf, str1.len) == 0;
 }
 
 static inline bool pl_str_startswith(pl_str str, pl_str prefix)
 {
     if (!prefix.len)
+    {
         return true;
+    }
     if (str.len < prefix.len)
+    {
         return false;
+    }
     return memcmp(str.buf, prefix.buf, prefix.len) == 0;
 }
 
 static inline bool pl_str_endswith(pl_str str, pl_str suffix)
 {
     if (!suffix.len)
+    {
         return true;
+    }
     if (str.len < suffix.len)
+    {
         return false;
+    }
     return memcmp(str.buf + str.len - suffix.len, suffix.buf, suffix.len) == 0;
 }
 
 static inline bool pl_str_eatstart(pl_str *str, pl_str prefix)
 {
     if (!pl_str_startswith(*str, prefix))
+    {
         return false;
+    }
 
     str->buf += prefix.len;
     str->len -= prefix.len;
@@ -206,7 +223,9 @@ static inline bool pl_str_eatstart(pl_str *str, pl_str prefix)
 static inline bool pl_str_eatend(pl_str *str, pl_str suffix)
 {
     if (!pl_str_endswith(*str, suffix))
+    {
         return false;
+    }
 
     str->len -= suffix.len;
     return true;
@@ -278,8 +297,7 @@ uint64_t pl_str_builder_hash(const pl_str_builder builder);
 pl_str pl_str_builder_exec(pl_str_builder builder);
 
 // Append a template and its arguments to a string builder
-void pl_str_builder_append(pl_str_builder builder, pl_str_template tmpl,
-                           const void *args, size_t args_size);
+void pl_str_builder_append(pl_str_builder builder, pl_str_template tmpl, const void *args, size_t args_size);
 
 // Append an entire other `pl_str_builder` onto `builder`
 void pl_str_builder_concat(pl_str_builder builder, const pl_str_builder append);
@@ -299,25 +317,27 @@ void pl_str_builder_str(pl_str_builder builder, const pl_str str);
 // Append a string printf-style. This will preprocess `fmt` to determine the
 // number and type of arguments. Supports the same format conversion characters
 // as `pl_str_append_asprintf_c`.
-void pl_str_builder_printf_c(pl_str_builder builder, const char *fmt, ...)
-    PL_PRINTF(2, 3);
+void pl_str_builder_printf_c(pl_str_builder builder, const char *fmt, ...) PL_PRINTF(2, 3);
 
-void pl_str_builder_vprintf_c(pl_str_builder builder, const char *fmt, va_list ap)
-    PL_PRINTF(2, 0);
+void pl_str_builder_vprintf_c(pl_str_builder builder, const char *fmt, va_list ap) PL_PRINTF(2, 0);
 
 // Helper macro to specialize `pl_str_builder_printf_c` to
 // `pl_str_builder_const_str` if it contains no format characters.
-#define pl_str_builder_addf(builder, ...) do                                    \
-{                                                                               \
-    if (_contains_fmt_chars(__VA_ARGS__)) {                                     \
-        pl_str_builder_printf_c(builder, __VA_ARGS__);                          \
-    } else {                                                                    \
-        pl_str_builder_const_str(builder, _get_fmt(__VA_ARGS__));               \
-    }                                                                           \
-} while (0)
+#define pl_str_builder_addf(builder, ...)                             \
+    do                                                                \
+    {                                                                 \
+        if (_contains_fmt_chars(__VA_ARGS__))                         \
+        {                                                             \
+            pl_str_builder_printf_c(builder, __VA_ARGS__);            \
+        }                                                             \
+        else                                                          \
+        {                                                             \
+            pl_str_builder_const_str(builder, _get_fmt(__VA_ARGS__)); \
+        }                                                             \
+    } while (0)
 
 // Helper macros to deal with the non-portability of __VA_OPT__(,)
-#define _contains_fmt_chars(fmt, ...)   (strchr(fmt, '%'))
-#define _get_fmt(fmt, ...)              fmt
+#define _contains_fmt_chars(fmt, ...) (strchr(fmt, '%'))
+#define _get_fmt(fmt, ...) fmt
 
 PL_API_END

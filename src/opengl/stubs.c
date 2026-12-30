@@ -15,8 +15,9 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "../common.h"
 #include "log.h"
+
+#include "../common.h"
 
 #include <libplacebo/opengl.h>
 
@@ -39,14 +40,12 @@ pl_opengl pl_opengl_get(pl_gpu gpu)
     return NULL;
 }
 
-pl_swapchain pl_opengl_create_swapchain(pl_opengl gl,
-                            const struct pl_opengl_swapchain_params *params)
+pl_swapchain pl_opengl_create_swapchain(pl_opengl gl, const struct pl_opengl_swapchain_params *params)
 {
     pl_unreachable();
 }
 
-void pl_opengl_swapchain_update_fb(pl_swapchain sw,
-                                   const struct pl_opengl_framebuffer *fb)
+void pl_opengl_swapchain_update_fb(pl_swapchain sw, const struct pl_opengl_framebuffer *fb)
 {
     pl_unreachable();
 }
@@ -56,8 +55,7 @@ pl_tex pl_opengl_wrap(pl_gpu gpu, const struct pl_opengl_wrap_params *params)
     pl_unreachable();
 }
 
-unsigned int pl_opengl_unwrap(pl_gpu gpu, pl_tex tex, unsigned int *out_target,
-                              int *out_iformat, unsigned int *out_fbo)
+unsigned int pl_opengl_unwrap(pl_gpu gpu, pl_tex tex, unsigned int *out_target, int *out_iformat, unsigned int *out_fbo)
 {
     pl_unreachable();
 }

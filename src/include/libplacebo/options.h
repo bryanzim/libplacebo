@@ -27,7 +27,8 @@ PL_API_BEGIN
 // deserializing and interfacing with them in a programmatic way.
 
 typedef const struct pl_opt_t *pl_opt;
-typedef struct pl_options_t {
+typedef struct pl_options_t
+{
     // Non-NULL `params.*_params` pointers must always point into this struct
     struct pl_render_params params;
 
@@ -76,7 +77,8 @@ PL_API void pl_options_free(pl_options *opts);
 // `preset`, such as any custom upscalers.
 PL_API void pl_options_reset(pl_options opts, const struct pl_render_params *preset);
 
-typedef const struct pl_opt_data_t {
+typedef const struct pl_opt_data_t
+{
     // Original options struct.
     pl_options opts;
 
@@ -109,9 +111,7 @@ PL_API bool pl_options_set_str(pl_options opts, const char *key, const char *val
 
 // Programmatically iterate over options set in a `pl_options`, running the
 // provided callback on each entry.
-PL_API void pl_options_iterate(pl_options opts,
-                               void (*cb)(void *priv, pl_opt_data data),
-                               void *priv);
+PL_API void pl_options_iterate(pl_options opts, void (*cb)(void *priv, pl_opt_data data), void *priv);
 
 // Serialize a `pl_options` structs to a comma-separated key/value string. The
 // returned string has a lifetime valid until either the next call to
@@ -144,7 +144,8 @@ PL_API void pl_options_remove_hook_at(pl_options opts, int idx);
 // so would require interop with C code or I/O. (However, see
 // `pl_options_add_hook` and related)
 
-enum pl_option_type {
+enum pl_option_type
+{
     // Accepts `yes/no`, `on/off`, `true/false` and variants
     PL_OPT_BOOL,
 
@@ -175,7 +176,8 @@ enum pl_option_type {
     PL_OPT_TYPE_COUNT,
 };
 
-struct pl_opt_t {
+struct pl_opt_t
+{
     // Programmatic key uniquely identifying this option.
     const char *key;
 

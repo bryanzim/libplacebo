@@ -39,8 +39,7 @@ uint32_t vk_ext_promoted_ver(const char *extension);
 // Returns whether the features that an implementation of a given extension has
 // to support are enabled in `features`, in any of the structs that can hold
 // them. Always true for an extension without such features.
-bool vk_ext_features_enabled(const char *extension,
-                             const VkPhysicalDeviceFeatures2 *features);
+bool vk_ext_features_enabled(const char *extension, const VkPhysicalDeviceFeatures2 *features);
 
 // Enum translation boilerplate
 VkExternalMemoryHandleTypeFlagBitsKHR vk_mem_handle_type(enum pl_handle_type);
@@ -51,10 +50,8 @@ extern const VkAccessFlags2 vk_access_read;
 extern const VkAccessFlags2 vk_access_write;
 
 // Check for compatibility of a VkExternalMemoryProperties
-bool vk_external_mem_check(struct vk_ctx *vk,
-                           const VkExternalMemoryPropertiesKHR *props,
-                           enum pl_handle_type handle_type,
-                           bool check_import);
+bool vk_external_mem_check(struct vk_ctx *vk, const VkExternalMemoryPropertiesKHR *props,
+                           enum pl_handle_type handle_type, bool check_import);
 
 // Static lists of external handle types we should try probing for
 extern const enum pl_handle_type vk_mem_handle_list[];
@@ -80,41 +77,44 @@ void *vk_chain_alloc(void *alloc, void *chain, VkStructureType stype);
 // will be emitted. Note: `out` should be initialized by the user. In
 // particular, if it already contains a valid features chain, then this
 // function will effectively act as a union.
-void vk_features_normalize(void *alloc, const VkPhysicalDeviceFeatures2 *in,
-                           uint32_t api_ver, VkPhysicalDeviceFeatures2 *out);
+void vk_features_normalize(void *alloc, const VkPhysicalDeviceFeatures2 *in, uint32_t api_ver,
+                           VkPhysicalDeviceFeatures2 *out);
 
 // Convenience macros to simplify a lot of common boilerplate
-#define PL_VK_ASSERT(res, str)                            \
-    do {                                                  \
-        if (res != VK_SUCCESS) {                          \
-            PL_ERR(vk, str ": %s (%s:%d)",                \
-                   vk_res_str(res), __FILE__, __LINE__);  \
-            goto error;                                   \
-        }                                                 \
+#define PL_VK_ASSERT(res, str)                                                   \
+    do                                                                           \
+    {                                                                            \
+        if (res != VK_SUCCESS)                                                   \
+        {                                                                        \
+            PL_ERR(vk, str ": %s (%s:%d)", vk_res_str(res), __FILE__, __LINE__); \
+            goto error;                                                          \
+        }                                                                        \
     } while (0)
 
-#define VK(cmd)                                           \
-    do {                                                  \
-        PL_TRACE(vk, #cmd);                               \
-        VkResult _res = (cmd);                            \
-        PL_VK_ASSERT(_res, #cmd);                         \
+#define VK(cmd)                   \
+    do                            \
+    {                             \
+        PL_TRACE(vk, #cmd);       \
+        VkResult _res = (cmd);    \
+        PL_VK_ASSERT(_res, #cmd); \
     } while (0)
 
-#define PL_VK_NAME(type, obj, name)                                             \
-    do {                                                                        \
-        if (vk->SetDebugUtilsObjectNameEXT) {                                   \
-            vk->SetDebugUtilsObjectNameEXT(vk->dev, &(VkDebugUtilsObjectNameInfoEXT) { \
-                .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,    \
-                .objectType = VK_OBJECT_TYPE_##type,                            \
-                .objectHandle = (uint64_t) (obj),                               \
-                .pObjectName = (name),                                          \
-            });                                                                 \
-        }                                                                       \
+#define PL_VK_NAME(type, obj, name)                                                                                  \
+    do                                                                                                               \
+    {                                                                                                                \
+        if (vk->SetDebugUtilsObjectNameEXT)                                                                          \
+        {                                                                                                            \
+            vk->SetDebugUtilsObjectNameEXT(vk->dev, &(VkDebugUtilsObjectNameInfoEXT){                                \
+                                                        .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT, \
+                                                        .objectType = VK_OBJECT_TYPE_##type,                         \
+                                                        .objectHandle = (uint64_t)(obj),                             \
+                                                        .pObjectName = (name),                                       \
+                                                    });                                                              \
+        }                                                                                                            \
     } while (0)
 
 // Variant of PL_VK_NAME for dispatchable handles
-#define PL_VK_NAME_HANDLE(type, obj, name) \
-    PL_VK_NAME(type, (uintptr_t) (obj), name)
+#define PL_VK_NAME_HANDLE(type, obj, name) PL_VK_NAME(type, (uintptr_t)(obj), name)
 
 // Helper functions to wrap and unwrap non-dispatchable handles into pointers.
 // Note that wrap/unwrap must always be used linearly.
@@ -122,8 +122,8 @@ void vk_features_normalize(void *alloc, const VkPhysicalDeviceFeatures2 *in,
 #define vk_wrap_handle(h) (h)
 #define vk_unwrap_handle(h) (h)
 #elif UINTPTR_MAX >= UINT64_MAX
-#define vk_wrap_handle(h) ((void *) (uintptr_t) (h))
-#define vk_unwrap_handle(h) ((uint64_t) (uintptr_t) (h))
+#define vk_wrap_handle(h) ((void *)(uintptr_t)(h))
+#define vk_unwrap_handle(h) ((uint64_t)(uintptr_t)(h))
 #else
 static inline void *vk_wrap_handle(uint64_t h)
 {

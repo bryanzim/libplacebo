@@ -17,40 +17,40 @@
 
 #pragma once
 
-#include <stdlib.h>
 #include <stdbool.h>
+#include <stdlib.h>
 
 typedef struct TLimits TLimits;
 typedef struct TBuiltInResource TBuiltInResource;
 #include <glslang/Include/ResourceLimits.h>
 
 #ifdef __cplusplus
-extern "C" {
+extern "C"
+{
 #endif
 
 #include "utils.h"
 
-bool pl_glslang_init(void);
-void pl_glslang_uninit(void);
+    bool pl_glslang_init(void);
+    void pl_glslang_uninit(void);
 
-struct pl_glslang_res {
-    // Compilation status
-    bool success;
-    const char *error_msg;
+    struct pl_glslang_res
+    {
+        // Compilation status
+        bool success;
+        const char *error_msg;
 
-    // Compiled shader memory, or NULL
-    void *data;
-    size_t size;
-};
+        // Compiled shader memory, or NULL
+        void *data;
+        size_t size;
+    };
 
-// Compile GLSL into a SPIRV stream, if possible. The resulting
-// pl_glslang_res can simply be freed with pl_free() when done.
-struct pl_glslang_res *pl_glslang_compile(struct pl_glsl_version glsl_ver,
-                                          struct pl_spirv_version spirv_ver,
-                                          enum glsl_shader_stage stage,
-                                          const char *shader);
+    // Compile GLSL into a SPIRV stream, if possible. The resulting
+    // pl_glslang_res can simply be freed with pl_free() when done.
+    struct pl_glslang_res *pl_glslang_compile(struct pl_glsl_version glsl_ver, struct pl_spirv_version spirv_ver,
+                                              enum glsl_shader_stage stage, const char *shader);
 
-extern const TBuiltInResource DefaultTBuiltInResource;
+    extern const TBuiltInResource DefaultTBuiltInResource;
 
 #ifdef __cplusplus
 }

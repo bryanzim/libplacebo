@@ -18,13 +18,13 @@
 #ifndef LIBPLACEBO_GPU_H_
 #define LIBPLACEBO_GPU_H_
 
-#include <stddef.h>
-#include <stdbool.h>
-#include <stdint.h>
-
-#include <libplacebo/common.h>
 #include <libplacebo/cache.h>
+#include <libplacebo/common.h>
 #include <libplacebo/log.h>
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 PL_API_BEGIN
 
@@ -33,20 +33,21 @@ typedef const char *pl_debug_tag;
 #define PL_DEBUG_TAG (__FILE__ ":" PL_TOSTRING(__LINE__))
 
 // Type of a shader input descriptor.
-enum pl_desc_type {
+enum pl_desc_type
+{
     PL_DESC_INVALID = 0,
-    PL_DESC_SAMPLED_TEX,    // C: pl_tex*    GLSL: combined texture sampler
-                            // (`pl_tex->params.sampleable` must be set)
-    PL_DESC_STORAGE_IMG,    // C: pl_tex*    GLSL: storage image
-                            // (`pl_tex->params.storable` must be set)
-    PL_DESC_BUF_UNIFORM,    // C: pl_buf*    GLSL: uniform buffer
-                            // (`pl_buf->params.uniform` must be set)
-    PL_DESC_BUF_STORAGE,    // C: pl_buf*    GLSL: storage buffer
-                            // (`pl_buf->params.storable` must be set)
-    PL_DESC_BUF_TEXEL_UNIFORM,// C: pl_buf*  GLSL: uniform samplerBuffer
-                              // (`pl_buf->params.uniform` and `format` must be set)
-    PL_DESC_BUF_TEXEL_STORAGE,// C: pl_buf*  GLSL: uniform imageBuffer
-                              // (`pl_buf->params.uniform` and `format` must be set)
+    PL_DESC_SAMPLED_TEX,       // C: pl_tex*    GLSL: combined texture sampler
+                               // (`pl_tex->params.sampleable` must be set)
+    PL_DESC_STORAGE_IMG,       // C: pl_tex*    GLSL: storage image
+                               // (`pl_tex->params.storable` must be set)
+    PL_DESC_BUF_UNIFORM,       // C: pl_buf*    GLSL: uniform buffer
+                               // (`pl_buf->params.uniform` must be set)
+    PL_DESC_BUF_STORAGE,       // C: pl_buf*    GLSL: storage buffer
+                               // (`pl_buf->params.storable` must be set)
+    PL_DESC_BUF_TEXEL_UNIFORM, // C: pl_buf*  GLSL: uniform samplerBuffer
+                               // (`pl_buf->params.uniform` and `format` must be set)
+    PL_DESC_BUF_TEXEL_STORAGE, // C: pl_buf*  GLSL: uniform imageBuffer
+                               // (`pl_buf->params.uniform` and `format` must be set)
     PL_DESC_TYPE_COUNT
 };
 
@@ -61,10 +62,11 @@ enum pl_desc_type {
 // graceful failure. Exceptions are noted where they exist.
 
 // Structure which wraps metadata describing GLSL capabilities.
-struct pl_glsl_version {
-    int version;        // GLSL version (e.g. 450), for #version
-    bool gles;          // GLSL ES semantics (ESSL)
-    bool vulkan;        // GL_KHR_vulkan_glsl semantics
+struct pl_glsl_version
+{
+    int version; // GLSL version (e.g. 450), for #version
+    bool gles;   // GLSL ES semantics (ESSL)
+    bool vulkan; // GL_KHR_vulkan_glsl semantics
 
     // Compute shader support and limits. If `compute` is false, then all
     // of the remaining fields in this section are {0}.
@@ -83,8 +85,8 @@ struct pl_glsl_version {
     uint32_t subgroup_size;
 
     // Miscellaneous shader limits
-    int16_t min_gather_offset;  // minimum `textureGatherOffset` offset
-    int16_t max_gather_offset;  // maximum `textureGatherOffset` offset
+    int16_t min_gather_offset; // minimum `textureGatherOffset` offset
+    int16_t max_gather_offset; // maximum `textureGatherOffset` offset
 };
 
 // Backwards compatibility alias
@@ -92,10 +94,11 @@ struct pl_glsl_version {
 
 // Structure defining the physical limits and capabilities of this GPU
 // instance. If a limit is given as 0, that means that feature is unsupported.
-struct pl_gpu_limits {
+struct pl_gpu_limits
+{
     // --- pl_gpu
-    bool thread_safe;           // `pl_gpu` calls are thread-safe
-    bool callbacks;             // supports asynchronous GPU callbacks
+    bool thread_safe; // `pl_gpu` calls are thread-safe
+    bool callbacks;   // supports asynchronous GPU callbacks
 
     // --- pl_buf
     size_t max_buf_size;        // maximum size of any buffer
@@ -116,18 +119,18 @@ struct pl_gpu_limits {
     size_t align_host_ptr;
 
     // --- pl_tex
-    uint32_t max_tex_1d_dim;    // maximum width for a 1D texture
-    uint32_t max_tex_2d_dim;    // maximum width/height for a 2D texture (required)
-    uint32_t max_tex_3d_dim;    // maximum width/height/depth for a 3D texture
-    bool blittable_1d_3d;       // supports blittable 1D/3D textures
-    bool buf_transfer;          // supports `pl_tex_transfer_params.buf`
+    uint32_t max_tex_1d_dim; // maximum width for a 1D texture
+    uint32_t max_tex_2d_dim; // maximum width/height for a 2D texture (required)
+    uint32_t max_tex_3d_dim; // maximum width/height/depth for a 3D texture
+    bool blittable_1d_3d;    // supports blittable 1D/3D textures
+    bool buf_transfer;       // supports `pl_tex_transfer_params.buf`
 
     // These don't represent hard limits but indicate performance hints for
     // optimal alignment. For best performance, the corresponding field
     // should be aligned to a multiple of these. They will always be a power
     // of two.
-    size_t align_tex_xfer_pitch;    // optimal `pl_tex_transfer_params.row_pitch`
-    size_t align_tex_xfer_offset;   // optimal `pl_tex_transfer_params.buf_offset`
+    size_t align_tex_xfer_pitch;  // optimal `pl_tex_transfer_params.row_pitch`
+    size_t align_tex_xfer_offset; // optimal `pl_tex_transfer_params.buf_offset`
 
     // --- pl_pass
     size_t max_variable_comps;  // maximum components passed in variables
@@ -156,17 +159,19 @@ struct pl_gpu_limits {
 // various hardware decoding APIs. This defines the mechanism underpinning the
 // communication of such an interoperation.
 typedef uint64_t pl_handle_caps;
-enum pl_handle_type {
-    PL_HANDLE_FD        = (1 << 0), // `int fd` for POSIX-style APIs
-    PL_HANDLE_WIN32     = (1 << 1), // `HANDLE` for win32 API
+enum pl_handle_type
+{
+    PL_HANDLE_FD = (1 << 0),        // `int fd` for POSIX-style APIs
+    PL_HANDLE_WIN32 = (1 << 1),     // `HANDLE` for win32 API
     PL_HANDLE_WIN32_KMT = (1 << 2), // `HANDLE` for pre-Windows-8 win32 API
-    PL_HANDLE_DMA_BUF   = (1 << 3), // 'int fd' for a dma_buf fd
-    PL_HANDLE_HOST_PTR  = (1 << 4), // `void *` for a host-allocated pointer
-    PL_HANDLE_MTL_TEX   = (1 << 5), // `MTLTexture*` for Apple platforms
+    PL_HANDLE_DMA_BUF = (1 << 3),   // 'int fd' for a dma_buf fd
+    PL_HANDLE_HOST_PTR = (1 << 4),  // `void *` for a host-allocated pointer
+    PL_HANDLE_MTL_TEX = (1 << 5),   // `MTLTexture*` for Apple platforms
     PL_HANDLE_IOSURFACE = (1 << 6), // `IOSurfaceRef` for Apple platforms
 };
 
-struct pl_gpu_handle_caps {
+struct pl_gpu_handle_caps
+{
     pl_handle_caps tex;  // supported handles for `pl_tex` + `pl_shared_mem`
     pl_handle_caps buf;  // supported handles for `pl_buf` + `pl_shared_mem`
     pl_handle_caps sync; // supported handles for semaphores
@@ -180,9 +185,9 @@ struct pl_gpu_handle_caps {
 // types may be managed in different ways. (eg: CUDA takes ownership of an fd,
 // but does not take ownership of a win32 handle).
 union pl_handle {
-    int fd;         // PL_HANDLE_FD / PL_HANDLE_DMA_BUF
-    void *handle;   // PL_HANDLE_WIN32 / PL_HANDLE_WIN32_KMT / PL_HANDLE_MTL_TEX / PL_HANDLE_IOSURFACE
-    void *ptr;      // PL_HANDLE_HOST_PTR
+    int fd;       // PL_HANDLE_FD / PL_HANDLE_DMA_BUF
+    void *handle; // PL_HANDLE_WIN32 / PL_HANDLE_WIN32_KMT / PL_HANDLE_MTL_TEX / PL_HANDLE_IOSURFACE
+    void *ptr;    // PL_HANDLE_HOST_PTR
 };
 
 // Structure encapsulating memory that is shared between libplacebo and the
@@ -191,7 +196,8 @@ union pl_handle {
 // If the object a `pl_shared_mem` belongs to is destroyed (e.g. via
 // `pl_buf_destroy`), the handle becomes undefined, as do the contents of the
 // memory it points to, as well as any external API objects imported from it.
-struct pl_shared_mem {
+struct pl_shared_mem
+{
     union pl_handle handle;
     size_t size;   // the total size of the memory referenced by this handle
     size_t offset; // the offset of the object within the referenced memory
@@ -217,7 +223,8 @@ struct pl_shared_mem {
 };
 
 // Structure grouping PCI bus address fields for GPU devices
-struct pl_gpu_pci_address {
+struct pl_gpu_pci_address
+{
     uint32_t domain;
     uint32_t bus;
     uint32_t device;
@@ -230,7 +237,8 @@ typedef const struct pl_fmt_t *pl_fmt;
 // be used to dispatch rendering commands.
 //
 // Thread-safety: Depends on `pl_gpu_limits.thread_safe`
-typedef const struct pl_gpu_t {
+typedef const struct pl_gpu_t
+{
     pl_log log;
 
     struct pl_glsl_version glsl; // GLSL features supported by this GPU
@@ -261,7 +269,8 @@ typedef const struct pl_gpu_t {
 // this early, before creating any passes.
 PL_API void pl_gpu_set_cache(pl_gpu gpu, pl_cache cache);
 
-enum pl_fmt_type {
+enum pl_fmt_type
+{
     PL_FMT_UNKNOWN = 0, // also used for inconsistent multi-component formats
     PL_FMT_UNORM,       // unsigned, normalized integer format (sampled as float)
     PL_FMT_SNORM,       // signed, normalized integer format (sampled as float)
@@ -271,18 +280,19 @@ enum pl_fmt_type {
     PL_FMT_TYPE_COUNT,
 };
 
-enum pl_fmt_caps {
-    PL_FMT_CAP_SAMPLEABLE    = 1 << 0,  // may be sampled from (PL_DESC_SAMPLED_TEX)
-    PL_FMT_CAP_STORABLE      = 1 << 1,  // may be used as storage image (PL_DESC_STORAGE_IMG)
-    PL_FMT_CAP_LINEAR        = 1 << 2,  // may be linearly sampled from (PL_TEX_SAMPLE_LINEAR)
-    PL_FMT_CAP_RENDERABLE    = 1 << 3,  // may be rendered to (pl_pass_params.target_fmt)
-    PL_FMT_CAP_BLENDABLE     = 1 << 4,  // may be blended to (pl_pass_params.enable_blend)
-    PL_FMT_CAP_BLITTABLE     = 1 << 5,  // may be blitted from/to (pl_tex_blit)
-    PL_FMT_CAP_VERTEX        = 1 << 6,  // may be used as a vertex attribute
-    PL_FMT_CAP_TEXEL_UNIFORM = 1 << 7,  // may be used as a texel uniform buffer
-    PL_FMT_CAP_TEXEL_STORAGE = 1 << 8,  // may be used as a texel storage buffer
-    PL_FMT_CAP_HOST_READABLE = 1 << 9,  // may be used with `host_readable` textures
-    PL_FMT_CAP_READWRITE     = 1 << 10, // may be used with PL_DESC_ACCESS_READWRITE
+enum pl_fmt_caps
+{
+    PL_FMT_CAP_SAMPLEABLE = 1 << 0,    // may be sampled from (PL_DESC_SAMPLED_TEX)
+    PL_FMT_CAP_STORABLE = 1 << 1,      // may be used as storage image (PL_DESC_STORAGE_IMG)
+    PL_FMT_CAP_LINEAR = 1 << 2,        // may be linearly sampled from (PL_TEX_SAMPLE_LINEAR)
+    PL_FMT_CAP_RENDERABLE = 1 << 3,    // may be rendered to (pl_pass_params.target_fmt)
+    PL_FMT_CAP_BLENDABLE = 1 << 4,     // may be blended to (pl_pass_params.enable_blend)
+    PL_FMT_CAP_BLITTABLE = 1 << 5,     // may be blitted from/to (pl_tex_blit)
+    PL_FMT_CAP_VERTEX = 1 << 6,        // may be used as a vertex attribute
+    PL_FMT_CAP_TEXEL_UNIFORM = 1 << 7, // may be used as a texel uniform buffer
+    PL_FMT_CAP_TEXEL_STORAGE = 1 << 8, // may be used as a texel storage buffer
+    PL_FMT_CAP_HOST_READABLE = 1 << 9, // may be used with `host_readable` textures
+    PL_FMT_CAP_READWRITE = 1 << 10,    // may be used with PL_DESC_ACCESS_READWRITE
 
     // Notes:
     // - PL_FMT_CAP_LINEAR also implies PL_FMT_CAP_SAMPLEABLE
@@ -292,7 +302,8 @@ enum pl_fmt_caps {
     // - PL_FMT_CAP_HOST_READABLE implies that the format is non-opaque
 };
 
-struct pl_fmt_plane {
+struct pl_fmt_plane
+{
     // Underlying format of this particular sub-plane. This describes the
     // components, texel size and host representation for the purpose of
     // e.g. transfers, blits, and sampling.
@@ -303,9 +314,10 @@ struct pl_fmt_plane {
 };
 
 // Structure describing a texel/vertex format.
-struct pl_fmt_t {
-    const char *name;       // symbolic name for this format (e.g. rgba32f)
-    uint64_t signature;     // unique but stable signature (for pass reusability)
+struct pl_fmt_t
+{
+    const char *name;   // symbolic name for this format (e.g. rgba32f)
+    uint64_t signature; // unique but stable signature (for pass reusability)
 
     enum pl_fmt_type type;  // the format's data type and interpretation
     enum pl_fmt_caps caps;  // the features supported by this format
@@ -319,7 +331,7 @@ struct pl_fmt_t {
     // support only a limit subset of capabilities (or none at all). Access
     // should be done via sub-planes. (See `pl_tex.planes`)
     struct pl_fmt_plane planes[4];
-    int num_planes;         // or 0 for non-planar textures
+    int num_planes; // or 0 for non-planar textures
 
     // This controls the relationship between the data as seen by the host and
     // the way it's interpreted by the texture. The host representation is
@@ -339,11 +351,11 @@ struct pl_fmt_t {
     // emulated (typically using compute shaders in the upload path).
     bool opaque;
     bool emulated;
-    size_t texel_size;      // total size in bytes per texel
-    size_t texel_align;     // texel alignment requirements (bytes)
-    int host_bits[4];       // number of meaningful bits in host memory
-    int sample_order[4];    // sampled index for each component, e.g.
-                            // {2, 1, 0, 3} for BGRA textures
+    size_t texel_size;   // total size in bytes per texel
+    size_t texel_align;  // texel alignment requirements (bytes)
+    int host_bits[4];    // number of meaningful bits in host memory
+    int sample_order[4]; // sampled index for each component, e.g.
+                         // {2, 1, 0, 3} for BGRA textures
 
     // For sampleable formats, this bool indicates whether or not the format
     // is compatible with `textureGather()`
@@ -386,8 +398,8 @@ PL_API bool pl_fmt_has_modifier(pl_fmt fmt, uint64_t modifier);
 // minimum effective precision per component. If `host_bits` is set, then the
 // format will always be non-opaque, unpadded, ordered and have exactly this
 // bit depth for each component. Finally, all `caps` must be supported.
-PL_API pl_fmt pl_find_fmt(pl_gpu gpu, enum pl_fmt_type type, int num_components,
-                          int min_depth, int host_bits, enum pl_fmt_caps caps);
+PL_API pl_fmt pl_find_fmt(pl_gpu gpu, enum pl_fmt_type type, int num_components, int min_depth, int host_bits,
+                          enum pl_fmt_caps caps);
 
 // Finds a vertex format for a given configuration. The resulting vertex will
 // have a component depth equivalent to the sizeof() the equivalent host type.
@@ -436,7 +448,8 @@ PL_API void pl_timer_destroy(pl_gpu gpu, pl_timer *);
 // all of its results, or older results will be overwritten by newer ones.
 PL_API uint64_t pl_timer_query(pl_gpu gpu, pl_timer);
 
-enum pl_buf_mem_type {
+enum pl_buf_mem_type
+{
     PL_BUF_MEM_AUTO = 0, // use whatever seems most appropriate
     PL_BUF_MEM_HOST,     // try allocating from host memory (RAM)
     PL_BUF_MEM_DEVICE,   // try allocating from device memory (VRAM)
@@ -446,7 +459,8 @@ enum pl_buf_mem_type {
 };
 
 // Structure describing a buffer.
-struct pl_buf_params {
+struct pl_buf_params
+{
     size_t size;        // size in bytes (must be <= `pl_gpu_limits.max_buf_size`)
     bool host_writable; // contents may be updated via pl_buf_write()
     bool host_readable; // contents may be read back via pl_buf_read()
@@ -505,10 +519,7 @@ struct pl_buf_params {
     pl_debug_tag debug_tag;
 };
 
-#define pl_buf_params(...) (&(struct pl_buf_params) {   \
-        .debug_tag = PL_DEBUG_TAG,                      \
-        __VA_ARGS__                                     \
-    })
+#define pl_buf_params(...) (&(struct pl_buf_params){.debug_tag = PL_DEBUG_TAG, __VA_ARGS__})
 
 // A generic buffer, which can be used for multiple purposes (texture transfer,
 // storage buffer, uniform buffer, etc.)
@@ -521,7 +532,8 @@ struct pl_buf_params {
 // vertex buffers, is designed to be completely fine.
 //
 // Thread-safety: Unsafe
-typedef const struct pl_buf_t {
+typedef const struct pl_buf_t
+{
     struct pl_buf_params params;
     uint8_t *data; // for persistently mapped buffers, points to the first byte
 
@@ -572,21 +584,18 @@ PL_API bool pl_buf_recreate(pl_gpu gpu, pl_buf *buf, const struct pl_buf_params 
 // used in tight loops. If you do need to loop (e.g. to perform a strided
 // write), consider using host-mapped buffers, or fixing the memory in RAM,
 // before calling this function.
-PL_API void pl_buf_write(pl_gpu gpu, pl_buf buf, size_t buf_offset,
-                         const void *data, size_t size);
+PL_API void pl_buf_write(pl_gpu gpu, pl_buf buf, size_t buf_offset, const void *data, size_t size);
 
 // Read back the contents of a buffer, starting at a given offset, storing the
 // data into *dest. Returns whether successful.
 //
 // This function will block until the buffer is no longer in use. Use
 // `pl_buf_poll` to perform non-blocking queries of buffer availability.
-PL_API bool pl_buf_read(pl_gpu gpu, pl_buf buf, size_t buf_offset,
-                        void *dest, size_t size);
+PL_API bool pl_buf_read(pl_gpu gpu, pl_buf buf, size_t buf_offset, void *dest, size_t size);
 
 // Copy `size` bytes from one buffer to another, reading from and writing to
 // the respective offsets.
-PL_API void pl_buf_copy(pl_gpu gpu, pl_buf dst, size_t dst_offset,
-                        pl_buf src, size_t src_offset, size_t size);
+PL_API void pl_buf_copy(pl_gpu gpu, pl_buf dst, size_t dst_offset, pl_buf src, size_t src_offset, size_t size);
 
 // Initiates a buffer export operation, allowing a buffer to be accessed by an
 // external API. This is only valid for buffers with `params.handle_type`.
@@ -655,13 +664,15 @@ PL_API bool pl_buf_export(pl_gpu gpu, pl_buf buf);
 // by another thread.
 PL_API bool pl_buf_poll(pl_gpu gpu, pl_buf buf, uint64_t timeout);
 
-enum pl_tex_sample_mode {
-    PL_TEX_SAMPLE_NEAREST,  // nearest neighbour sampling
-    PL_TEX_SAMPLE_LINEAR,   // linear filtering, requires PL_FMT_CAP_LINEAR
+enum pl_tex_sample_mode
+{
+    PL_TEX_SAMPLE_NEAREST, // nearest neighbour sampling
+    PL_TEX_SAMPLE_LINEAR,  // linear filtering, requires PL_FMT_CAP_LINEAR
     PL_TEX_SAMPLE_MODE_COUNT,
 };
 
-enum pl_tex_address_mode {
+enum pl_tex_address_mode
+{
     PL_TEX_ADDRESS_CLAMP,  // clamp the nearest edge texel
     PL_TEX_ADDRESS_REPEAT, // repeat (tile) the texture
     PL_TEX_ADDRESS_MIRROR, // repeat (mirror) the texture
@@ -669,8 +680,9 @@ enum pl_tex_address_mode {
 };
 
 // Structure describing a texture.
-struct pl_tex_params {
-    int w, h, d;            // physical dimension; unused dimensions must be 0
+struct pl_tex_params
+{
+    int w, h, d; // physical dimension; unused dimensions must be 0
     pl_fmt format;
 
     // The following bools describe what operations can be performed. The
@@ -721,20 +733,18 @@ struct pl_tex_params {
     pl_debug_tag debug_tag;
 };
 
-#define pl_tex_params(...) (&(struct pl_tex_params) {   \
-        .debug_tag = PL_DEBUG_TAG,                      \
-        __VA_ARGS__                                     \
-    })
+#define pl_tex_params(...) (&(struct pl_tex_params){.debug_tag = PL_DEBUG_TAG, __VA_ARGS__})
 
 static inline int pl_tex_params_dimension(const struct pl_tex_params params)
 {
     return params.d ? 3 : params.h ? 2 : 1;
 }
 
-enum pl_sampler_type {
-    PL_SAMPLER_NORMAL,      // gsampler2D, gsampler3D etc.
-    PL_SAMPLER_RECT,        // gsampler2DRect
-    PL_SAMPLER_EXTERNAL,    // gsamplerExternalOES
+enum pl_sampler_type
+{
+    PL_SAMPLER_NORMAL,   // gsampler2D, gsampler3D etc.
+    PL_SAMPLER_RECT,     // gsampler2DRect
+    PL_SAMPLER_EXTERNAL, // gsamplerExternalOES
     PL_SAMPLER_TYPE_COUNT,
 };
 
@@ -753,7 +763,8 @@ enum pl_sampler_type {
 //
 // Thread-safety: Unsafe
 typedef const struct pl_tex_t *pl_tex;
-struct pl_tex_t {
+struct pl_tex_t
+{
     struct pl_tex_params params;
 
     // If `params.format` is a planar format, this contains `pl_tex` handles
@@ -818,7 +829,8 @@ PL_API void pl_tex_clear_ex(pl_gpu gpu, pl_tex dst, const union pl_clear_color c
 // Wrapper for `pl_tex_clear_ex` which only works for floating point textures.
 PL_API void pl_tex_clear(pl_gpu gpu, pl_tex dst, const float color[4]);
 
-struct pl_tex_blit_params {
+struct pl_tex_blit_params
+{
     // The texture to blit from. Must have `params.blit_src` enabled.
     pl_tex src;
 
@@ -843,13 +855,14 @@ struct pl_tex_blit_params {
     enum pl_tex_sample_mode sample_mode;
 };
 
-#define pl_tex_blit_params(...) (&(struct pl_tex_blit_params) { __VA_ARGS__ })
+#define pl_tex_blit_params(...) (&(struct pl_tex_blit_params){__VA_ARGS__})
 
 // Copy a sub-rectangle from one texture to another.
 PL_API void pl_tex_blit(pl_gpu gpu, const struct pl_tex_blit_params *params);
 
 // Structure describing a texture transfer operation.
-struct pl_tex_transfer_params {
+struct pl_tex_transfer_params
+{
     // Texture to transfer to/from. Depending on the type of the operation,
     // this must have params.host_writable (uploads) or params.host_readable
     // (downloads) set, respectively.
@@ -904,18 +917,18 @@ struct pl_tex_transfer_params {
     // options:
     //
     // 1. Transferring to/from a buffer: (requires `pl_gpu_limits.buf_transfer`)
-    pl_buf buf;         // buffer to use
-    size_t buf_offset;  // offset of data within buffer, should be a
-                        // multiple of `tex->params.format->texel_size`
+    pl_buf buf;        // buffer to use
+    size_t buf_offset; // offset of data within buffer, should be a
+                       // multiple of `tex->params.format->texel_size`
     // 2. Transferring to/from host memory directly:
-    void *ptr;          // address of data
-    bool no_import;     // always use memcpy, bypassing host ptr import
+    void *ptr;      // address of data
+    bool no_import; // always use memcpy, bypassing host ptr import
 
     // Note: The contents of the memory region / buffer must exactly match the
     // texture format; i.e. there is no explicit conversion between formats.
 };
 
-#define pl_tex_transfer_params(...) (&(struct pl_tex_transfer_params) { __VA_ARGS__ })
+#define pl_tex_transfer_params(...) (&(struct pl_tex_transfer_params){__VA_ARGS__})
 
 // Upload data to a texture. Returns whether successful.
 PL_API bool pl_tex_upload(pl_gpu gpu, const struct pl_tex_transfer_params *params);
@@ -955,11 +968,12 @@ PL_API bool pl_tex_download(pl_gpu gpu, const struct pl_tex_transfer_params *par
 PL_API bool pl_tex_poll(pl_gpu gpu, pl_tex tex, uint64_t timeout);
 
 // Data type of a shader input variable (e.g. uniform, or UBO member)
-enum pl_var_type {
+enum pl_var_type
+{
     PL_VAR_INVALID = 0,
-    PL_VAR_SINT,        // C: int           GLSL: int/ivec
-    PL_VAR_UINT,        // C: unsigned int  GLSL: uint/uvec
-    PL_VAR_FLOAT,       // C: float         GLSL: float/vec/mat
+    PL_VAR_SINT,  // C: int           GLSL: int/ivec
+    PL_VAR_UINT,  // C: unsigned int  GLSL: uint/uvec
+    PL_VAR_FLOAT, // C: float         GLSL: float/vec/mat
     PL_VAR_TYPE_COUNT
 };
 
@@ -967,15 +981,16 @@ enum pl_var_type {
 PL_API size_t pl_var_type_size(enum pl_var_type type);
 
 // Represents a shader input variable (concrete data, e.g. vector, matrix)
-struct pl_var {
-    const char *name;       // name as used in the shader
+struct pl_var
+{
+    const char *name; // name as used in the shader
     enum pl_var_type type;
     // The total number of values is given by dim_v * dim_m. For example, a
     // vec2 would have dim_v = 2 and dim_m = 1. A mat3x4 would have dim_v = 4
     // and dim_m = 3.
-    int dim_v;              // vector dimension
-    int dim_m;              // matrix dimension (number of columns, see below)
-    int dim_a;              // array dimension
+    int dim_v; // vector dimension
+    int dim_m; // matrix dimension (number of columns, see below)
+    int dim_a; // array dimension
 };
 
 // Helper functions for constructing the most common pl_vars, with names
@@ -1001,7 +1016,8 @@ PL_API struct pl_var pl_var_uvec2(const char *name);
 PL_API struct pl_var pl_var_uvec3(const char *name);
 PL_API struct pl_var pl_var_uvec4(const char *name);
 
-struct pl_named_var {
+struct pl_named_var
+{
     const char *glsl_name;
     struct pl_var var;
 };
@@ -1064,7 +1080,8 @@ PL_API struct pl_var pl_var_from_fmt(pl_fmt fmt, const char *name);
 //
 // For non-array/matrix types, `stride` is equal to `size`.
 
-struct pl_var_layout {
+struct pl_var_layout
+{
     size_t offset; // the starting offset of the first byte
     size_t stride; // the delta between two elements of an array/matrix
     size_t size;   // the total size of the input
@@ -1095,22 +1112,23 @@ PL_API struct pl_var_layout pl_std430_layout(size_t offset, const struct pl_var 
 // Like memcpy, but copies bytes from `src` to `dst` in a manner governed by
 // the stride and size of `dst_layout` as well as `src_layout`. Also takes
 // into account the respective `offset`.
-PL_API void memcpy_layout(void *dst, struct pl_var_layout dst_layout,
-                          const void *src, struct pl_var_layout src_layout);
+PL_API void memcpy_layout(void *dst, struct pl_var_layout dst_layout, const void *src, struct pl_var_layout src_layout);
 
 // Represents a compile-time constant.
-struct pl_constant {
-    enum pl_var_type type;  // constant data type
-    uint32_t id;            // GLSL `constant_id`
-    size_t offset;          // byte offset in `constant_data`
+struct pl_constant
+{
+    enum pl_var_type type; // constant data type
+    uint32_t id;           // GLSL `constant_id`
+    size_t offset;         // byte offset in `constant_data`
 };
 
 // Represents a vertex attribute.
-struct pl_vertex_attrib {
-    const char *name;   // name as used in the shader
-    pl_fmt fmt;         // data format (must have PL_FMT_CAP_VERTEX)
-    size_t offset;      // byte offset into the vertex struct
-    int location;       // vertex location (as used in the shader)
+struct pl_vertex_attrib
+{
+    const char *name; // name as used in the shader
+    pl_fmt fmt;       // data format (must have PL_FMT_CAP_VERTEX)
+    size_t offset;    // byte offset into the vertex struct
+    int location;     // vertex location (as used in the shader)
 };
 
 // Returns an abstract namespace index for a given descriptor type. This will
@@ -1120,7 +1138,8 @@ struct pl_vertex_attrib {
 PL_API int pl_desc_namespace(pl_gpu gpu, enum pl_desc_type type);
 
 // Access mode of a shader input descriptor.
-enum pl_desc_access {
+enum pl_desc_access
+{
     PL_DESC_ACCESS_READWRITE,
     PL_DESC_ACCESS_READONLY,
     PL_DESC_ACCESS_WRITEONLY,
@@ -1131,8 +1150,9 @@ enum pl_desc_access {
 PL_API const char *pl_desc_access_glsl_name(enum pl_desc_access mode);
 
 // Represents a shader descriptor (e.g. texture or buffer binding)
-struct pl_desc {
-    const char *name;       // name as used in the shader
+struct pl_desc
+{
+    const char *name; // name as used in the shader
     enum pl_desc_type type;
 
     // The binding of this descriptor, as used in the shader. All bindings
@@ -1147,7 +1167,8 @@ struct pl_desc {
 };
 
 // Framebuffer blending mode (for raster passes)
-enum pl_blend_mode {
+enum pl_blend_mode
+{
     PL_BLEND_ZERO,
     PL_BLEND_ONE,
     PL_BLEND_SRC_ALPHA,
@@ -1155,31 +1176,35 @@ enum pl_blend_mode {
     PL_BLEND_MODE_COUNT,
 };
 
-struct pl_blend_params {
+struct pl_blend_params
+{
     enum pl_blend_mode src_rgb;
     enum pl_blend_mode dst_rgb;
     enum pl_blend_mode src_alpha;
     enum pl_blend_mode dst_alpha;
 };
 
-#define pl_blend_params(...) (&(struct pl_blend_params) { __VA_ARGS__ })
+#define pl_blend_params(...) (&(struct pl_blend_params){__VA_ARGS__})
 
 // Typical alpha compositing
 PL_API extern const struct pl_blend_params pl_alpha_overlay;
 
-enum pl_prim_type {
+enum pl_prim_type
+{
     PL_PRIM_TRIANGLE_LIST,
     PL_PRIM_TRIANGLE_STRIP,
     PL_PRIM_TYPE_COUNT,
 };
 
-enum pl_index_format {
+enum pl_index_format
+{
     PL_INDEX_UINT16 = 0,
     PL_INDEX_UINT32,
     PL_INDEX_FORMAT_COUNT,
 };
 
-enum pl_pass_type {
+enum pl_pass_type
+{
     PL_PASS_INVALID = 0,
     PL_PASS_RASTER,  // vertex+fragment shader
     PL_PASS_COMPUTE, // compute shader (requires `pl_gpu.glsl.compute`)
@@ -1189,7 +1214,8 @@ enum pl_pass_type {
 // Description of a rendering pass. It conflates the following:
 //  - GLSL shader(s) and its list of inputs
 //  - target parameters (for raster passes)
-struct pl_pass_params {
+struct pl_pass_params
+{
     enum pl_pass_type type;
 
     // Input variables.
@@ -1248,7 +1274,7 @@ struct pl_pass_params {
     PL_DEPRECATED_IN(v6.322) size_t cached_program_len;
 };
 
-#define pl_pass_params(...) (&(struct pl_pass_params) { __VA_ARGS__ })
+#define pl_pass_params(...) (&(struct pl_pass_params){__VA_ARGS__})
 
 // Conflates the following typical GPU API concepts:
 // - various kinds of shaders
@@ -1258,7 +1284,8 @@ struct pl_pass_params {
 // - the current values of all inputs
 //
 // Thread-safety: Unsafe
-typedef const struct pl_pass_t {
+typedef const struct pl_pass_t
+{
     struct pl_pass_params params;
 } *pl_pass;
 
@@ -1268,7 +1295,8 @@ typedef const struct pl_pass_t {
 PL_API pl_pass pl_pass_create(pl_gpu gpu, const struct pl_pass_params *params);
 PL_API void pl_pass_destroy(pl_gpu gpu, pl_pass *pass);
 
-struct pl_desc_binding {
+struct pl_desc_binding
+{
     const void *object; // pl_* object with type corresponding to pl_desc_type
 
     // For PL_DESC_SAMPLED_TEX, this can be used to configure the sampler.
@@ -1276,12 +1304,14 @@ struct pl_desc_binding {
     enum pl_tex_sample_mode sample_mode;
 };
 
-struct pl_var_update {
+struct pl_var_update
+{
     int index;        // index into params.variables[]
     const void *data; // pointer to raw byte data corresponding to pl_var_host_layout()
 };
 
-struct pl_pass_run_params {
+struct pl_pass_run_params
+{
     pl_pass pass;
 
     // If present, the shader will be re-specialized with the new constants
@@ -1360,7 +1390,7 @@ struct pl_pass_run_params {
     int compute_groups[3];
 };
 
-#define pl_pass_run_params(...) (&(struct pl_pass_run_params) { __VA_ARGS__ })
+#define pl_pass_run_params(...) (&(struct pl_pass_run_params){__VA_ARGS__})
 
 // Execute a render pass.
 PL_API void pl_pass_run(pl_gpu gpu, const struct pl_pass_run_params *params);

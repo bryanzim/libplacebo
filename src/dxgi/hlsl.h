@@ -18,14 +18,15 @@
 #pragma once
 
 #include "../common.h"
-#include "../log.h"
 #include "../glsl/spirv.h"
+#include "../log.h"
 
 // Value of pl_hlsl_binding.binding for the constant buffer that holds
 // gl_NumWorkGroups as three uints, which the HLSL needs in place of the builtin
 #define PL_HLSL_BINDING_NUM_WORKGROUPS (-1)
 
-struct pl_hlsl_binding {
+struct pl_hlsl_binding
+{
     int binding;
     int cbv;
     int srv;
@@ -33,7 +34,8 @@ struct pl_hlsl_binding {
     int sampler;
 };
 
-struct pl_hlsl_params {
+struct pl_hlsl_params
+{
     enum glsl_shader_stage stage;
     int shader_model; // The HLSL shader model times ten
 
@@ -43,5 +45,4 @@ struct pl_hlsl_params {
 };
 
 // Translate a SPIR-V module to HLSL. The result is allocated from `alloc`.
-char *pl_spirv_to_hlsl(pl_log log, void *alloc, pl_str spirv,
-                       const struct pl_hlsl_params *params);
+char *pl_spirv_to_hlsl(pl_log log, void *alloc, pl_str spirv, const struct pl_hlsl_params *params);

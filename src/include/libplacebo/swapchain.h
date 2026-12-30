@@ -18,8 +18,8 @@
 #ifndef LIBPLACEBO_SWAPCHAIN_H_
 #define LIBPLACEBO_SWAPCHAIN_H_
 
-#include <libplacebo/common.h>
 #include <libplacebo/colorspace.h>
+#include <libplacebo/common.h>
 #include <libplacebo/gpu.h>
 
 PL_API_BEGIN
@@ -30,7 +30,8 @@ PL_API_BEGIN
 // sister API to gpu.h and follows the same convention w.r.t undefined behavior.
 //
 // Thread-safety: Safe
-typedef const struct pl_swapchain_t {
+typedef const struct pl_swapchain_t
+{
     pl_log log;
     pl_gpu gpu;
 } *pl_swapchain;
@@ -81,7 +82,8 @@ PL_API bool pl_swapchain_resize(pl_swapchain sw, int *width, int *height);
 PL_API void pl_swapchain_colorspace_hint(pl_swapchain sw, const struct pl_color_space *csp);
 
 // The struct used to hold the results of `pl_swapchain_start_frame`
-struct pl_swapchain_frame {
+struct pl_swapchain_frame
+{
     // A texture representing the framebuffer users should use for rendering.
     // It's guaranteed that `fbo->params.renderable` and `fbo->params.blit_dst`
     // will be true, but no other guarantees are made - not even that

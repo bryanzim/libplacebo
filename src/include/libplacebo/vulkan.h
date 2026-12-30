@@ -18,16 +18,18 @@
 #ifndef LIBPLACEBO_VULKAN_H_
 #define LIBPLACEBO_VULKAN_H_
 
-#include <vulkan/vulkan.h>
 #include <libplacebo/gpu.h>
 #include <libplacebo/swapchain.h>
+
+#include <vulkan/vulkan.h>
 
 PL_API_BEGIN
 
 #define PL_VK_MIN_VERSION VK_API_VERSION_1_2
 
 // Structure representing a VkInstance. Using this is not required.
-typedef const struct pl_vk_inst_t {
+typedef const struct pl_vk_inst_t
+{
     VkInstance instance;
 
     // The Vulkan API version supported by this VkInstance.
@@ -38,16 +40,17 @@ typedef const struct pl_vk_inst_t {
 
     // The instance extensions that were successfully enabled, including
     // extensions enabled by libplacebo internally. May contain duplicates.
-    const char * const *extensions;
+    const char *const *extensions;
     int num_extensions;
 
     // The instance layers that were successfully enabled, including
     // layers enabled by libplacebo internally. May contain duplicates.
-    const char * const *layers;
+    const char *const *layers;
     int num_layers;
 } *pl_vk_inst;
 
-struct pl_vk_inst_params {
+struct pl_vk_inst_params
+{
     // If set, enable the debugging and validation layers. These should
     // generally be lightweight and relatively harmless to enable.
     bool debug;
@@ -68,12 +71,12 @@ struct pl_vk_inst_params {
     // Enables extra instance extensions. Instance creation will fail if these
     // extensions are not all supported. The user may use this to enable e.g.
     // windowing system integration.
-    const char * const *extensions;
+    const char *const *extensions;
     int num_extensions;
 
     // Enables extra optional instance extensions. These are opportunistically
     // enabled if supported by the device, but otherwise skipped.
-    const char * const *opt_extensions;
+    const char *const *opt_extensions;
     int num_opt_extensions;
 
     // Enables extra layers. Instance creation will fail if these layers are
@@ -82,16 +85,16 @@ struct pl_vk_inst_params {
     // NOTE: Layers needed for required/optional extensions are automatically
     // enabled. The user does not specifically need to enable layers related
     // to extension support.
-    const char * const *layers;
+    const char *const *layers;
     int num_layers;
 
     // Enables extra optional layers. These are opportunistically enabled if
     // supported by the platform, but otherwise skipped.
-    const char * const *opt_layers;
+    const char *const *opt_layers;
     int num_opt_layers;
 };
 
-#define pl_vk_inst_params(...) (&(struct pl_vk_inst_params) { __VA_ARGS__ })
+#define pl_vk_inst_params(...) (&(struct pl_vk_inst_params){__VA_ARGS__})
 PL_API extern const struct pl_vk_inst_params pl_vk_inst_default_params;
 
 // Helper function to simplify instance creation. The user could also bypass
@@ -101,15 +104,17 @@ PL_API extern const struct pl_vk_inst_params pl_vk_inst_default_params;
 PL_API pl_vk_inst pl_vk_inst_create(pl_log log, const struct pl_vk_inst_params *params);
 PL_API void pl_vk_inst_destroy(pl_vk_inst *inst);
 
-struct pl_vulkan_queue {
-    uint32_t index; // Queue family index
-    uint32_t count; // Queue family count
+struct pl_vulkan_queue
+{
+    uint32_t index;                 // Queue family index
+    uint32_t count;                 // Queue family count
     VkDeviceQueueCreateFlags flags; // Queue family flags
 };
 
 // Structure representing the actual vulkan device and associated GPU instance
 typedef const struct pl_vulkan_t *pl_vulkan;
-struct pl_vulkan_t {
+struct pl_vulkan_t
+{
     pl_gpu gpu;
 
     // The vulkan objects in use. The user may use this for their own purposes,
@@ -129,7 +134,7 @@ struct pl_vulkan_t {
 
     // The device extensions that were successfully enabled, including
     // extensions enabled by libplacebo internally. May contain duplicates.
-    const char * const *extensions;
+    const char *const *extensions;
     int num_extensions;
 
     // The device features that were enabled at device creation time.
@@ -167,7 +172,8 @@ struct pl_vulkan_t {
     PL_DEPRECATED_IN(v6.271) int num_queues;
 };
 
-struct pl_vulkan_params {
+struct pl_vulkan_params
+{
     // The vulkan instance. Optional, if NULL then libplacebo will internally
     // create a VkInstance with the settings from `instance_params`.
     //
@@ -252,12 +258,12 @@ struct pl_vulkan_params {
     // Enables extra device extensions. Device creation will fail if these
     // extensions are not all supported. The user may use this to enable e.g.
     // interop extensions.
-    const char * const *extensions;
+    const char *const *extensions;
     int num_extensions;
 
     // Enables extra optional device extensions. These are opportunistically
     // enabled if supported by the device, but otherwise skipped.
-    const char * const *opt_extensions;
+    const char *const *opt_extensions;
     int num_opt_extensions;
 
     // Optional extra features to enable at device creation time. These are
@@ -269,18 +275,16 @@ struct pl_vulkan_params {
 
     // Restrict specific features to e.g. work around driver bugs, or simply
     // for testing purposes
-    int max_glsl_version;       // limit the maximum GLSL version
-    uint32_t max_api_version;   // limit the maximum vulkan API version
+    int max_glsl_version;     // limit the maximum GLSL version
+    uint32_t max_api_version; // limit the maximum vulkan API version
 };
 
 // Default/recommended parameters. Should generally be safe and efficient.
-#define PL_VULKAN_DEFAULTS                              \
-    .async_transfer = true,                             \
-    .async_compute  = true,                             \
-    /* enabling multiple queues often decreases perf */ \
-    .queue_count    = 1,
+#define PL_VULKAN_DEFAULTS                                                                             \
+    .async_transfer = true, .async_compute = true, /* enabling multiple queues often decreases perf */ \
+        .queue_count = 1,
 
-#define pl_vulkan_params(...) (&(struct pl_vulkan_params) { PL_VULKAN_DEFAULTS __VA_ARGS__ })
+#define pl_vulkan_params(...) (&(struct pl_vulkan_params){PL_VULKAN_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_vulkan_params pl_vulkan_default_params;
 
 // Creates a new vulkan device based on the given parameters and initializes
@@ -306,7 +310,8 @@ PL_API void pl_vulkan_destroy(pl_vulkan *vk);
 // the underlying `pl_vulkan`. Returns NULL for any other type of `gpu`.
 PL_API pl_vulkan pl_vulkan_get(pl_gpu gpu);
 
-struct pl_vulkan_device_params {
+struct pl_vulkan_device_params
+{
     // The instance to use. Required!
     //
     // Note: The VkInstance provided by the user *must* be created with a
@@ -321,15 +326,15 @@ struct pl_vulkan_device_params {
     bool allow_software;
 };
 
-#define pl_vulkan_device_params(...) (&(struct pl_vulkan_device_params) { __VA_ARGS__ })
+#define pl_vulkan_device_params(...) (&(struct pl_vulkan_device_params){__VA_ARGS__})
 
 // Helper function to choose the best VkPhysicalDevice, given a VkInstance.
 // This uses the same logic as `pl_vulkan_create` uses internally. If no
 // matching device was found, this returns VK_NULL_HANDLE.
-PL_API VkPhysicalDevice pl_vulkan_choose_device(pl_log log,
-                              const struct pl_vulkan_device_params *params);
+PL_API VkPhysicalDevice pl_vulkan_choose_device(pl_log log, const struct pl_vulkan_device_params *params);
 
-struct pl_vulkan_swapchain_params {
+struct pl_vulkan_swapchain_params
+{
     // The surface to use for rendering. Required, the user is in charge of
     // creating this. Must belong to the same VkInstance as `vk->instance`.
     VkSurfaceKHR surface;
@@ -378,14 +383,13 @@ struct pl_vulkan_swapchain_params {
     uint8_t color_bits;
 };
 
-#define pl_vulkan_swapchain_params(...) (&(struct pl_vulkan_swapchain_params) { __VA_ARGS__ })
+#define pl_vulkan_swapchain_params(...) (&(struct pl_vulkan_swapchain_params){__VA_ARGS__})
 
 // Creates a new vulkan swapchain based on an existing VkSurfaceKHR. Using this
 // function requires that the vulkan device was created with the
 // VK_KHR_swapchain extension. The easiest way of accomplishing this is to set
 // the `pl_vulkan_params.surface` explicitly at creation time.
-PL_API pl_swapchain pl_vulkan_create_swapchain(pl_vulkan vk,
-                              const struct pl_vulkan_swapchain_params *params);
+PL_API pl_swapchain pl_vulkan_create_swapchain(pl_vulkan vk, const struct pl_vulkan_swapchain_params *params);
 
 // This will return true if the vulkan swapchain is internally detected
 // as being suboptimal (VK_SUBOPTIMAL_KHR). This might be of use to clients
@@ -396,7 +400,8 @@ PL_API bool pl_vulkan_swapchain_suboptimal(pl_swapchain sw);
 // resources) directly with the API user. The use of this API is a bit sketchy
 // and requires careful communication of Vulkan API state.
 
-struct pl_vulkan_import_params {
+struct pl_vulkan_import_params
+{
     // The vulkan instance. Required.
     //
     // Note: The VkInstance provided by the user *must* be created with a
@@ -419,7 +424,7 @@ struct pl_vulkan_import_params {
     // extensions need not be re-specified here, since it's guaranteed that any
     // instance-level extensions that device-level extensions depend on were
     // enabled at the instance level)
-    const char * const *extensions;
+    const char *const *extensions;
     int num_extensions;
 
     // Enabled queue families. At least `queue_graphics` is required.
@@ -457,7 +462,7 @@ struct pl_vulkan_import_params {
     uint32_t max_api_version;
 };
 
-#define pl_vulkan_import_params(...) (&(struct pl_vulkan_import_params) { __VA_ARGS__ })
+#define pl_vulkan_import_params(...) (&(struct pl_vulkan_import_params){__VA_ARGS__})
 
 // For purely informative reasons, this contains a list of extensions and
 // device features that libplacebo *can* make use of. These are all strictly
@@ -467,7 +472,7 @@ struct pl_vulkan_import_params {
 // Note: This also includes physical device features provided by extensions.
 // They are all provided using extension-specific features structs, rather
 // than the more general purpose VkPhysicalDeviceVulkan11Features etc.
-PL_API extern const char * const pl_vulkan_recommended_extensions[];
+PL_API extern const char *const pl_vulkan_recommended_extensions[];
 PL_API extern const int pl_vulkan_num_recommended_extensions;
 PL_API extern const VkPhysicalDeviceFeatures2 pl_vulkan_recommended_features;
 
@@ -483,7 +488,8 @@ PL_API extern const VkPhysicalDeviceFeatures2 pl_vulkan_required_features;
 // VkDevice intact.
 PL_API pl_vulkan pl_vulkan_import(pl_log log, const struct pl_vulkan_import_params *params);
 
-struct pl_vulkan_wrap_params {
+struct pl_vulkan_wrap_params
+{
     // The image itself. It *must* be usable concurrently by all of the queue
     // family indices listed in `pl_vulkan->queues`. Note that this requires
     // the use of VK_SHARING_MODE_CONCURRENT if `pl_vulkan->num_queues` is
@@ -517,10 +523,7 @@ struct pl_vulkan_wrap_params {
     pl_debug_tag debug_tag;
 };
 
-#define pl_vulkan_wrap_params(...) (&(struct pl_vulkan_wrap_params) {   \
-        .debug_tag = PL_DEBUG_TAG,                                      \
-        __VA_ARGS__                                                     \
-    })
+#define pl_vulkan_wrap_params(...) (&(struct pl_vulkan_wrap_params){.debug_tag = PL_DEBUG_TAG, __VA_ARGS__})
 
 // Wraps an external VkImage into a pl_tex abstraction. By default, the image
 // is considered "held" by the user and must be released before calling any
@@ -546,17 +549,18 @@ PL_API pl_tex pl_vulkan_wrap(pl_gpu gpu, const struct pl_vulkan_wrap_params *par
 //
 // `out_format` and `out_flags` will be updated to hold the VkImage's
 // format and usage flags. (Optional)
-PL_API VkImage pl_vulkan_unwrap(pl_gpu gpu, pl_tex tex,
-                                VkFormat *out_format, VkImageUsageFlags *out_flags);
+PL_API VkImage pl_vulkan_unwrap(pl_gpu gpu, pl_tex tex, VkFormat *out_format, VkImageUsageFlags *out_flags);
 
 // Represents a vulkan semaphore/value pair (for compatibility with timeline
 // semaphores). When using normal, binary semaphores, `value` may be ignored.
-typedef struct pl_vulkan_sem {
+typedef struct pl_vulkan_sem
+{
     VkSemaphore sem;
     uint64_t value;
 } pl_vulkan_sem;
 
-struct pl_vulkan_hold_params {
+struct pl_vulkan_hold_params
+{
     // The Vulkan image to hold. It will be marked as held. Attempting to
     // perform any pl_tex_* operation (except pl_tex_destroy) on a held image
     // is undefined behavior.
@@ -579,13 +583,14 @@ struct pl_vulkan_hold_params {
     pl_vulkan_sem semaphore;
 };
 
-#define pl_vulkan_hold_params(...) (&(struct pl_vulkan_hold_params) { __VA_ARGS__ })
+#define pl_vulkan_hold_params(...) (&(struct pl_vulkan_hold_params){__VA_ARGS__})
 
 // "Hold" a shared image, transferring control over the image to the user.
 // Returns whether successful.
 PL_API bool pl_vulkan_hold_ex(pl_gpu gpu, const struct pl_vulkan_hold_params *params);
 
-struct pl_vulkan_release_params {
+struct pl_vulkan_release_params
+{
     // The image to be released. It must be marked as "held". Performing any
     // operation on the VkImage underlying this `pl_tex` while it is not being
     // held by the user is undefined behavior.
@@ -622,12 +627,13 @@ struct pl_vulkan_release_params {
     pl_vulkan_sem semaphore;
 };
 
-#define pl_vulkan_release_params(...) (&(struct pl_vulkan_release_params) { __VA_ARGS__ })
+#define pl_vulkan_release_params(...) (&(struct pl_vulkan_release_params){__VA_ARGS__})
 
 // "Release" a shared image, transferring control to libplacebo.
 PL_API void pl_vulkan_release_ex(pl_gpu gpu, const struct pl_vulkan_release_params *params);
 
-struct pl_vulkan_sem_params {
+struct pl_vulkan_sem_params
+{
     // The type of semaphore to create.
     VkSemaphoreType type;
 
@@ -644,10 +650,7 @@ struct pl_vulkan_sem_params {
     pl_debug_tag debug_tag;
 };
 
-#define pl_vulkan_sem_params(...) (&(struct pl_vulkan_sem_params) {     \
-        .debug_tag = PL_DEBUG_TAG,                                      \
-        __VA_ARGS__                                                     \
-    })
+#define pl_vulkan_sem_params(...) (&(struct pl_vulkan_sem_params){.debug_tag = PL_DEBUG_TAG, __VA_ARGS__})
 
 // Helper functions to create and destroy vulkan semaphores. Returns
 // VK_NULL_HANDLE on failure.

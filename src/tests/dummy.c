@@ -1,3 +1,4 @@
+
 #include "gpu_tests.h"
 
 #include <libplacebo/dummy.h>
@@ -11,11 +12,8 @@ int main()
     pl_texture_tests(gpu);
 
     // Attempt creating a shader and accessing the resulting LUT
-    pl_tex dummy = pl_tex_dummy_create(gpu, pl_tex_dummy_params(
-        .w = 100,
-        .h = 100,
-        .format = pl_find_named_fmt(gpu, "rgba8"),
-    ));
+    pl_tex dummy =
+        pl_tex_dummy_create(gpu, pl_tex_dummy_params(.w = 100, .h = 100, .format = pl_find_named_fmt(gpu, "rgba8"), ));
 
     struct pl_sample_src src = {
         .tex = dummy,
@@ -29,24 +27,31 @@ int main()
         .lut = &lut,
     };
 
-    pl_shader sh = pl_shader_alloc(log, pl_shader_params( .gpu = gpu ));
+    pl_shader sh = pl_shader_alloc(log, pl_shader_params(.gpu = gpu));
     REQUIRE(pl_shader_sample_polar(sh, &src, &filter_params));
     const struct pl_shader_res *res = pl_shader_finalize(sh);
     REQUIRE(res);
 
-    for (int n = 0; n < res->num_descriptors; n++) {
+    for (int n = 0; n < res->num_descriptors; ++n)
+    {
         const struct pl_shader_desc *sd = &res->descriptors[n];
         if (sd->desc.type != PL_DESC_SAMPLED_TEX)
+        {
             continue;
+        }
 
         pl_tex tex = sd->binding.object;
-        const float *data = (float *) pl_tex_dummy_data(tex);
+        const float *data = (float *)pl_tex_dummy_data(tex);
         if (!data)
+        {
             continue; // means this was the `dummy` texture
+        }
 
 #ifdef PRINT_LUTS
-        for (int i = 0; i < tex->params.w; i++)
+        for (int i = 0; i < tex->params.w; ++i)
+        {
             printf("lut[%d] = %f\n", i, data[i]);
+        }
 #endif
     }
 
@@ -58,7 +63,7 @@ int main()
     src.sampler = PL_SAMPLER_NORMAL;
     src.mode = PL_TEX_SAMPLE_LINEAR;
 
-    pl_shader_reset(sh, pl_shader_params( .gpu = gpu ));
+    pl_shader_reset(sh, pl_shader_params(.gpu = gpu));
     REQUIRE(pl_shader_sample_polar(sh, &src, &filter_params));
     REQUIRE((res = pl_shader_finalize(sh)));
     REQUIRE_CMP(res->input, ==, PL_SHADER_SIG_SAMPLER, "u");

@@ -22,6 +22,8 @@ on both quality and performance. These include features such as the following:
 - A colorimetrically accurate **color management** engine with support for
   soft gamut mapping, ICC profiles, accurate ITU-R BT.1886 emulation, black
   point compensation, and custom 3DLUTs (.cube).
+- Real-time motion compensation and frame interpolation, for arbitrary frame
+  rate conversions (including VFR <-> CFR) at any resolution.
 - A pluggable, extensible [**custom shader
   system**](http://libplacebo.org/custom-shaders/). This can be used to
   arbitrarily extend the range of custom shaders to include popular user
@@ -171,6 +173,7 @@ routines which libplacebo exports:
 - `shaders/film_grain.h`: Film grain synthesis shaders for AV1 and H.274.
 - `shaders/icc.h`: Shader for ICC profile based color management.
 - `shaders/lut.h`: Code for applying arbitrary 1D/3D LUTs.
+- `shaders/motion.h`: Motion estimation and frame interpolation.
 - `shaders/sampling.h`: Shader routines for various algorithms that sample
   from images, such as debanding and scaling.
 
@@ -272,6 +275,9 @@ install the build products to the configured prefix (typically `/usr/local/`),
 you can run `ninja -Cbuild install`. Note that this is normally ill-advised
 except for developers who know what they're doing. Regular users should rely
 on distro packages.
+
+An alternative CMake build supports MSVC and Clang on Windows (x86 and x64).
+See [cmake/README.md](cmake/README.md).
 
 ### Dependencies
 

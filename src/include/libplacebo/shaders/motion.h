@@ -19,7 +19,6 @@
 #define LIBPLACEBO_SHADERS_MOTION_H_
 
 // Motion estimation between a pair of frames.
-
 #include <libplacebo/colorspace.h>
 #include <libplacebo/dispatch.h>
 #include <libplacebo/shaders.h>
@@ -27,9 +26,10 @@
 PL_API_BEGIN
 
 // Which direction(s) of flow to compute.
-enum pl_motion_direction {
-    PL_MOTION_FORWARD   = 1 << 0, // A -> B
-    PL_MOTION_BACKWARD  = 1 << 1, // B -> A
+enum pl_motion_direction
+{
+    PL_MOTION_FORWARD = 1 << 0,  // A -> B
+    PL_MOTION_BACKWARD = 1 << 1, // B -> A
     PL_MOTION_BOTH = PL_MOTION_FORWARD | PL_MOTION_BACKWARD,
 };
 
@@ -38,7 +38,8 @@ enum pl_motion_direction {
 //
 // Changing any of these between calls implicitly discards motion estimation
 // state, as if `pl_motion_reset` had been called.
-struct pl_motion_estimate_params {
+struct pl_motion_estimate_params
+{
     // Side length, in pixels, of the square blocks the search operates on.
     // Must be even. Smaller blocks track finer detail at a superlinear cost.
     int block_size_coarse;
@@ -57,7 +58,8 @@ struct pl_motion_estimate_params {
     // Search radius in pixels. `coarse` applies to only the coarsest level of
     // the image pyramid. `fine` applies to all other levels of the image pyramid.
     // It is intended that `coarse` > `fine`, since that would allow the coarsest
-    // level to detect large motion. If `pyramid_levels` == 1, we use `search_radius_fine` on the only image pyramid level.
+    // level to detect large motion. If `pyramid_levels` == 1, we use `search_radius_fine` on the only image pyramid
+    // level.
     int search_radius_coarse;
     int search_radius_fine;
 
@@ -75,25 +77,17 @@ struct pl_motion_estimate_params {
     float quality_radius;
 };
 
-#define PL_MOTION_ESTIMATE_DEFAULTS                                            \
-    .block_size_coarse      = 8,                                               \
-    .block_size_fine        = 1,                                               \
-    .pyramid_levels         = 0,                                               \
-    .search_radius_coarse   = 4,                                               \
-    .search_radius_fine     = 1,                                               \
-    .inpaint_threshold      = 0.35,                                            \
-    .scale                  = 1.0,                                             \
-    .quality_radius         = 6.25e-2,
+#define PL_MOTION_ESTIMATE_DEFAULTS                                                               \
+    .block_size_coarse = 8, .block_size_fine = 1, .pyramid_levels = 0, .search_radius_coarse = 4, \
+    .search_radius_fine = 1, .inpaint_threshold = 0.35, .scale = 1.0, .quality_radius = 6.25e-2,
 
-#define pl_motion_estimate_params(...)                                         \
-    (&(struct pl_motion_estimate_params) {                                     \
-        PL_MOTION_ESTIMATE_DEFAULTS __VA_ARGS__})
+#define pl_motion_estimate_params(...) (&(struct pl_motion_estimate_params){PL_MOTION_ESTIMATE_DEFAULTS __VA_ARGS__})
 
-PL_API extern const struct pl_motion_estimate_params
-    pl_motion_estimate_default_params;
+PL_API extern const struct pl_motion_estimate_params pl_motion_estimate_default_params;
 
 // One frame of the pair to estimate motion between.
-struct pl_motion_estimate_frame {
+struct pl_motion_estimate_frame
+{
     pl_tex tex;   // must be sampleable
     uint64_t sig; // must uniquely identify this frame
     struct pl_color_repr repr;
@@ -106,7 +100,8 @@ struct pl_motion_estimate_frame {
 };
 
 // Per-call inputs to pl_motion_estimate()
-struct pl_motion_estimate_input {
+struct pl_motion_estimate_input
+{
     // Must be the same GPU `dispatch` was created with.
     pl_gpu gpu;
 
@@ -125,8 +120,7 @@ struct pl_motion_estimate_input {
     pl_shader_obj *state;
 };
 
-#define pl_motion_estimate_input(...)                                          \
-    (&(struct pl_motion_estimate_input) {__VA_ARGS__})
+#define pl_motion_estimate_input(...) (&(struct pl_motion_estimate_input){__VA_ARGS__})
 
 // Estimate motion between `input->a` and `input->b`.
 //
@@ -169,18 +163,17 @@ PL_API void pl_motion_reset(pl_shader_obj state);
 // to lie somewhere in the range [block_size_fine, block_size_coarse].
 //
 // `tex->params` provides the exact dimensions and format.
-PL_API pl_tex pl_motion_get_flow(pl_shader_obj state,
-                                 enum pl_motion_direction dir);
+PL_API pl_tex pl_motion_get_flow(pl_shader_obj state, enum pl_motion_direction dir);
 
 // Returns the scaling factors to adapt the flow field (as returned by
 // `pl_motion_get_flow`) to an arbitrary frame of size `w x h`.
 //
 // Returns false if no motion has been estimated.
-PL_API bool pl_motion_scale(pl_shader_obj state, int w, int h,
-                            float *scale_x, float *scale_y);
+PL_API bool pl_motion_scale(pl_shader_obj state, int w, int h, float *scale_x, float *scale_y);
 
 // Algorithm used for frame interpolation when enabled.
-enum pl_frame_interp_algo {
+enum pl_frame_interp_algo
+{
     // Every pixel is gathered from both frames, along the motion vectors
     // estimated locally at its position.
     PL_FRAME_INTERP_GATHER = 0,
@@ -193,7 +186,8 @@ enum pl_frame_interp_algo {
 };
 
 // What to draw for PL_FRAME_INTERP_VISUALIZE.
-enum pl_motion_visualize_mode {
+enum pl_motion_visualize_mode
+{
     // The flow field (.xy), using the Middlebury color wheel, with the
     // magnitude of the motion as saturation.
     PL_MOTION_VISUALIZE_FLOW = 0,
@@ -208,7 +202,8 @@ enum pl_motion_visualize_mode {
     PL_MOTION_VISUALIZE_MODE_COUNT,
 };
 
-struct pl_frame_interp_params {
+struct pl_frame_interp_params
+{
     // Frame interpolation algorithm to use.
     enum pl_frame_interp_algo algo;
 
@@ -248,14 +243,10 @@ struct pl_frame_interp_params {
     enum pl_motion_visualize_mode visualize;
 };
 
-#define PL_FRAME_INTERP_DEFAULTS                                               \
-    .algo       = PL_FRAME_INTERP_GATHER,                                      \
-    .motion     = {PL_MOTION_ESTIMATE_DEFAULTS},                               \
-    .strength   = 0.0f,                                                        \
-    .trace_steps = 3,
+#define PL_FRAME_INTERP_DEFAULTS \
+    .algo = PL_FRAME_INTERP_GATHER, .motion = {PL_MOTION_ESTIMATE_DEFAULTS}, .strength = 0.0f, .trace_steps = 3,
 
-#define pl_frame_interp_params(...)                                            \
-    (&(struct pl_frame_interp_params) {PL_FRAME_INTERP_DEFAULTS __VA_ARGS__})
+#define pl_frame_interp_params(...) (&(struct pl_frame_interp_params){PL_FRAME_INTERP_DEFAULTS __VA_ARGS__})
 
 // Default parameters, tuned for the maximum visual quality.
 PL_API extern const struct pl_frame_interp_params pl_frame_interp_default_params;
@@ -264,7 +255,8 @@ PL_API extern const struct pl_frame_interp_params pl_frame_interp_default_params
 PL_API extern const struct pl_frame_interp_params pl_frame_interp_fast_params;
 
 // Per-call inputs.
-struct pl_frame_interp_input {
+struct pl_frame_interp_input
+{
     // --- Inputs used for motion estimation, see pl_motion_estimate_input
     pl_gpu gpu;
     pl_dispatch dispatch;
@@ -285,8 +277,7 @@ struct pl_frame_interp_input {
     struct pl_color_space out_color;
 };
 
-#define pl_frame_interp_input(...)                                             \
-    (&(struct pl_frame_interp_input) {__VA_ARGS__})
+#define pl_frame_interp_input(...) (&(struct pl_frame_interp_input){__VA_ARGS__})
 
 // Synthesize the frame at `input->t` between `input->a` and `input->b`,
 // estimating motion between the two frames as needed. Repeated calls for the
@@ -296,8 +287,7 @@ struct pl_frame_interp_input {
 // premultiplied alpha. The output size matches that of the input textures.
 //
 // Returns false on failure.
-PL_API bool pl_shader_frame_interp(pl_shader sh,
-                                   const struct pl_frame_interp_input *input,
+PL_API bool pl_shader_frame_interp(pl_shader sh, const struct pl_frame_interp_input *input,
                                    const struct pl_frame_interp_params *params);
 
 PL_API_END

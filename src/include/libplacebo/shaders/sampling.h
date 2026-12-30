@@ -23,7 +23,6 @@
 // created using the same `gpu` as the originating `pl_tex`. Otherwise, this
 // is undefined behavior. They require nothing (PL_SHADER_SIG_NONE) and return
 // a color (PL_SHADER_SIG_COLOR).
-
 #include <libplacebo/colorspace.h>
 #include <libplacebo/filters.h>
 #include <libplacebo/shaders.h>
@@ -31,15 +30,16 @@
 PL_API_BEGIN
 
 // Common parameters for sampling operations
-struct pl_sample_src {
+struct pl_sample_src
+{
     // There are two mutually exclusive ways of providing the source to sample
     // from:
     //
     // 1. Provide the texture and sampled region directly. This generates
     // a shader with input signature `PL_SHADER_SIG_NONE`, which binds the
     // texture as a descriptor (and the coordinates as a vertex attribute)
-    pl_tex tex;             // texture to sample
-    pl_rect2df rect;        // sub-rect to sample from (optional)
+    pl_tex tex;                            // texture to sample
+    pl_rect2df rect;                       // sub-rect to sample from (optional)
     enum pl_tex_address_mode address_mode; // preferred texture address mode
 
     // 2. Have the shader take it as an argument. Doing this requires
@@ -52,18 +52,19 @@ struct pl_sample_src {
     float sampled_w, sampled_h;   // dimensions of the sampled region (optional)
 
     // Common metadata for both sampler input types:
-    int components;   // number of components to sample (optional)
+    int components;         // number of components to sample (optional)
     uint8_t component_mask; // bitmask of components to sample (optional)
-    int new_w, new_h; // dimensions of the resulting output (optional)
-    float scale;      // factor to multiply into sampled signal (optional)
+    int new_w, new_h;       // dimensions of the resulting output (optional)
+    float scale;            // factor to multiply into sampled signal (optional)
 
     // Note: `component_mask` and `components` are mutually exclusive, the
     // former is preferred if both are specified.
 };
 
-#define pl_sample_src(...) (&(struct pl_sample_src) { __VA_ARGS__ })
+#define pl_sample_src(...) (&(struct pl_sample_src){__VA_ARGS__})
 
-struct pl_deband_params {
+struct pl_deband_params
+{
     // The number of debanding steps to perform per sample. Each step reduces a
     // bit more banding, but takes time to compute. Note that the strength of
     // each step falls off very quickly, so high numbers (>4) are practically
@@ -96,13 +97,9 @@ struct pl_deband_params {
     float grain_neutral[3];
 };
 
-#define PL_DEBAND_DEFAULTS  \
-    .iterations = 1,        \
-    .threshold  = 3.0,      \
-    .radius     = 16.0,     \
-    .grain      = 4.0,
+#define PL_DEBAND_DEFAULTS .iterations = 1, .threshold = 3.0, .radius = 16.0, .grain = 4.0,
 
-#define pl_deband_params(...) (&(struct pl_deband_params) {PL_DEBAND_DEFAULTS __VA_ARGS__ })
+#define pl_deband_params(...) (&(struct pl_deband_params){PL_DEBAND_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_deband_params pl_deband_default_params;
 
 // Debands a given texture and returns the sampled color in `vec4 color`. If
@@ -110,8 +107,7 @@ PL_API extern const struct pl_deband_params pl_deband_default_params;
 //
 // Note: This can also be used as a pure grain function, by setting the number
 // of iterations to 0.
-PL_API void pl_shader_deband(pl_shader sh, const struct pl_sample_src *src,
-                             const struct pl_deband_params *params);
+PL_API void pl_shader_deband(pl_shader sh, const struct pl_sample_src *src, const struct pl_deband_params *params);
 
 // Performs direct / native texture sampling, using whatever texture filter is
 // available (linear for linearly sampleable sources, nearest otherwise).
@@ -147,10 +143,10 @@ PL_API bool pl_shader_sample_gaussian(pl_shader sh, const struct pl_sample_src *
 // pixels should be ignored, trading some amount of aspect ratio distortion for
 // a slightly crisper image. A value of `threshold == 0.5` makes this filter
 // equivalent to regular nearest neighbour sampling.
-PL_API bool pl_shader_sample_oversample(pl_shader sh, const struct pl_sample_src *src,
-                                        float threshold);
+PL_API bool pl_shader_sample_oversample(pl_shader sh, const struct pl_sample_src *src, float threshold);
 
-struct pl_sample_filter_params {
+struct pl_sample_filter_params
+{
     // The filter to use for sampling.
     struct pl_filter_config filter;
 
@@ -174,10 +170,10 @@ struct pl_sample_filter_params {
 
     // Deprecated / removed fields
     PL_DEPRECATED_IN(v6.335) int lut_entries; // hard-coded as 256
-    PL_DEPRECATED_IN(v6.335) float cutoff; // hard-coded as 1e-3
+    PL_DEPRECATED_IN(v6.335) float cutoff;    // hard-coded as 1e-3
 };
 
-#define pl_sample_filter_params(...) (&(struct pl_sample_filter_params) { __VA_ARGS__ })
+#define pl_sample_filter_params(...) (&(struct pl_sample_filter_params){__VA_ARGS__})
 
 // Performs polar sampling. This internally chooses between an optimized compute
 // shader, and various fragment shaders, depending on the supported GLSL version
@@ -201,7 +197,8 @@ PL_API bool pl_shader_sample_polar(pl_shader sh, const struct pl_sample_src *src
 PL_API bool pl_shader_sample_ortho2(pl_shader sh, const struct pl_sample_src *src,
                                     const struct pl_sample_filter_params *params);
 
-struct pl_distort_params {
+struct pl_distort_params
+{
     // An arbitrary 2x2 affine transformation to apply to the input image.
     // For simplicity, the input image is explicitly centered and scaled such
     // that the longer dimension is in [-1,1], before applying this.
@@ -230,18 +227,16 @@ struct pl_distort_params {
     enum pl_alpha_mode alpha_mode;
 };
 
-#define PL_DISTORT_DEFAULTS \
-    .transform.mat.m = {{ 1, 0 }, {0, 1}},
+#define PL_DISTORT_DEFAULTS .transform.mat.m = {{1, 0}, {0, 1}},
 
-#define pl_distort_params(...) (&(struct pl_distort_params) {PL_DISTORT_DEFAULTS __VA_ARGS__ })
+#define pl_distort_params(...) (&(struct pl_distort_params){PL_DISTORT_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_distort_params pl_distort_default_params;
 
 // Distorts the input image using a given set of transformation parameters.
 // `out_w` and `out_h` determine the size of the effective canvas inside which
 // the distorted result may be rendered. Areas outside of this canvas will
 // be implicitly cut off.
-PL_API void pl_shader_distort(pl_shader sh, pl_tex tex, int out_w, int out_h,
-                              const struct pl_distort_params *params);
+PL_API void pl_shader_distort(pl_shader sh, pl_tex tex, int out_w, int out_h, const struct pl_distort_params *params);
 
 PL_API_END
 

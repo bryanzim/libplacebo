@@ -37,11 +37,12 @@ PL_API void pl_generate_blue_noise(float *data, int size);
 
 // Defines the border of all error diffusion kernels
 #define PL_EDF_MIN_DX (-2)
-#define PL_EDF_MAX_DX  (2)
-#define PL_EDF_MAX_DY  (2)
+#define PL_EDF_MAX_DX (2)
+#define PL_EDF_MAX_DY (2)
 
-struct pl_error_diffusion_kernel {
-    const char *name; // Short and concise identifier
+struct pl_error_diffusion_kernel
+{
+    const char *name;        // Short and concise identifier
     const char *description; // Longer / friendly name
 
     // The minimum value such that a (y, x) -> (y, x + y * shift) mapping will
@@ -71,7 +72,7 @@ PL_API extern const struct pl_error_diffusion_kernel pl_error_diffusion_sierra2;
 PL_API extern const struct pl_error_diffusion_kernel pl_error_diffusion_sierra3;
 
 // A list of built-in error diffusion kernels, terminated by NULL
-PL_API extern const struct pl_error_diffusion_kernel * const pl_error_diffusion_kernels[];
+PL_API extern const struct pl_error_diffusion_kernel *const pl_error_diffusion_kernels[];
 PL_API extern const int pl_num_error_diffusion_kernels; // excluding trailing NULL
 
 // Find the error diffusion kernel with the given name, or NULL on failure.

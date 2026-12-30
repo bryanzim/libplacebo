@@ -32,7 +32,8 @@
 
 PL_API_BEGIN
 
-enum pl_field {
+enum pl_field
+{
     PL_FIELD_NONE = 0, // no deinterlacing
     PL_FIELD_EVEN,     // "top" fields, with even y coordinates
     PL_FIELD_ODD,      // "bottom" fields, with odd y coordinates
@@ -44,14 +45,16 @@ enum pl_field {
 
 static inline enum pl_field pl_field_other(enum pl_field field)
 {
-    switch (field) {
+    switch (field)
+    {
     case PL_FIELD_EVEN: return PL_FIELD_ODD;
-    case PL_FIELD_ODD:  return PL_FIELD_EVEN;
+    case PL_FIELD_ODD: return PL_FIELD_EVEN;
     default: return field;
     }
 }
 
-struct pl_field_pair {
+struct pl_field_pair
+{
     // Top texture. If only this is specified, it's assumed to contain both
     // fields in an interleaved fashion (MBAFF).
     //
@@ -60,9 +63,10 @@ struct pl_field_pair {
     pl_tex top;
 };
 
-#define pl_field_pair(...) ((struct pl_field_pair) { __VA_ARGS__ })
+#define pl_field_pair(...) ((struct pl_field_pair){__VA_ARGS__})
 
-struct pl_deinterlace_source {
+struct pl_deinterlace_source
+{
     // Previous, current and next source (interlaced) frames. `prev` and `next`
     // may be NULL, but `cur` is required. If present, they must all have the
     // exact same texture dimensions.
@@ -88,9 +92,10 @@ struct pl_deinterlace_source {
     uint8_t component_mask;
 };
 
-#define pl_deinterlace_source(...) (&(struct pl_deinterlace_source) { __VA_ARGS__ })
+#define pl_deinterlace_source(...) (&(struct pl_deinterlace_source){__VA_ARGS__})
 
-enum pl_deinterlace_algorithm {
+enum pl_deinterlace_algorithm
+{
     // No-op deinterlacing, just sample the weaved frame un-touched.
     PL_DEINTERLACE_WEAVE = 0,
 
@@ -116,7 +121,8 @@ static inline bool pl_deinterlace_needs_refs(enum pl_deinterlace_algorithm algo)
     return algo >= PL_DEINTERLACE_YADIF;
 }
 
-struct pl_deinterlace_params {
+struct pl_deinterlace_params
+{
     // Algorithm to use. The recommended default is PL_DEINTERLACE_YADIF, which
     // provides a good trade-off of quality and speed.
     enum pl_deinterlace_algorithm algo;
@@ -125,10 +131,9 @@ struct pl_deinterlace_params {
     bool skip_spatial_check;
 };
 
-#define PL_DEINTERLACE_DEFAULTS \
-    .algo   = PL_DEINTERLACE_BWDIF,
+#define PL_DEINTERLACE_DEFAULTS .algo = PL_DEINTERLACE_BWDIF,
 
-#define pl_deinterlace_params(...) (&(struct pl_deinterlace_params) { PL_DEINTERLACE_DEFAULTS __VA_ARGS__ })
+#define pl_deinterlace_params(...) (&(struct pl_deinterlace_params){PL_DEINTERLACE_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_deinterlace_params pl_deinterlace_default_params;
 
 // Deinterlaces a set of interleaved source frames and outputs the result into

@@ -15,13 +15,14 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "../common.h"
 #include "log.h"
+
+#include "../common.h"
 
 #include <libplacebo/vulkan.h>
 
 const struct pl_vk_inst_params pl_vk_inst_default_params = {0};
-const struct pl_vulkan_params pl_vulkan_default_params = { PL_VULKAN_DEFAULTS };
+const struct pl_vulkan_params pl_vulkan_default_params = {PL_VULKAN_DEFAULTS};
 
 pl_vk_inst pl_vk_inst_create(pl_log log, const struct pl_vk_inst_params *params)
 {
@@ -52,15 +53,13 @@ pl_vulkan pl_vulkan_get(pl_gpu gpu)
     return NULL;
 }
 
-VkPhysicalDevice pl_vulkan_choose_device(pl_log log,
-                              const struct pl_vulkan_device_params *params)
+VkPhysicalDevice pl_vulkan_choose_device(pl_log log, const struct pl_vulkan_device_params *params)
 {
     pl_err(log, "libplacebo compiled without Vulkan support!");
     return NULL;
 }
 
-pl_swapchain pl_vulkan_create_swapchain(pl_vulkan vk,
-                              const struct pl_vulkan_swapchain_params *params)
+pl_swapchain pl_vulkan_create_swapchain(pl_vulkan vk, const struct pl_vulkan_swapchain_params *params)
 {
     pl_unreachable();
 }
@@ -81,8 +80,7 @@ pl_tex pl_vulkan_wrap(pl_gpu gpu, const struct pl_vulkan_wrap_params *params)
     pl_unreachable();
 }
 
-VkImage pl_vulkan_unwrap(pl_gpu gpu, pl_tex tex,
-                         VkFormat *out_format, VkImageUsageFlags *out_flags)
+VkImage pl_vulkan_unwrap(pl_gpu gpu, pl_tex tex, VkFormat *out_format, VkImageUsageFlags *out_flags)
 {
     pl_unreachable();
 }

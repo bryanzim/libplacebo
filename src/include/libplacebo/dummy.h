@@ -33,7 +33,8 @@ PL_API_BEGIN
 // shaders to be generated, with all of the referenced shader objects and
 // textures simply containing their data in a host-accessible way.
 
-struct pl_gpu_dummy_params {
+struct pl_gpu_dummy_params
+{
     // These GPU parameters correspond to their equivalents in `pl_gpu`, and
     // must obey the same rules as documented there. The values from
     // `pl_gpu_dummy_default_params` are set to support pretty much everything
@@ -47,47 +48,45 @@ struct pl_gpu_dummy_params {
     struct pl_gpu_limits limits;
 };
 
-#define PL_GPU_DUMMY_DEFAULTS                                           \
-    .glsl = {                                                           \
-        .version            = 450,                                      \
-        .gles               = false,                                    \
-        .vulkan             = false,                                    \
-        .compute            = true,                                     \
-        .max_shmem_size     = SIZE_MAX,                                 \
-        .max_group_threads  = 1024,                                     \
-        .max_group_size     = { 1024, 1024, 1024 },                     \
-        .subgroup_size      = 32,                                       \
-        .min_gather_offset  = INT16_MIN,                                \
-        .max_gather_offset  = INT16_MAX,                                \
-    },                                                                  \
-    .limits = {                                                         \
-        /* pl_gpu */                                                    \
-        .callbacks          = false,                                    \
-        .thread_safe        = true,                                     \
-        /* pl_buf */                                                    \
-        .max_buf_size       = SIZE_MAX,                                 \
-        .max_ubo_size       = SIZE_MAX,                                 \
-        .max_ssbo_size      = SIZE_MAX,                                 \
-        .max_vbo_size       = SIZE_MAX,                                 \
-        .max_mapped_size    = SIZE_MAX,                                 \
-        .max_buffer_texels  = UINT64_MAX,                               \
-        /* pl_tex */                                                    \
-        .max_tex_1d_dim     = UINT32_MAX,                               \
-        .max_tex_2d_dim     = UINT32_MAX,                               \
-        .max_tex_3d_dim     = UINT32_MAX,                               \
-        .buf_transfer       = true,                                     \
-        .align_tex_xfer_pitch = 1,                                      \
-        .align_tex_xfer_offset = 1,                                     \
-        /* pl_pass */                                                   \
-        .max_variable_comps = SIZE_MAX,                                 \
-        .max_constants      = SIZE_MAX,                                 \
-        .max_pushc_size     = SIZE_MAX,                                 \
-        .max_dispatch       = { UINT32_MAX, UINT32_MAX, UINT32_MAX },   \
-        .fragment_queues    = 0,                                        \
-        .compute_queues     = 0,                                        \
+#define PL_GPU_DUMMY_DEFAULTS                                 \
+    .glsl =                                                   \
+        {                                                     \
+            .version = 450,                                   \
+            .gles = false,                                    \
+            .vulkan = false,                                  \
+            .compute = true,                                  \
+            .max_shmem_size = SIZE_MAX,                       \
+            .max_group_threads = 1024,                        \
+            .max_group_size = {1024, 1024, 1024},             \
+            .subgroup_size = 32,                              \
+            .min_gather_offset = INT16_MIN,                   \
+            .max_gather_offset = INT16_MAX,                   \
+    },                                                        \
+    .limits = {                                               \
+        /* pl_gpu */                                          \
+        .callbacks = false,                                   \
+        .thread_safe = true, /* pl_buf */                     \
+        .max_buf_size = SIZE_MAX,                             \
+        .max_ubo_size = SIZE_MAX,                             \
+        .max_ssbo_size = SIZE_MAX,                            \
+        .max_vbo_size = SIZE_MAX,                             \
+        .max_mapped_size = SIZE_MAX,                          \
+        .max_buffer_texels = UINT64_MAX, /* pl_tex */         \
+        .max_tex_1d_dim = UINT32_MAX,                         \
+        .max_tex_2d_dim = UINT32_MAX,                         \
+        .max_tex_3d_dim = UINT32_MAX,                         \
+        .buf_transfer = true,                                 \
+        .align_tex_xfer_pitch = 1,                            \
+        .align_tex_xfer_offset = 1, /* pl_pass */             \
+        .max_variable_comps = SIZE_MAX,                       \
+        .max_constants = SIZE_MAX,                            \
+        .max_pushc_size = SIZE_MAX,                           \
+        .max_dispatch = {UINT32_MAX, UINT32_MAX, UINT32_MAX}, \
+        .fragment_queues = 0,                                 \
+        .compute_queues = 0,                                  \
     },
 
-#define pl_gpu_dummy_params(...) (&(struct pl_gpu_dummy_params) { PL_GPU_DUMMY_DEFAULTS __VA_ARGS__ })
+#define pl_gpu_dummy_params(...) (&(struct pl_gpu_dummy_params){PL_GPU_DUMMY_DEFAULTS __VA_ARGS__})
 PL_API extern const struct pl_gpu_dummy_params pl_gpu_dummy_default_params;
 
 // Create a dummy GPU context based on the given parameters. This GPU will have
@@ -109,14 +108,15 @@ PL_API uint8_t *pl_tex_dummy_data(pl_tex tex);
 
 // Skeleton of `pl_tex_params` containing only the fields relevant to
 // `pl_tex_dummy_create`, plus the extra `sampler_type` field.
-struct pl_tex_dummy_params {
+struct pl_tex_dummy_params
+{
     int w, h, d;
     pl_fmt format;
     enum pl_sampler_type sampler_type;
     void *user_data;
 };
 
-#define pl_tex_dummy_params(...) (&(struct pl_tex_dummy_params) { __VA_ARGS__ })
+#define pl_tex_dummy_params(...) (&(struct pl_tex_dummy_params){__VA_ARGS__})
 
 // Allows creating a "placeholder" dummy texture. This is basically a texture
 // that isn't even backed by anything. All `pl_tex_*` operations (other than

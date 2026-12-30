@@ -16,18 +16,20 @@
  */
 
 #include "common.h"
+
+#include "gpu.h"
 #include "log.h"
+#include "pl_thread.h"
 #include "shaders.h"
 #include "dispatch.h"
-#include "gpu.h"
-#include "pl_thread.h"
 
 // Maximum number of passes to keep around at once. If full, passes older than
 // MIN_AGE are evicted to make room. (Failing that, the passes array doubles)
 #define MAX_PASSES 100
 #define MIN_AGE 10
 
-enum {
+enum
+{
     TMP_PRELUDE,   // GLSL version, global definitions, etc.
     TMP_VARS,      // variables, also declared by the vertex shader
     TMP_MAIN,      // main GLSL shader body
@@ -36,7 +38,8 @@ enum {
     TMP_COUNT,
 };
 
-struct pl_dispatch_t {
+struct pl_dispatch_t
+{
     pl_mutex lock;
     pl_log log;
     pl_gpu gpu;
@@ -48,8 +51,8 @@ struct pl_dispatch_t {
     void (*info_callback)(void *, const struct pl_dispatch_info *);
     void *info_priv;
 
-    PL_ARRAY(pl_shader) shaders;                // to avoid re-allocations
-    PL_ARRAY(struct pass *) passes;             // compiled passes
+    PL_ARRAY(pl_shader) shaders;    // to avoid re-allocations
+    PL_ARRAY(struct pass *) passes; // compiled passes
 
     // temporary buffers to help avoid re_allocations during pass creation
     PL_ARRAY(const struct pl_buffer_var *) buf_tmp;
@@ -57,7 +60,8 @@ struct pl_dispatch_t {
     uint8_t *ubo_tmp;
 };
 
-enum pass_var_type {
+enum pass_var_type
+{
     PASS_VAR_NONE = 0,
     PASS_VAR_GLOBAL, // regular/global uniforms
     PASS_VAR_UBO,    // uniform buffers
@@ -65,14 +69,16 @@ enum pass_var_type {
 };
 
 // Cached metadata about a variable's effective placement / update method
-struct pass_var {
+struct pass_var
+{
     int index; // for pl_var_update
     enum pass_var_type type;
     struct pl_var_layout layout;
     void *cached_data;
 };
 
-struct pass {
+struct pass
+{
     uint64_t signature;
     pl_pass pass;
     int last_index;
@@ -96,14 +102,16 @@ struct pass {
     uint64_t ts_last;
     uint64_t ts_peak;
     uint64_t ts_sum;
-    uint64_t samples[PL_ARRAY_SIZE(((struct pl_dispatch_info *) NULL)->samples)];
+    uint64_t samples[PL_ARRAY_SIZE(((struct pl_dispatch_info *)NULL)->samples)];
     int ts_idx;
 };
 
 static void pass_destroy(pl_dispatch dp, struct pass *pass)
 {
     if (!pass)
+    {
         return;
+    }
 
     pl_buf_destroy(dp->gpu, &pass->ubo);
     pl_pass_destroy(dp->gpu, &pass->pass);
@@ -118,8 +126,10 @@ pl_dispatch pl_dispatch_create(pl_log log, pl_gpu gpu)
     dp->log = log;
     dp->gpu = gpu;
     dp->max_passes = MAX_PASSES;
-    for (int i = 0; i < PL_ARRAY_SIZE(dp->tmp); i++)
+    for (int i = 0; i < PL_ARRAY_SIZE(dp->tmp); ++i)
+    {
         dp->tmp[i] = pl_str_builder_alloc(dp);
+    }
 
     return dp;
 }
@@ -128,12 +138,18 @@ void pl_dispatch_destroy(pl_dispatch *ptr)
 {
     pl_dispatch dp = *ptr;
     if (!dp)
+    {
         return;
+    }
 
-    for (int i = 0; i < dp->passes.num; i++)
+    for (int i = 0; i < dp->passes.num; ++i)
+    {
         pass_destroy(dp, dp->passes.elem[i]);
-    for (int i = 0; i < dp->shaders.num; i++)
+    }
+    for (int i = 0; i < dp->shaders.num; ++i)
+    {
         pl_shader_free(&dp->shaders.elem[i]);
+    }
 
     pl_mutex_destroy(&dp->lock);
     pl_free(dp);
@@ -160,7 +176,8 @@ pl_shader pl_dispatch_begin_ex(pl_dispatch dp, bool unique)
     PL_ARRAY_POP(dp->shaders, &sh);
     pl_mutex_unlock(&dp->lock);
 
-    if (sh) {
+    if (sh)
+    {
         pl_shader_reset(sh, &params);
         return sh;
     }
@@ -173,8 +190,7 @@ void pl_dispatch_mark_dynamic(pl_dispatch dp, bool dynamic)
     dp->dynamic_constants = dynamic;
 }
 
-void pl_dispatch_callback(pl_dispatch dp, void *priv,
-                          void (*cb)(void *priv, const struct pl_dispatch_info *))
+void pl_dispatch_callback(pl_dispatch dp, void *priv, void (*cb)(void *priv, const struct pl_dispatch_info *))
 {
     dp->info_callback = cb;
     dp->info_priv = priv;
@@ -185,22 +201,24 @@ pl_shader pl_dispatch_begin(pl_dispatch dp)
     return pl_dispatch_begin_ex(dp, false);
 }
 
-static bool add_pass_var(pl_dispatch dp, void *tmp, struct pass *pass,
-                         struct pl_pass_params *params,
-                         const struct pl_shader_var *sv, struct pass_var *pv,
-                         bool greedy)
+static bool add_pass_var(pl_dispatch dp, void *tmp, struct pass *pass, struct pl_pass_params *params,
+                         const struct pl_shader_var *sv, struct pass_var *pv, bool greedy)
 {
     pl_gpu gpu = dp->gpu;
     if (pv->type)
+    {
         return true;
+    }
 
     // Try not to use push constants for "large" values like matrices in the
     // first pass, since this is likely to exceed the VGPR/pushc size budgets
-    bool try_pushc = greedy || (sv->var.dim_m == 1 && sv->var.dim_a == 1) || sv->dynamic;
-    if (try_pushc && gpu->glsl.vulkan && gpu->limits.max_pushc_size) {
+    bool try_pushc = greedy || ((sv->var.dim_m == 1) && (sv->var.dim_a == 1)) || sv->dynamic;
+    if (try_pushc && gpu->glsl.vulkan && gpu->limits.max_pushc_size)
+    {
         pv->layout = pl_std430_layout(params->push_constants_size, &sv->var);
         size_t new_size = pv->layout.offset + pv->layout.size;
-        if (new_size <= gpu->limits.max_pushc_size) {
+        if (new_size <= gpu->limits.max_pushc_size)
+        {
             params->push_constants_size = new_size;
             pv->type = PASS_VAR_PUSHC;
             return true;
@@ -210,7 +228,9 @@ static bool add_pass_var(pl_dispatch dp, void *tmp, struct pass *pass,
     // If we haven't placed all PCs yet, don't place anything else, since
     // we want to try and fit more stuff into PCs before "giving up"
     if (!greedy)
+    {
         return true;
+    }
 
     int num_locs = sv->var.dim_v * sv->var.dim_m * sv->var.dim_a;
     bool can_var = pass->num_var_locs + num_locs <= gpu->limits.max_variable_comps;
@@ -222,15 +242,18 @@ static bool add_pass_var(pl_dispatch dp, void *tmp, struct pass *pass,
     // Also avoid UBOs for highly dynamic stuff since that requires synchronizing
     // the UBO writes every frame
     bool try_ubo = !can_var || !sv->dynamic;
-    if (try_ubo && gpu->glsl.version >= 440 && gpu->limits.max_ubo_size) {
-        if (sh_buf_desc_append(tmp, gpu, &pass->ubo_desc, &pv->layout, sv->var)) {
+    if (try_ubo && (gpu->glsl.version >= 440) && gpu->limits.max_ubo_size)
+    {
+        if (sh_buf_desc_append(tmp, gpu, &pass->ubo_desc, &pv->layout, sv->var))
+        {
             pv->type = PASS_VAR_UBO;
             return true;
         }
     }
 
     // Otherwise, use global uniforms
-    if (can_var) {
+    if (can_var)
+    {
         pv->type = PASS_VAR_GLOBAL;
         pv->index = params->num_variables;
         pv->layout = pl_var_host_layout(0, &sv->var);
@@ -243,51 +266,59 @@ static bool add_pass_var(pl_dispatch dp, void *tmp, struct pass *pass,
     // this can happen is if we're using a GPU that does not support global
     // input vars and we've exhausted the UBO size limits.
     PL_ERR(dp, "Unable to add input variable: possibly exhausted "
-           "variable count / UBO size limits?");
+               "variable count / UBO size limits?");
     return false;
 }
 
-#define ADD(b, ...)     pl_str_builder_addf(b, __VA_ARGS__)
+#define ADD(b, ...) pl_str_builder_addf(b, __VA_ARGS__)
 #define ADD_CAT(b, cat) pl_str_builder_concat(b, cat)
 #define ADD_CONST(b, s) pl_str_builder_const_str(b, s)
 
 static void add_var(pl_str_builder body, const struct pl_var *var)
 {
     const char *type = pl_var_glsl_type_name(*var);
-    if (var->dim_a > 1) {
-        ADD(body, "%s "$"[%d];\n", type, sh_ident_unpack(var->name), var->dim_a);
-    } else {
-        ADD(body, "%s "$";\n", type, sh_ident_unpack(var->name));
+    if (var->dim_a > 1)
+    {
+        ADD(body, "%s " $ "[%d];\n", type, sh_ident_unpack(var->name), var->dim_a);
+    }
+    else
+    {
+        ADD(body, "%s " $ ";\n", type, sh_ident_unpack(var->name));
     }
 }
 
 static int cmp_buffer_var(const void *pa, const void *pb)
 {
-    const struct pl_buffer_var * const *a = pa, * const *b = pb;
+    const struct pl_buffer_var *const *a = pa, *const *b = pb;
     return PL_CMP((*a)->layout.offset, (*b)->layout.offset);
 }
 
-static void add_buffer_vars(pl_dispatch dp, void *tmp, pl_str_builder body,
-                            const struct pl_buffer_var *vars, int num)
+static void add_buffer_vars(pl_dispatch dp, void *tmp, pl_str_builder body, const struct pl_buffer_var *vars, int num)
 {
     // Sort buffer vars by offset
     PL_ARRAY_RESIZE(dp, dp->buf_tmp, num);
-    for (int i = 0; i < num; i++)
+    for (int i = 0; i < num; ++i)
+    {
         dp->buf_tmp.elem[i] = &vars[i];
+    }
     qsort(dp->buf_tmp.elem, num, sizeof(&vars[0]), cmp_buffer_var);
 
     ADD(body, "{\n");
-    for (int i = 0; i < num; i++) {
+    for (int i = 0; i < num; ++i)
+    {
         const struct pl_buffer_var *bv = dp->buf_tmp.elem[i];
         // Add an explicit offset wherever possible
         if (dp->gpu->glsl.version >= 440)
+        {
             ADD(body, "    layout(offset=%zu) ", bv->layout.offset);
+        }
         add_var(body, &bv->var);
     }
     ADD(body, "};\n");
 }
 
-struct generate_params {
+struct generate_params
+{
     void *tmp;
     pl_shader sh;
     struct pass *pass;
@@ -297,9 +328,7 @@ struct generate_params {
     int vert_idx;
 };
 
-static void generate_shaders(pl_dispatch dp,
-                             const struct generate_params *params,
-                             pl_str_builder *out_vert_builder,
+static void generate_shaders(pl_dispatch dp, const struct generate_params *params, pl_str_builder *out_vert_builder,
                              pl_str_builder *out_glsl_builder)
 {
     pl_gpu gpu = dp->gpu;
@@ -311,14 +340,16 @@ static void generate_shaders(pl_dispatch dp,
 
     pl_str_builder pre = dp->tmp[TMP_PRELUDE];
     pl_str_builder vars = dp->tmp[TMP_VARS];
-    ADD(pre, "#version %d%s\n", gpu->glsl.version,
-        (gpu->glsl.gles && gpu->glsl.version > 100) ? " es" : "");
+    ADD(pre, "#version %d%s\n", gpu->glsl.version, (gpu->glsl.gles && (gpu->glsl.version > 100)) ? " es" : "");
     if (pass_params->type == PL_PASS_COMPUTE)
+    {
         ADD(pre, "#extension GL_ARB_compute_shader : enable\n");
+    }
 
     // Enable this unconditionally if the GPU supports it, since we have no way
     // of knowing whether subgroups are being used or not
-    if (gpu->glsl.subgroup_size) {
+    if (gpu->glsl.subgroup_size)
+    {
         ADD(pre, "#extension GL_KHR_shader_subgroup_basic : enable \n"
                  "#extension GL_KHR_shader_subgroup_vote : enable \n"
                  "#extension GL_KHR_shader_subgroup_arithmetic : enable \n"
@@ -329,10 +360,12 @@ static void generate_shaders(pl_dispatch dp,
     }
 
     // Enable all extensions needed for different types of input
-    bool has_ssbo = false, has_ubo = false, has_img = false, has_texel = false,
-         has_ext = false, has_nofmt = false, has_gather = false;
-    for (int i = 0; i < sh->descs.num; i++) {
-        switch (sh->descs.elem[i].desc.type) {
+    bool has_ssbo = false, has_ubo = false, has_img = false, has_texel = false, has_ext = false, has_nofmt = false,
+         has_gather = false;
+    for (int i = 0; i < sh->descs.num; ++i)
+    {
+        switch (sh->descs.elem[i].desc.type)
+        {
         case PL_DESC_BUF_UNIFORM: has_ubo = true; break;
         case PL_DESC_BUF_STORAGE: has_ssbo = true; break;
         case PL_DESC_BUF_TEXEL_UNIFORM: has_texel = true; break;
@@ -351,7 +384,8 @@ static void generate_shaders(pl_dispatch dp,
         case PL_DESC_SAMPLED_TEX: {
             pl_tex tex = sh->descs.elem[i].binding.object;
             has_gather |= tex->params.format->gatherable;
-            switch (tex->sampler_type) {
+            switch (tex->sampler_type)
+            {
             case PL_SAMPLER_NORMAL: break;
             case PL_SAMPLER_RECT: break;
             case PL_SAMPLER_EXTERNAL: has_ext = true; break;
@@ -361,36 +395,52 @@ static void generate_shaders(pl_dispatch dp,
         }
 
         case PL_DESC_INVALID:
-        case PL_DESC_TYPE_COUNT:
-            pl_unreachable();
+        case PL_DESC_TYPE_COUNT: pl_unreachable();
         }
     }
 
     if (has_img && !gpu->glsl.gles)
+    {
         ADD(pre, "#extension GL_ARB_shader_image_load_store : enable\n");
+    }
     if (has_ubo)
+    {
         ADD(pre, "#extension GL_ARB_uniform_buffer_object : enable\n");
+    }
     if (has_ssbo)
+    {
         ADD(pre, "#extension GL_ARB_shader_storage_buffer_object : enable\n");
+    }
     if (has_texel)
+    {
         ADD(pre, "#extension GL_ARB_texture_buffer_object : enable\n");
-    if (has_ext) {
-        if (gpu->glsl.version >= 300) {
+    }
+    if (has_ext)
+    {
+        if (gpu->glsl.version >= 300)
+        {
             ADD(pre, "#extension GL_OES_EGL_image_external_essl3 : enable\n");
-        } else {
+        }
+        else
+        {
             ADD(pre, "#extension GL_OES_EGL_image_external : enable\n");
         }
     }
     if (has_nofmt)
+    {
         ADD(pre, "#extension GL_EXT_shader_image_load_formatted : enable\n");
+    }
     if (has_gather && !gpu->glsl.gles)
+    {
         ADD(pre, "#extension GL_ARB_texture_gather : enable\n");
+    }
 
     // The shader prelude may hold #extension directives, which have to come
     // before any declaration
     ADD_CAT(pre, sh->buffers[SH_BUF_PRELUDE]);
 
-    if (gpu->glsl.gles) {
+    if (gpu->glsl.gles)
+    {
         // Use 32-bit precision for floats if possible
         ADD(pre, "#ifdef GL_FRAGMENT_PRECISION_HIGH \n"
                  "precision highp float;            \n"
@@ -401,9 +451,13 @@ static void generate_shaders(pl_dispatch dp,
         // GLSL ES returns texture lookups at the precision of the sampler
         ADD(pre, "precision highp sampler2D; \n");
         if (gpu->limits.max_tex_1d_dim)
+        {
             ADD(pre, "precision highp sampler1D; \n");
-        if (gpu->limits.max_tex_3d_dim && gpu->glsl.version > 100)
+        }
+        if (gpu->limits.max_tex_3d_dim && (gpu->glsl.version > 100))
+        {
             ADD(pre, "precision highp sampler3D; \n");
+        }
 
         // Integer math has a good chance of caring about precision
         ADD(pre, "precision highp int; \n");
@@ -413,17 +467,25 @@ static void generate_shaders(pl_dispatch dp,
     // GLSL ES versions, `precise` is a reserved keyword that cannot even be
     // used as a macro name, so expand it through a macro with a safe name.
     if (gpu->glsl.gles ? gpu->glsl.version >= 320 : gpu->glsl.version >= 400)
+    {
         ADD(pre, "#define PRECISE precise \n");
+    }
     else
+    {
         ADD(pre, "#define PRECISE \n");
+    }
 
     // textureLod() doesn't work on external/rect samplers, simply disable
     // LOD sampling in this case. We don't currently support mipmaps anyway.
-    for (int i = 0; i < sh->descs.num; i++) {
+    for (int i = 0; i < sh->descs.num; ++i)
+    {
         if (pass_params->descriptors[i].type != PL_DESC_SAMPLED_TEX)
+        {
             continue;
+        }
         pl_tex tex = sh->descs.elem[i].binding.object;
-        if (tex->sampler_type != PL_SAMPLER_NORMAL) {
+        if (tex->sampler_type != PL_SAMPLER_NORMAL)
+        {
             ADD(pre, "#define textureLod(t, p, b) texture(t, p) \n"
                      "#define textureLodOffset(t, p, b, o)    \\\n"
                      "        textureOffset(t, p, o)            \n");
@@ -432,19 +494,24 @@ static void generate_shaders(pl_dispatch dp,
     }
 
     // Add all of the push constants as their own element
-    if (pass_params->push_constants_size) {
+    if (pass_params->push_constants_size)
+    {
         // We re-use add_buffer_vars to make sure variables are sorted, this
         // is important because the push constants can be out-of-order in
         // `pass->vars`
         PL_ARRAY(struct pl_buffer_var) pc_bvars = {0};
-        for (int i = 0; i < sh->vars.num; i++) {
+        for (int i = 0; i < sh->vars.num; ++i)
+        {
             if (pass->vars[i].type != PASS_VAR_PUSHC)
+            {
                 continue;
+            }
 
-            PL_ARRAY_APPEND(tmp, pc_bvars, (struct pl_buffer_var) {
-                .var = sh->vars.elem[i].var,
-                .layout = pass->vars[i].layout,
-            });
+            PL_ARRAY_APPEND(tmp, pc_bvars,
+                            (struct pl_buffer_var){
+                                .var = sh->vars.elem[i].var,
+                                .layout = pass->vars[i].layout,
+                            });
         }
 
         ADD(vars, "layout(std430, push_constant) uniform PushC ");
@@ -452,39 +519,37 @@ static void generate_shaders(pl_dispatch dp,
     }
 
     // Add all of the specialization constants
-    for (int i = 0; i < sh->consts.num; i++) {
+    for (int i = 0; i < sh->consts.num; ++i)
+    {
         static const char *types[PL_VAR_TYPE_COUNT] = {
-            [PL_VAR_SINT]   = "int",
-            [PL_VAR_UINT]   = "uint",
-            [PL_VAR_FLOAT]  = "float",
+            [PL_VAR_SINT] = "int",
+            [PL_VAR_UINT] = "uint",
+            [PL_VAR_FLOAT] = "float",
         };
 
         const struct pl_shader_const *sc = &sh->consts.elem[i];
-        ADD(pre, "layout(constant_id=%"PRIu32") const %s "$" = 1; \n",
-            pass_params->constants[i].id, types[sc->type],
-            sh_ident_unpack(sc->name));
+        ADD(pre, "layout(constant_id=%" PRIu32 ") const %s " $ " = 1; \n", pass_params->constants[i].id,
+            types[sc->type], sh_ident_unpack(sc->name));
     }
 
     static const char sampler_prefixes[PL_FMT_TYPE_COUNT] = {
-        [PL_FMT_FLOAT]  = ' ',
-        [PL_FMT_UNORM]  = ' ',
-        [PL_FMT_SNORM]  = ' ',
-        [PL_FMT_UINT]   = 'u',
-        [PL_FMT_SINT]   = 'i',
+        [PL_FMT_FLOAT] = ' ', [PL_FMT_UNORM] = ' ', [PL_FMT_SNORM] = ' ', [PL_FMT_UINT] = 'u', [PL_FMT_SINT] = 'i',
     };
 
     // Add all of the required descriptors
-    for (int i = 0; i < sh->descs.num; i++) {
+    for (int i = 0; i < sh->descs.num; ++i)
+    {
         const struct pl_shader_desc *sd = &sh->descs.elem[i];
         const struct pl_desc *desc = &pass_params->descriptors[i];
 
-        switch (desc->type) {
+        switch (desc->type)
+        {
         case PL_DESC_SAMPLED_TEX: {
             static const char *types[][4] = {
-                [PL_SAMPLER_NORMAL][1]  = "sampler1D",
-                [PL_SAMPLER_NORMAL][2]  = "sampler2D",
-                [PL_SAMPLER_NORMAL][3]  = "sampler3D",
-                [PL_SAMPLER_RECT][2]    = "sampler2DRect",
+                [PL_SAMPLER_NORMAL][1] = "sampler1D",
+                [PL_SAMPLER_NORMAL][2] = "sampler2D",
+                [PL_SAMPLER_NORMAL][3] = "sampler3D",
+                [PL_SAMPLER_RECT][2] = "sampler2DRect",
                 [PL_SAMPLER_EXTERNAL][2] = "samplerExternalOES",
             };
 
@@ -497,13 +562,20 @@ static void generate_shaders(pl_dispatch dp,
 
             // Vulkan requires explicit bindings; GL always sets the
             // bindings manually to avoid relying on the user doing so
-            if (gpu->glsl.vulkan) {
-                ADD(pre, "layout(binding=%d) uniform %c%s "$";\n",
-                    desc->binding, prefix, type, id);
-            } else if (gpu->glsl.gles) {
-                ADD(pre, "uniform highp %c%s "$";\n", prefix, type, id);
-            } else {
-                ADD(pre, "uniform %c%s "$";\n", prefix, type, id);
+            if (gpu->glsl.vulkan)
+            {
+                ADD(pre, "layout(binding=%d) uniform %c%s " $ ";\n", desc->binding, prefix, type, id);
+            }
+            else
+            {
+                if (gpu->glsl.gles)
+                {
+                    ADD(pre, "uniform highp %c%s " $ ";\n", prefix, type, id);
+                }
+                else
+                {
+                    ADD(pre, "uniform %c%s " $ ";\n", prefix, type, id);
+                }
             }
             break;
         }
@@ -521,48 +593,69 @@ static void generate_shaders(pl_dispatch dp,
             const char *format = tex->params.format->glsl_format;
             char prefix = sampler_prefixes[tex->params.format->type];
             int dims = pl_tex_params_dimension(tex->params);
-            if (gpu->glsl.vulkan) {
-                if (format) {
+            if (gpu->glsl.vulkan)
+            {
+                if (format)
+                {
                     ADD(pre, "layout(binding=%d, %s) ", desc->binding, format);
-                } else {
+                }
+                else
+                {
                     ADD(pre, "layout(binding=%d) ", desc->binding);
                 }
-            } else if (format) {
-                ADD(pre, "layout(%s) ", format);
+            }
+            else
+            {
+                if (format)
+                {
+                    ADD(pre, "layout(%s) ", format);
+                }
             }
 
             ADD_CONST(pre, pl_desc_access_glsl_name(desc->access));
             if (sd->memory & PL_MEMORY_COHERENT)
+            {
                 ADD(pre, " coherent");
+            }
             if (sd->memory & PL_MEMORY_VOLATILE)
+            {
                 ADD(pre, " volatile");
-            ADD(pre, " restrict uniform %c%s "$";\n",
-                prefix, types[dims], sh_ident_unpack(desc->name));
+            }
+            ADD(pre, " restrict uniform %c%s " $ ";\n", prefix, types[dims], sh_ident_unpack(desc->name));
             break;
         }
 
         case PL_DESC_BUF_UNIFORM: {
-            bool pass_ubo = i == pass->ubo_index && sh_buf_desc_size(&pass->ubo_desc);
+            bool pass_ubo = (i == pass->ubo_index) && sh_buf_desc_size(&pass->ubo_desc);
             pl_str_builder ubo = pass_ubo ? vars : pre;
-            if (gpu->glsl.vulkan) {
+            if (gpu->glsl.vulkan)
+            {
                 ADD(ubo, "layout(std140, binding=%d) ", desc->binding);
-            } else {
+            }
+            else
+            {
                 ADD(ubo, "layout(std140) ");
             }
-            ADD(ubo, "uniform "$" ", sh_ident_unpack(desc->name));
+            ADD(ubo, "uniform " $ " ", sh_ident_unpack(desc->name));
             add_buffer_vars(dp, tmp, ubo, sd->buffer_vars, sd->num_buffer_vars);
             break;
         }
 
         case PL_DESC_BUF_STORAGE:
             if (gpu->glsl.version >= 140)
+            {
                 ADD(pre, "layout(std430, binding=%d) ", desc->binding);
+            }
             ADD_CONST(pre, pl_desc_access_glsl_name(desc->access));
             if (sd->memory & PL_MEMORY_COHERENT)
+            {
                 ADD(pre, " coherent");
+            }
             if (sd->memory & PL_MEMORY_VOLATILE)
+            {
                 ADD(pre, " volatile");
-            ADD(pre, " restrict buffer "$" ", sh_ident_unpack(desc->name));
+            }
+            ADD(pre, " restrict buffer " $ " ", sh_ident_unpack(desc->name));
             add_buffer_vars(dp, tmp, pre, sd->buffer_vars, sd->num_buffer_vars);
             break;
 
@@ -570,9 +663,10 @@ static void generate_shaders(pl_dispatch dp,
             pl_buf buf = sd->binding.object;
             char prefix = sampler_prefixes[buf->params.format->type];
             if (gpu->glsl.vulkan)
+            {
                 ADD(pre, "layout(binding=%d) ", desc->binding);
-            ADD(pre, "uniform %csamplerBuffer "$";\n", prefix,
-                sh_ident_unpack(desc->name));
+            }
+            ADD(pre, "uniform %csamplerBuffer " $ ";\n", prefix, sh_ident_unpack(desc->name));
             break;
         }
 
@@ -580,38 +674,52 @@ static void generate_shaders(pl_dispatch dp,
             pl_buf buf = sd->binding.object;
             const char *format = buf->params.format->glsl_format;
             char prefix = sampler_prefixes[buf->params.format->type];
-            if (gpu->glsl.vulkan) {
-                if (format) {
+            if (gpu->glsl.vulkan)
+            {
+                if (format)
+                {
                     ADD(pre, "layout(binding=%d, %s) ", desc->binding, format);
-                } else {
+                }
+                else
+                {
                     ADD(pre, "layout(binding=%d) ", desc->binding);
                 }
-            } else if (format) {
-                ADD(pre, "layout(%s) ", format);
+            }
+            else
+            {
+                if (format)
+                {
+                    ADD(pre, "layout(%s) ", format);
+                }
             }
 
             ADD_CONST(pre, pl_desc_access_glsl_name(desc->access));
             if (sd->memory & PL_MEMORY_COHERENT)
+            {
                 ADD(pre, " coherent");
+            }
             if (sd->memory & PL_MEMORY_VOLATILE)
+            {
                 ADD(pre, " volatile");
-            ADD(pre, " restrict uniform %cimageBuffer "$";\n",
-                prefix, sh_ident_unpack(desc->name));
+            }
+            ADD(pre, " restrict uniform %cimageBuffer " $ ";\n", prefix, sh_ident_unpack(desc->name));
             break;
         }
 
         case PL_DESC_INVALID:
-        case PL_DESC_TYPE_COUNT:
-            pl_unreachable();
+        case PL_DESC_TYPE_COUNT: pl_unreachable();
         }
     }
 
     // Add all of the remaining variables
-    for (int i = 0; i < sh->vars.num; i++) {
+    for (int i = 0; i < sh->vars.num; ++i)
+    {
         const struct pl_var *var = &sh->vars.elem[i].var;
         const struct pass_var *pv = &pass->vars[i];
         if (pv->type != PASS_VAR_GLOBAL)
+        {
             continue;
+        }
         ADD(vars, "uniform ");
         add_var(vars, var);
     }
@@ -620,7 +728,8 @@ static void generate_shaders(pl_dispatch dp,
     ADD_CAT(glsl, pre);
     ADD_CAT(glsl, vars);
 
-    switch(pass_params->type) {
+    switch (pass_params->type)
+    {
     case PL_PASS_RASTER: {
         pl_assert(params->vert_idx >= 0);
         pl_str_builder vert_head = dp->tmp[TMP_VERT_HEAD];
@@ -631,10 +740,11 @@ static void generate_shaders(pl_dispatch dp,
 
         // Set up a trivial vertex shader
         ADD(vert_head, "#version %d%s\n", gpu->glsl.version,
-            (gpu->glsl.gles && gpu->glsl.version > 100) ? " es" : "");
+            (gpu->glsl.gles && (gpu->glsl.version > 100)) ? " es" : "");
         ADD_CAT(vert_head, vars);
         ADD(vert_body, "void main() {\n");
-        for (int i = 0; i < sh->vas.num; i++) {
+        for (int i = 0; i < sh->vas.num; ++i)
+        {
             const struct pl_vertex_attrib *va = &pass_params->vertex_attribs[i];
             const struct pl_shader_va *sva = &sh->vas.elem[i];
             const char *type = va->fmt->glsl_type;
@@ -643,33 +753,43 @@ static void generate_shaders(pl_dispatch dp,
             // the pl_vertex_attrib is already mangled for the vertex shader
             ident_t id = sh_ident_unpack(sva->attr.name);
 
-            if (has_loc) {
-                ADD(vert_head, "layout(location=%d) in %s "$";\n",
-                    va->location, type, sh_ident_unpack(va->name));
-            } else {
-                ADD(vert_head, "in %s "$";\n", type, sh_ident_unpack(va->name));
+            if (has_loc)
+            {
+                ADD(vert_head, "layout(location=%d) in %s " $ ";\n", va->location, type, sh_ident_unpack(va->name));
+            }
+            else
+            {
+                ADD(vert_head, "in %s " $ ";\n", type, sh_ident_unpack(va->name));
             }
 
-            if (i == params->vert_idx) {
+            if (i == params->vert_idx)
+            {
                 pl_assert(va->fmt->num_components == 2);
-                ADD(vert_body, "vec2 va_pos = "$"; \n", sh_ident_unpack(va->name));
+                ADD(vert_body, "vec2 va_pos = " $ "; \n", sh_ident_unpack(va->name));
                 if (params->out_mat)
-                    ADD(vert_body, "va_pos = "$" * va_pos; \n", params->out_mat);
-                if (params->out_off)
-                    ADD(vert_body, "va_pos += "$"; \n", params->out_off);
-                ADD(vert_body, "gl_Position = vec4(va_pos, 0.0, 1.0); \n");
-            } else {
-                // Everything else is just blindly passed through
-                if (has_loc) {
-                    ADD(vert_head, "layout(location=%d) out %s "$";\n",
-                        va->location, type, id);
-                    ADD(glsl, "layout(location=%d) in %s "$";\n",
-                        va->location, type, id);
-                } else {
-                    ADD(vert_head, "out %s "$";\n", type, id);
-                    ADD(glsl, "in %s "$";\n", type, id);
+                {
+                    ADD(vert_body, "va_pos = " $ " * va_pos; \n", params->out_mat);
                 }
-                ADD(vert_body, $" = "$";\n", id, sh_ident_unpack(va->name));
+                if (params->out_off)
+                {
+                    ADD(vert_body, "va_pos += " $ "; \n", params->out_off);
+                }
+                ADD(vert_body, "gl_Position = vec4(va_pos, 0.0, 1.0); \n");
+            }
+            else
+            {
+                // Everything else is just blindly passed through
+                if (has_loc)
+                {
+                    ADD(vert_head, "layout(location=%d) out %s " $ ";\n", va->location, type, id);
+                    ADD(glsl, "layout(location=%d) in %s " $ ";\n", va->location, type, id);
+                }
+                else
+                {
+                    ADD(vert_head, "out %s " $ ";\n", type, id);
+                    ADD(glsl, "in %s " $ ";\n", type, id);
+                }
+                ADD(vert_body, $ " = " $ ";\n", id, sh_ident_unpack(va->name));
             }
         }
 
@@ -678,20 +798,21 @@ static void generate_shaders(pl_dispatch dp,
         pl_hash_merge(&pass->signature, pl_str_builder_hash(vert_head));
         *out_vert_builder = vert_head;
 
-        if (has_loc) {
+        if (has_loc)
+        {
             ADD(glsl, "layout(location=0) out vec4 out_color;\n");
-        } else {
+        }
+        else
+        {
             ADD(glsl, "out vec4 out_color;\n");
         }
         break;
     }
     case PL_PASS_COMPUTE:
-        ADD(glsl, "layout (local_size_x = %d, local_size_y = %d) in;\n",
-            sh->group_size[0], sh->group_size[1]);
+        ADD(glsl, "layout (local_size_x = %d, local_size_y = %d) in;\n", sh->group_size[0], sh->group_size[1]);
         break;
     case PL_PASS_INVALID:
-    case PL_PASS_TYPE_COUNT:
-        pl_unreachable();
+    case PL_PASS_TYPE_COUNT: pl_unreachable();
     }
 
     // Set up the main shader body
@@ -699,17 +820,15 @@ static void generate_shaders(pl_dispatch dp,
     ADD(glsl, "void main() {\n");
 
     pl_assert(sh->input == PL_SHADER_SIG_NONE);
-    switch (pass_params->type) {
+    switch (pass_params->type)
+    {
     case PL_PASS_RASTER:
         pl_assert(sh->output == PL_SHADER_SIG_COLOR);
-        ADD(glsl, "out_color = "$"();\n", sh->name);
+        ADD(glsl, "out_color = " $ "();\n", sh->name);
         break;
-    case PL_PASS_COMPUTE:
-        ADD(glsl, $"();\n", sh->name);
-        break;
+    case PL_PASS_COMPUTE: ADD(glsl, $ "();\n", sh->name); break;
     case PL_PASS_INVALID:
-    case PL_PASS_TYPE_COUNT:
-        pl_unreachable();
+    case PL_PASS_TYPE_COUNT: pl_unreachable();
     }
 
     ADD(glsl, "}");
@@ -725,52 +844,63 @@ static void generate_shaders(pl_dispatch dp,
 
 static int cmp_pass_age(const void *ptra, const void *ptrb)
 {
-    const struct pass *a = *(const struct pass **) ptra;
-    const struct pass *b = *(const struct pass **) ptrb;
+    const struct pass *a = *(const struct pass **)ptra;
+    const struct pass *b = *(const struct pass **)ptrb;
     return b->last_index - a->last_index;
 }
 
 static void garbage_collect_passes(pl_dispatch dp)
 {
     if (dp->passes.num <= dp->max_passes)
+    {
         return;
+    }
 
     // Garbage collect oldest passes, starting at the middle
     qsort(dp->passes.elem, dp->passes.num, sizeof(struct pass *), cmp_pass_age);
     int idx = dp->passes.num / 2;
-    while (idx < dp->passes.num && pass_age(dp->passes.elem[idx]) < MIN_AGE)
-        idx++;
+    while ((idx < dp->passes.num) && (pass_age(dp->passes.elem[idx]) < MIN_AGE))
+    {
+        ++idx;
+    }
 
-    for (int i = idx; i < dp->passes.num; i++)
+    for (int i = idx; i < dp->passes.num; ++i)
+    {
         pass_destroy(dp, dp->passes.elem[i]);
+    }
 
     int num_evicted = dp->passes.num - idx;
     dp->passes.num = idx;
 
-    if (num_evicted) {
-        PL_DEBUG(dp, "Evicted %d passes from dispatch cache, consider "
-                 "using more dynamic shaders", num_evicted);
-    } else {
+    if (num_evicted)
+    {
+        PL_DEBUG(dp,
+                 "Evicted %d passes from dispatch cache, consider "
+                 "using more dynamic shaders",
+                 num_evicted);
+    }
+    else
+    {
         dp->max_passes *= 2;
     }
 }
 
-static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
-                                  pl_tex target, int vert_idx,
+static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh, pl_tex target, int vert_idx,
                                   const struct pl_blend_params *blend, bool load,
-                                  const struct pl_dispatch_vertex_params *vparams,
-                                  const pl_transform2x2 *proj)
+                                  const struct pl_dispatch_vertex_params *vparams, const pl_transform2x2 *proj)
 {
     struct pass *pass = pl_alloc_ptr(dp, pass);
-    *pass = (struct pass) {
+    *pass = (struct pass){
         .signature = 0x0, // updated incrementally below
         .last_index = dp->current_index,
-        .ubo_desc = {
-            .desc = {
-                .name = sh_ident_pack(sh_fresh(sh, "UBO")),
-                .type = PL_DESC_BUF_UNIFORM,
+        .ubo_desc =
+            {
+                .desc =
+                    {
+                        .name = sh_ident_pack(sh_fresh(sh, "UBO")),
+                        .type = PL_DESC_BUF_UNIFORM,
+                    },
             },
-        },
     };
 
     // For identifiers tied to the lifetime of this shader
@@ -792,7 +922,8 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
         .vert_idx = vert_idx,
     };
 
-    if (params.type == PL_PASS_RASTER) {
+    if (params.type == PL_PASS_RASTER)
+    {
         assert(target);
         params.target_format = target->params.format;
         params.load_target = load;
@@ -802,7 +933,8 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
         params.vertex_attribs = pl_calloc_ptr(tmp, sh->vas.num, params.vertex_attribs);
 
         int va_loc = 0;
-        for (int i = 0; i < sh->vas.num; i++) {
+        for (int i = 0; i < sh->vas.num; ++i)
+        {
             struct pl_vertex_attrib *va = &params.vertex_attribs[i];
             *va = sh->vas.elem[i].attr;
 
@@ -813,7 +945,8 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
 
             // Place the vertex attribute
             va->location = va_loc;
-            if (!vparams) {
+            if (!vparams)
+            {
                 va->offset = params.vertex_stride;
                 params.vertex_stride += va->fmt->texel_size;
             }
@@ -825,42 +958,47 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
         }
 
         // Hash in the raster state configuration
-        pl_hash_merge(&pass->signature, (uint64_t) params.vertex_type);
-        pl_hash_merge(&pass->signature, (uint64_t) params.vertex_stride);
-        pl_hash_merge(&pass->signature, (uint64_t) params.load_target);
+        pl_hash_merge(&pass->signature, (uint64_t)params.vertex_type);
+        pl_hash_merge(&pass->signature, (uint64_t)params.vertex_stride);
+        pl_hash_merge(&pass->signature, (uint64_t)params.load_target);
         pl_hash_merge(&pass->signature, target->params.format->signature);
-        if (blend) {
+        if (blend)
+        {
             pl_static_assert(sizeof(*blend) == sizeof(enum pl_blend_mode) * 4);
             pl_hash_merge(&pass->signature, pl_var_hash(*blend));
         }
 
         // Load projection matrix if required
-        if (proj && memcmp(&proj->mat, &pl_matrix2x2_identity, sizeof(proj->mat)) != 0) {
-            gen_params.out_mat = sh_var(sh, (struct pl_shader_var) {
-                .var = pl_var_mat2("proj"),
-                .data = PL_TRANSPOSE_2X2(proj->mat.m),
-            });
+        if (proj && (memcmp(&proj->mat, &pl_matrix2x2_identity, sizeof(proj->mat)) != 0))
+        {
+            gen_params.out_mat = sh_var(sh, (struct pl_shader_var){
+                                                .var = pl_var_mat2("proj"),
+                                                .data = PL_TRANSPOSE_2X2(proj->mat.m),
+                                            });
         }
 
-        if (proj && (proj->c[0] || proj->c[1])) {
-            gen_params.out_off = sh_var(sh, (struct pl_shader_var) {
-                .var = pl_var_vec2("offset"),
-                .data = proj->c,
-            });
+        if (proj && (proj->c[0] || proj->c[1]))
+        {
+            gen_params.out_off = sh_var(sh, (struct pl_shader_var){
+                                                .var = pl_var_vec2("offset"),
+                                                .data = proj->c,
+                                            });
         }
     }
 
     // Place all of the compile-time constants
     uint8_t *constant_data = NULL;
-    if (sh->consts.num) {
+    if (sh->consts.num)
+    {
         params.num_constants = sh->consts.num;
         params.constants = pl_alloc(tmp, sh->consts.num * sizeof(struct pl_constant));
 
         // Compute offsets
         size_t total_size = 0;
         uint32_t const_id = 0;
-        for (int i = 0; i < sh->consts.num; i++) {
-            params.constants[i] = (struct pl_constant) {
+        for (int i = 0; i < sh->consts.num; ++i)
+        {
+            params.constants[i] = (struct pl_constant){
                 .type = sh->consts.elem[i].type,
                 .id = const_id++,
                 .offset = total_size,
@@ -870,7 +1008,8 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
 
         // Write values into the constants buffer
         params.constant_data = constant_data = pl_alloc(pass, total_size);
-        for (int i = 0; i < sh->consts.num; i++) {
+        for (int i = 0; i < sh->consts.num; ++i)
+        {
             const struct pl_shader_const *sc = &sh->consts.elem[i];
             void *data = constant_data + params.constants[i].offset;
             memcpy(data, sc->data, pl_var_type_size(sc->type));
@@ -883,19 +1022,26 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
     // We go through the list twice, once to place stuff that we definitely
     // want inside PCs, and then a second time to opportunistically place the rest.
     pass->vars = pl_calloc_ptr(pass, sh->vars.num, pass->vars);
-    for (int i = 0; i < sh->vars.num; i++) {
+    for (int i = 0; i < sh->vars.num; ++i)
+    {
         if (!add_pass_var(dp, tmp, pass, &params, &sh->vars.elem[i], &pass->vars[i], false))
+        {
             goto error;
+        }
     }
-    for (int i = 0; i < sh->vars.num; i++) {
+    for (int i = 0; i < sh->vars.num; ++i)
+    {
         if (!add_pass_var(dp, tmp, pass, &params, &sh->vars.elem[i], &pass->vars[i], true))
+        {
             goto error;
+        }
     }
 
     // Now that we know the variable placement, finalize pushc/UBO sizes
     params.push_constants_size = PL_ALIGN2(params.push_constants_size, 4);
     size_t ubo_size = sh_buf_desc_size(&pass->ubo_desc);
-    if (ubo_size) {
+    if (ubo_size)
+    {
         pass->ubo_index = sh->descs.num;
         PL_ARRAY_APPEND(sh, sh->descs, pass->ubo_desc); // don't mangle names
     };
@@ -905,7 +1051,8 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
     int binding[PL_DESC_TYPE_COUNT] = {0};
     params.num_descriptors = num_descs;
     params.descriptors = pl_calloc_ptr(tmp, num_descs, params.descriptors);
-    for (int i = 0; i < num_descs; i++) {
+    for (int i = 0; i < num_descs; ++i)
+    {
         struct pl_desc *desc = &params.descriptors[i];
         *desc = sh->descs.elem[i].desc;
         desc->binding = binding[pl_desc_namespace(dp->gpu, desc->type)]++;
@@ -914,14 +1061,19 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
     // Finalize the shader and look it up in the pass cache
     pl_str_builder vert_builder = NULL, glsl_builder = NULL;
     generate_shaders(dp, &gen_params, &vert_builder, &glsl_builder);
-    for (int i = 0; i < dp->passes.num; i++) {
+    for (int i = 0; i < dp->passes.num; ++i)
+    {
         struct pass *p = dp->passes.elem[i];
         if (p->signature != pass->signature)
+        {
             continue;
+        }
 
         // Found existing shader, re-use directly
         if (p->ubo)
+        {
             sh->descs.elem[p->ubo_index].binding.object = p->ubo;
+        }
         pl_free(p->run_params.constant_data);
         p->run_params.constant_data = pl_steal(p, constant_data);
         p->last_index = dp->current_index;
@@ -930,27 +1082,41 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
     }
 
     // Need to compile new shader, execute templates now
-    if (vert_builder) {
+    if (vert_builder)
+    {
         pl_str vert = pl_str_builder_exec(vert_builder);
-        params.vertex_shader = (char *) vert.buf;
+        params.vertex_shader = (char *)vert.buf;
     }
     pl_str glsl = pl_str_builder_exec(glsl_builder);
-    params.glsl_shader = (char *) glsl.buf;
+    params.glsl_shader = (char *)glsl.buf;
 
     // Turn all shader identifiers into actual strings before passing it
     // to the `pl_gpu`
-#define FIX_IDENT(name) \
-    name = sh_ident_tostr(sh_ident_unpack(name))
-    for (int i = 0; i < params.num_variables; i++)
+#define FIX_IDENT(name) name = sh_ident_tostr(sh_ident_unpack(name))
+    for (int i = 0; i < params.num_variables; ++i)
+    {
         FIX_IDENT(params.variables[i].name);
-    for (int i = 0; i < params.num_descriptors; i++)
+    }
+    for (int i = 0; i < params.num_descriptors; ++i)
+    {
         FIX_IDENT(params.descriptors[i].name);
-    for (int i = 0; i < params.num_vertex_attribs; i++)
+    }
+    for (int i = 0; i < params.num_vertex_attribs; ++i)
+    {
         FIX_IDENT(params.vertex_attribs[i].name);
+    }
 #undef FIX_IDENT
 
+    pl_pass_take_deferred();
     pass->pass = pl_pass_create(dp->gpu, &params);
-    if (!pass->pass) {
+    if (!pass->pass)
+    {
+        // Still compiling in the background: not kept, so the next dispatch
+        // of this shader looks for the compiled pass again.
+        if (pl_pass_take_deferred())
+        {
+            goto error;
+        }
         PL_ERR(dp, "Failed creating render pass for dispatch");
         // Add it anyway
     }
@@ -959,18 +1125,15 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
     rparams->pass = pass->pass;
     rparams->constant_data = constant_data;
     rparams->push_constants = pl_zalloc(pass, params.push_constants_size);
-    rparams->desc_bindings = pl_calloc_ptr(pass, params.num_descriptors,
-                                           rparams->desc_bindings);
+    rparams->desc_bindings = pl_calloc_ptr(pass, params.num_descriptors, rparams->desc_bindings);
 
-    if (ubo_size && pass->pass) {
+    if (ubo_size && pass->pass)
+    {
         // Create the UBO
-        pass->ubo = pl_buf_create(dp->gpu, pl_buf_params(
-            .size = ubo_size,
-            .uniform = true,
-            .host_writable = true,
-        ));
+        pass->ubo = pl_buf_create(dp->gpu, pl_buf_params(.size = ubo_size, .uniform = true, .host_writable = true, ));
 
-        if (!pass->ubo) {
+        if (!pass->ubo)
+        {
             PL_ERR(dp, "Failed creating uniform buffer for dispatch");
             goto error;
         }
@@ -978,7 +1141,8 @@ static struct pass *finalize_pass(pl_dispatch dp, pl_shader sh,
         sh->descs.elem[pass->ubo_index].binding.object = pass->ubo;
     }
 
-    if (params.type == PL_PASS_RASTER && !vparams) {
+    if ((params.type == PL_PASS_RASTER) && !vparams)
+    {
         // Generate the vertex array placeholder
         rparams->vertex_count = 4; // single quad
         size_t vert_size = rparams->vertex_count * params.vertex_stride;
@@ -995,27 +1159,30 @@ error:
     return NULL;
 }
 
-static void update_pass_var(pl_dispatch dp, struct pass *pass,
-                            const struct pl_shader_var *sv, struct pass_var *pv)
+static void update_pass_var(pl_dispatch dp, struct pass *pass, const struct pl_shader_var *sv, struct pass_var *pv)
 {
     struct pl_var_layout host_layout = pl_var_host_layout(0, &sv->var);
     pl_assert(host_layout.size);
 
     // Use the cache to skip updates if possible
     if (pv->cached_data && !memcmp(sv->data, pv->cached_data, host_layout.size))
+    {
         return;
+    }
     if (!pv->cached_data)
+    {
         pv->cached_data = pl_alloc(pass, host_layout.size);
+    }
     memcpy(pv->cached_data, sv->data, host_layout.size);
 
     struct pl_pass_run_params *rparams = &pass->run_params;
-    switch (pv->type) {
-    case PASS_VAR_NONE:
-        pl_unreachable();
+    switch (pv->type)
+    {
+    case PASS_VAR_NONE: pl_unreachable();
     case PASS_VAR_GLOBAL: {
         struct pl_var_update vu = {
             .index = pv->index,
-            .data  = sv->data,
+            .data = sv->data,
         };
         PL_ARRAY_APPEND_RAW(pass, rparams->var_updates, rparams->num_var_updates, vu);
         break;
@@ -1023,19 +1190,23 @@ static void update_pass_var(pl_dispatch dp, struct pass *pass,
     case PASS_VAR_UBO: {
         pl_assert(pass->ubo);
         const size_t offset = pv->layout.offset;
-        if (host_layout.stride == pv->layout.stride) {
+        if (host_layout.stride == pv->layout.stride)
+        {
             pl_assert(host_layout.size == pv->layout.size);
             pl_buf_write(dp->gpu, pass->ubo, offset, sv->data, host_layout.size);
-        } else {
+        }
+        else
+        {
             // Coalesce strided UBO write into a single pl_buf_write to avoid
             // unnecessary synchronization overhead by assembling the correctly
             // strided upload in RAM
             pl_grow(dp, &dp->ubo_tmp, pv->layout.size);
-            uint8_t * const tmp = dp->ubo_tmp;
+            uint8_t *const tmp = dp->ubo_tmp;
             const uint8_t *src = sv->data;
             const uint8_t *end = src + host_layout.size;
             uint8_t *dst = tmp;
-            while (src < end) {
+            while (src < end)
+            {
                 memcpy(dst, src, host_layout.stride);
                 src += host_layout.stride;
                 dst += pv->layout.stride;
@@ -1051,30 +1222,31 @@ static void update_pass_var(pl_dispatch dp, struct pass *pass,
     };
 }
 
-static void compute_vertex_attribs(pl_dispatch dp, pl_shader sh,
-                                   int width, int height, ident_t *out_scale)
+static void compute_vertex_attribs(pl_dispatch dp, pl_shader sh, int width, int height, ident_t *out_scale)
 {
     // Simulate vertex attributes using global definitions
-    *out_scale = sh_var(sh, (struct pl_shader_var) {
-        .var     = pl_var_vec2("out_scale"),
-        .data    = &(float[2]){ 1.0 / width, 1.0 / height },
-        .dynamic = true,
-    });
+    *out_scale = sh_var(sh, (struct pl_shader_var){
+                                .var = pl_var_vec2("out_scale"),
+                                .data = &(float[2]){1.0 / width, 1.0 / height},
+                                .dynamic = true,
+                            });
 
     GLSLG("#define frag_pos(id) (vec2(id) + vec2(0.5))  \n"
           "#define frag_map(id) ("$" * frag_pos(id))    \n"
           "#define gl_FragCoord vec4(frag_pos(gl_GlobalInvocationID), 0.0, 1.0) \n",
           *out_scale);
 
-    for (int n = 0; n < sh->vas.num; n++) {
+    for (int n = 0; n < sh->vas.num; ++n)
+    {
         const struct pl_shader_va *sva = &sh->vas.elem[n];
 
         ident_t points[4];
-        for (int i = 0; i < PL_ARRAY_SIZE(points); i++) {
-            points[i] = sh_var(sh, (struct pl_shader_var) {
-                .var  = pl_var_from_fmt(sva->attr.fmt, "pt"),
-                .data = sva->data[i],
-            });
+        for (int i = 0; i < PL_ARRAY_SIZE(points); ++i)
+        {
+            points[i] = sh_var(sh, (struct pl_shader_var){
+                                       .var = pl_var_from_fmt(sva->attr.fmt, "pt"),
+                                       .data = sva->data[i],
+                                   });
         }
 
         GLSLG("#define "$"_map(id) "
@@ -1091,10 +1263,11 @@ static void compute_vertex_attribs(pl_dispatch dp, pl_shader sh,
 
 static const char *map_blend_mode(enum pl_blend_mode mode)
 {
-    switch (mode) {
-    case PL_BLEND_ZERO:                return "0.0";
-    case PL_BLEND_ONE:                 return "1.0";
-    case PL_BLEND_SRC_ALPHA:           return "color.a";
+    switch (mode)
+    {
+    case PL_BLEND_ZERO: return "0.0";
+    case PL_BLEND_ONE: return "1.0";
+    case PL_BLEND_SRC_ALPHA: return "color.a";
     case PL_BLEND_ONE_MINUS_SRC_ALPHA: return "(1.0 - color.a)";
     case PL_BLEND_MODE_COUNT: break;
     }
@@ -1102,52 +1275,56 @@ static const char *map_blend_mode(enum pl_blend_mode mode)
     pl_unreachable();
 }
 
-static void translate_compute_shader(pl_dispatch dp, pl_shader sh,
-                                     const pl_rect2d *rc,
+static void translate_compute_shader(pl_dispatch dp, pl_shader sh, const pl_rect2d *rc,
                                      const struct pl_dispatch_params *params)
 {
     int width = abs(pl_rect_w(*rc)), height = abs(pl_rect_h(*rc));
     if (sh->transpose)
+    {
         PL_SWAP(width, height);
+    }
     ident_t out_scale;
     compute_vertex_attribs(dp, sh, width, height, &out_scale);
 
     // Simulate a framebuffer using storage images
     pl_assert(params->target->params.storable);
     pl_assert(sh->output == PL_SHADER_SIG_COLOR);
-    ident_t fbo = sh_desc(sh, (struct pl_shader_desc) {
-        .binding.object = params->target,
-        .desc = {
-            .name    = "out_image",
-            .type    = PL_DESC_STORAGE_IMG,
-            .access  = params->blend_params ? PL_DESC_ACCESS_READWRITE
-                                            : PL_DESC_ACCESS_WRITEONLY,
-        },
-    });
+    ident_t fbo =
+        sh_desc(sh, (struct pl_shader_desc){
+                        .binding.object = params->target,
+                        .desc =
+                            {
+                                .name = "out_image",
+                                .type = PL_DESC_STORAGE_IMG,
+                                .access = params->blend_params ? PL_DESC_ACCESS_READWRITE : PL_DESC_ACCESS_WRITEONLY,
+                            },
+                    });
 
-    ident_t base = sh_var(sh, (struct pl_shader_var) {
-        .data    = &(int[2]){
-            // When dealing with flipped coordinates, we need to subtract one
-            // from the effective sample position; this is because instead of
-            // IDs normally spanning from [0, size - 1], the inverted math
-            // would end up with [size, 1] instead.
-            //
-            // Put another way, because we are dealing with integer coordinates,
-            // the calculated position is rounded towards zero - but when the
-            // coordinate system is flipped, that ends up rounding up instead
-            // of down.
-            rc->x0 - (rc->x0 > rc->x1),
-            rc->y0 - (rc->y0 > rc->y1),
-        },
-        .dynamic = true,
-        .var     = {
-            .name  = "base",
-            .type  = PL_VAR_SINT,
-            .dim_v = 2,
-            .dim_m = 1,
-            .dim_a = 1,
-        },
-    });
+    ident_t base = sh_var(sh, (struct pl_shader_var){
+                                  .data =
+                                      &(int[2]){
+                                          // When dealing with flipped coordinates, we need to subtract one
+                                          // from the effective sample position; this is because instead of
+                                          // IDs normally spanning from [0, size - 1], the inverted math
+                                          // would end up with [size, 1] instead.
+                                          //
+                                          // Put another way, because we are dealing with integer coordinates,
+                                          // the calculated position is rounded towards zero - but when the
+                                          // coordinate system is flipped, that ends up rounding up instead
+                                          // of down.
+                                          rc->x0 - (rc->x0 > rc->x1),
+                                          rc->y0 - (rc->y0 > rc->y1),
+                                      },
+                                  .dynamic = true,
+                                  .var =
+                                      {
+                                          .name = "base",
+                                          .type = PL_VAR_SINT,
+                                          .dim_v = 2,
+                                          .dim_m = 1,
+                                          .dim_a = 1,
+                                      },
+                              });
 
     int dx = rc->x0 > rc->x1 ? -1 : 1, dy = rc->y0 > rc->y1 ? -1 : 1;
     GLSL("ivec2 dir = ivec2(%d, %d);\n", dx, dy); // hard-code, not worth var
@@ -1155,7 +1332,8 @@ static void translate_compute_shader(pl_dispatch dp, pl_shader sh,
          base, sh->transpose ? 'y' : 'x', sh->transpose ? 'x' : 'y');
     GLSL("vec2 fpos = "$" * vec2(gl_GlobalInvocationID);\n", out_scale);
     GLSL("if (fpos.x < 1.0 && fpos.y < 1.0) {\n");
-    if (params->blend_params) {
+    if (params->blend_params)
+    {
         GLSL("vec4 orig = imageLoad("$", pos);\n", fbo);
         GLSL("color = vec4(color.rgb * vec3(%s), color.a * %s) \n"
              "      + vec4(orig.rgb  * vec3(%s), orig.a  * %s);\n",
@@ -1174,7 +1352,8 @@ static void run_pass(pl_dispatch dp, pl_shader sh, struct pass *pass)
     pl_shader_info shader = &sh->info->info;
     pl_pass_run(dp->gpu, &pass->run_params);
 
-    for (uint64_t ts; (ts = pl_timer_query(dp->gpu, pass->timer));) {
+    for (uint64_t ts; (ts = pl_timer_query(dp->gpu, pass->timer));)
+    {
         PL_TRACE(dp, "Spent %.3f ms on shader: %s", ts / 1e6, shader->description);
 
         uint64_t old = pass->samples[pass->ts_idx];
@@ -1184,36 +1363,42 @@ static void run_pass(pl_dispatch dp, pl_shader sh, struct pass *pass)
         pass->ts_sum += ts;
         pass->ts_idx = (pass->ts_idx + 1) % PL_ARRAY_SIZE(pass->samples);
 
-        if (old) {
+        if (old)
+        {
             pass->ts_sum -= old;
-            if (old == pass->ts_peak) {
+            if (old == pass->ts_peak)
+            {
                 uint64_t new_peak = 0;
-                for (int i = 0; i < PL_ARRAY_SIZE(pass->samples); i++)
+                for (int i = 0; i < PL_ARRAY_SIZE(pass->samples); ++i)
+                {
                     new_peak = PL_MAX(new_peak, pass->samples[i]);
+                }
                 pass->ts_peak = new_peak;
             }
         }
     }
 
     if (!dp->info_callback)
+    {
         return;
+    }
 
     struct pl_dispatch_info info;
     info.signature = pass->signature;
     info.shader = shader;
 
     // Test to see if the ring buffer already wrapped around once
-    if (pass->samples[pass->ts_idx]) {
+    if (pass->samples[pass->ts_idx])
+    {
         info.num_samples = PL_ARRAY_SIZE(pass->samples);
         int num_wrapped = info.num_samples - pass->ts_idx;
-        memcpy(info.samples, &pass->samples[pass->ts_idx],
-               num_wrapped * sizeof(info.samples[0]));
-        memcpy(&info.samples[num_wrapped], pass->samples,
-               pass->ts_idx * sizeof(info.samples[0]));
-    } else {
+        memcpy(info.samples, &pass->samples[pass->ts_idx], num_wrapped * sizeof(info.samples[0]));
+        memcpy(&info.samples[num_wrapped], pass->samples, pass->ts_idx * sizeof(info.samples[0]));
+    }
+    else
+    {
         info.num_samples = pass->ts_idx;
-        memcpy(info.samples, pass->samples,
-               pass->ts_idx * sizeof(info.samples[0]));
+        memcpy(info.samples, pass->samples, pass->ts_idx * sizeof(info.samples[0]));
     }
 
     info.last = pass->ts_last;
@@ -1228,62 +1413,80 @@ bool pl_dispatch_finish(pl_dispatch dp, const struct pl_dispatch_params *params)
     bool ret = false;
     pl_mutex_lock(&dp->lock);
 
-    if (sh->failed) {
+    if (sh->failed)
+    {
         PL_ERR(sh, "Trying to dispatch a failed shader.");
         goto error;
     }
 
-    if (!sh->mutable) {
+    if (!sh->mutable)
+    {
         PL_ERR(dp, "Trying to dispatch non-mutable shader?");
         goto error;
     }
 
-    if (sh->input != PL_SHADER_SIG_NONE || sh->output != PL_SHADER_SIG_COLOR) {
+    if ((sh->input != PL_SHADER_SIG_NONE) || (sh->output != PL_SHADER_SIG_COLOR))
+    {
         PL_ERR(dp, "Trying to dispatch shader with incompatible signature!");
         goto error;
     }
 
     const struct pl_tex_params *tpars = &params->target->params;
-    if (pl_tex_params_dimension(*tpars) != 2 || !tpars->renderable) {
+    if ((pl_tex_params_dimension(*tpars) != 2) || !tpars->renderable)
+    {
         PL_ERR(dp, "Trying to dispatch a shader using an invalid target "
-               "texture. The target must be a renderable 2D texture.");
+                   "texture. The target must be a renderable 2D texture.");
         goto error;
     }
 
-    if (tpars->format->type == PL_FMT_UINT || tpars->format->type == PL_FMT_SINT) {
+    if ((tpars->format->type == PL_FMT_UINT) || (tpars->format->type == PL_FMT_SINT))
+    {
         PL_ERR(dp, "Trying to dispatch a shader using an integer target "
-               "texture. This is not supported by pl_dispatch.\n");
+                   "texture. This is not supported by pl_dispatch.\n");
         goto error;
     }
 
     const struct pl_gpu_limits *limits = &dp->gpu->limits;
     bool can_compute = tpars->storable;
     if (can_compute && params->blend_params)
+    {
         can_compute = tpars->format->caps & PL_FMT_CAP_READWRITE;
+    }
 
-    if (pl_shader_is_compute(sh) && !can_compute) {
+    if (pl_shader_is_compute(sh) && !can_compute)
+    {
         PL_ERR(dp, "Trying to dispatch using a compute shader with a "
-               "non-storable or incompatible target texture.");
+                   "non-storable or incompatible target texture.");
         goto error;
-    } else if (can_compute && limits->compute_queues > limits->fragment_queues) {
-        if (sh_try_compute(sh, 16, 16, true, 0))
-            PL_TRACE(dp, "Upgrading fragment shader to compute shader.");
+    }
+    else
+    {
+        if (can_compute && (limits->compute_queues > limits->fragment_queues))
+        {
+            if (sh_try_compute(sh, 16, 16, true, 0))
+            {
+                PL_TRACE(dp, "Upgrading fragment shader to compute shader.");
+            }
+        }
     }
 
     pl_rect2d rc = params->rect;
-    if (!pl_rect_w(rc)) {
+    if (!pl_rect_w(rc))
+    {
         rc.x0 = 0;
         rc.x1 = tpars->w;
     }
-    if (!pl_rect_h(rc)) {
+    if (!pl_rect_h(rc))
+    {
         rc.y0 = 0;
         rc.y1 = tpars->h;
     }
 
     int w, h, tw = abs(pl_rect_w(rc)), th = abs(pl_rect_h(rc));
-    if (pl_shader_output_size(sh, &w, &h) && (w != tw || h != th))
+    if (pl_shader_output_size(sh, &w, &h) && ((w != tw) || (h != th)))
     {
-        PL_ERR(dp, "Trying to dispatch a shader with explicit output size "
+        PL_ERR(dp,
+               "Trying to dispatch a shader with explicit output size "
                "requirements %dx%d%s using a target rect of size %dx%d.",
                w, h, sh->transpose ? " (transposed)" : "", tw, th);
         goto error;
@@ -1291,10 +1494,13 @@ bool pl_dispatch_finish(pl_dispatch dp, const struct pl_dispatch_params *params)
 
     int vert_idx = -1;
     const pl_transform2x2 *proj = NULL;
-    if (pl_shader_is_compute(sh)) {
+    if (pl_shader_is_compute(sh))
+    {
         // Translate the compute shader to simulate vertices etc.
         translate_compute_shader(dp, sh, &rc, params);
-    } else {
+    }
+    else
+    {
         // Add the vertex information encoding the position
         pl_rect2df vert_rect = {
             .x0 = 2.0 * rc.x0 / tpars->w - 1.0,
@@ -1303,10 +1509,11 @@ bool pl_dispatch_finish(pl_dispatch dp, const struct pl_dispatch_params *params)
             .y1 = 2.0 * rc.y1 / tpars->h - 1.0,
         };
 
-        if (sh->transpose) {
+        if (sh->transpose)
+        {
             static const pl_transform2x2 transpose_proj = {{{
-                { 0, 1 },
-                { 1, 0 },
+                {0, 1},
+                {1, 0},
             }}};
             proj = &transpose_proj;
             PL_SWAP(vert_rect.x0, vert_rect.y0);
@@ -1319,7 +1526,7 @@ bool pl_dispatch_finish(pl_dispatch dp, const struct pl_dispatch_params *params)
 
     // We need to set pl_pass_params.load_target when either blending is
     // enabled or we're drawing to some scissored sub-rect of the texture
-    pl_rect2d full = { 0, 0, tpars->w, tpars->h };
+    pl_rect2d full = {0, 0, tpars->w, tpars->h};
     pl_rect2d rc_norm = rc;
     pl_rect2d_normalize(&rc_norm);
     rc_norm.x0 = PL_MAX(rc_norm.x0, 0);
@@ -1328,55 +1535,73 @@ bool pl_dispatch_finish(pl_dispatch dp, const struct pl_dispatch_params *params)
     rc_norm.y1 = PL_MIN(rc_norm.y1, tpars->h);
     bool load = params->blend_params || !pl_rect2d_eq(rc_norm, full);
 
-    struct pass *pass = finalize_pass(dp, sh, params->target, vert_idx,
-                                      params->blend_params, load, NULL, proj);
+    struct pass *pass = finalize_pass(dp, sh, params->target, vert_idx, params->blend_params, load, NULL, proj);
+
+    // A dry run only creates the pass, or queues its compile, and draws nothing
+    if (pl_pass_discovering())
+    {
+        ret = true;
+        goto error;
+    }
 
     // Silently return on failed passes
     if (!pass || !pass->pass)
+    {
         goto error;
+    }
 
     struct pl_pass_run_params *rparams = &pass->run_params;
 
     // Update the descriptor bindings
-    for (int i = 0; i < sh->descs.num; i++)
+    for (int i = 0; i < sh->descs.num; ++i)
+    {
         rparams->desc_bindings[i] = sh->descs.elem[i].binding;
+    }
 
     // Update all of the variables (if needed)
     rparams->num_var_updates = 0;
-    for (int i = 0; i < sh->vars.num; i++)
+    for (int i = 0; i < sh->vars.num; ++i)
+    {
         update_pass_var(dp, pass, &sh->vars.elem[i], &pass->vars[i]);
+    }
 
     // Update the vertex data
-    if (rparams->vertex_data) {
-        uintptr_t vert_base = (uintptr_t) rparams->vertex_data;
+    if (rparams->vertex_data)
+    {
+        uintptr_t vert_base = (uintptr_t)rparams->vertex_data;
         size_t stride = rparams->pass->params.vertex_stride;
-        for (int i = 0; i < sh->vas.num; i++) {
+        for (int i = 0; i < sh->vas.num; ++i)
+        {
             const struct pl_shader_va *sva = &sh->vas.elem[i];
             struct pl_vertex_attrib *va = &rparams->pass->params.vertex_attribs[i];
 
             size_t size = sva->attr.fmt->texel_size;
             uintptr_t va_base = vert_base + va->offset; // use placed offset
-            for (int n = 0; n < 4; n++)
-                memcpy((void *) (va_base + n * stride), sva->data[n], size);
+            for (int n = 0; n < 4; ++n)
+            {
+                memcpy((void *)(va_base + n * stride), sva->data[n], size);
+            }
         }
     }
 
     // For compute shaders: also update the dispatch dimensions
-    if (pl_shader_is_compute(sh)) {
-        int width = abs(pl_rect_w(rc)),
-            height = abs(pl_rect_h(rc));
+    if (pl_shader_is_compute(sh))
+    {
+        int width = abs(pl_rect_w(rc)), height = abs(pl_rect_h(rc));
         if (sh->transpose)
+        {
             PL_SWAP(width, height);
+        }
         // Round up to make sure we don't leave off a part of the target
-        int block_w = sh->group_size[0],
-            block_h = sh->group_size[1],
-            num_x   = PL_DIV_UP(width, block_w),
-            num_y   = PL_DIV_UP(height, block_h);
+        int block_w = sh->group_size[0], block_h = sh->group_size[1], num_x = PL_DIV_UP(width, block_w),
+            num_y = PL_DIV_UP(height, block_h);
 
         rparams->compute_groups[0] = num_x;
         rparams->compute_groups[1] = num_y;
         rparams->compute_groups[2] = 1;
-    } else {
+    }
+    else
+    {
         // Update the scissors for performance
         rparams->scissors = rc_norm;
     }
@@ -1391,8 +1616,10 @@ bool pl_dispatch_finish(pl_dispatch dp, const struct pl_dispatch_params *params)
 
 error:
     // Reset the temporary buffers which we use to build the shader
-    for (int i = 0; i < PL_ARRAY_SIZE(dp->tmp); i++)
+    for (int i = 0; i < PL_ARRAY_SIZE(dp->tmp); ++i)
+    {
         pl_str_builder_reset(dp->tmp[i]);
+    }
 
     pl_mutex_unlock(&dp->lock);
     pl_dispatch_abort(dp, params->shader);
@@ -1405,69 +1632,87 @@ bool pl_dispatch_compute(pl_dispatch dp, const struct pl_dispatch_compute_params
     bool ret = false;
     pl_mutex_lock(&dp->lock);
 
-    if (sh->failed) {
+    if (sh->failed)
+    {
         PL_ERR(sh, "Trying to dispatch a failed shader.");
         goto error;
     }
 
-    if (!sh->mutable) {
+    if (!sh->mutable)
+    {
         PL_ERR(dp, "Trying to dispatch non-mutable shader?");
         goto error;
     }
 
-    if (sh->input != PL_SHADER_SIG_NONE) {
+    if (sh->input != PL_SHADER_SIG_NONE)
+    {
         PL_ERR(dp, "Trying to dispatch shader with incompatible signature!");
         goto error;
     }
 
-    if (!pl_shader_is_compute(sh)) {
+    if (!pl_shader_is_compute(sh))
+    {
         PL_ERR(dp, "Trying to dispatch a non-compute shader using "
-               "`pl_dispatch_compute`!");
+                   "`pl_dispatch_compute`!");
         goto error;
     }
 
-    if (sh->vas.num) {
-        if (!params->width || !params->height) {
+    if (sh->vas.num)
+    {
+        if (!params->width || !params->height)
+        {
             PL_ERR(dp, "Trying to dispatch a targetless compute shader that "
-                   "uses vertex attributes, this requires specifying the size "
-                   "of the effective rendering area!");
+                       "uses vertex attributes, this requires specifying the size "
+                       "of the effective rendering area!");
             goto error;
         }
 
-        compute_vertex_attribs(dp, sh, params->width, params->height,
-                               &(ident_t){0});
+        compute_vertex_attribs(dp, sh, params->width, params->height, &(ident_t){0});
     }
 
     struct pass *pass = finalize_pass(dp, sh, NULL, -1, NULL, false, NULL, NULL);
 
+    // A dry run only creates the pass, or queues its compile, and draws nothing
+    if (pl_pass_discovering())
+    {
+        ret = true;
+        goto error;
+    }
+
     // Silently return on failed passes
     if (!pass || !pass->pass)
+    {
         goto error;
+    }
 
     struct pl_pass_run_params *rparams = &pass->run_params;
 
     // Update the descriptor bindings
-    for (int i = 0; i < sh->descs.num; i++)
+    for (int i = 0; i < sh->descs.num; ++i)
+    {
         rparams->desc_bindings[i] = sh->descs.elem[i].binding;
+    }
 
     // Update all of the variables (if needed)
     rparams->num_var_updates = 0;
-    for (int i = 0; i < sh->vars.num; i++)
+    for (int i = 0; i < sh->vars.num; ++i)
+    {
         update_pass_var(dp, pass, &sh->vars.elem[i], &pass->vars[i]);
+    }
 
     // Update the dispatch size
     int groups = 1;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 3; ++i)
+    {
         groups *= params->dispatch_size[i];
         rparams->compute_groups[i] = params->dispatch_size[i];
     }
 
-    if (!groups) {
+    if (!groups)
+    {
         pl_assert(params->width && params->height);
-        int block_w = sh->group_size[0],
-            block_h = sh->group_size[1],
-            num_x   = PL_DIV_UP(params->width, block_w),
-            num_y   = PL_DIV_UP(params->height, block_h);
+        int block_w = sh->group_size[0], block_h = sh->group_size[1], num_x = PL_DIV_UP(params->width, block_w),
+            num_y = PL_DIV_UP(params->height, block_h);
 
         rparams->compute_groups[0] = num_x;
         rparams->compute_groups[1] = num_y;
@@ -1483,8 +1728,10 @@ bool pl_dispatch_compute(pl_dispatch dp, const struct pl_dispatch_compute_params
 
 error:
     // Reset the temporary buffers which we use to build the shader
-    for (int i = 0; i < PL_ARRAY_SIZE(dp->tmp); i++)
+    for (int i = 0; i < PL_ARRAY_SIZE(dp->tmp); ++i)
+    {
         pl_str_builder_reset(dp->tmp[i]);
+    }
 
     pl_mutex_unlock(&dp->lock);
     pl_dispatch_abort(dp, params->shader);
@@ -1497,54 +1744,63 @@ bool pl_dispatch_vertex(pl_dispatch dp, const struct pl_dispatch_vertex_params *
     bool ret = false;
     pl_mutex_lock(&dp->lock);
 
-    if (sh->failed) {
+    if (sh->failed)
+    {
         PL_ERR(sh, "Trying to dispatch a failed shader.");
         goto error;
     }
 
-    if (!sh->mutable) {
+    if (!sh->mutable)
+    {
         PL_ERR(dp, "Trying to dispatch non-mutable shader?");
         goto error;
     }
 
-    if (sh->input != PL_SHADER_SIG_NONE || sh->output != PL_SHADER_SIG_COLOR) {
+    if ((sh->input != PL_SHADER_SIG_NONE) || (sh->output != PL_SHADER_SIG_COLOR))
+    {
         PL_ERR(dp, "Trying to dispatch shader with incompatible signature!");
         goto error;
     }
 
     const struct pl_tex_params *tpars = &params->target->params;
-    if (pl_tex_params_dimension(*tpars) != 2 || !tpars->renderable) {
+    if ((pl_tex_params_dimension(*tpars) != 2) || !tpars->renderable)
+    {
         PL_ERR(dp, "Trying to dispatch a shader using an invalid target "
-               "texture. The target must be a renderable 2D texture.");
+                   "texture. The target must be a renderable 2D texture.");
         goto error;
     }
 
-    if (tpars->format->type == PL_FMT_UINT || tpars->format->type == PL_FMT_SINT) {
+    if ((tpars->format->type == PL_FMT_UINT) || (tpars->format->type == PL_FMT_SINT))
+    {
         PL_ERR(dp, "Trying to dispatch a shader using an integer target "
-               "texture. This is not supported by pl_dispatch.\n");
+                   "texture. This is not supported by pl_dispatch.\n");
         goto error;
     }
 
-    if (pl_shader_is_compute(sh)) {
+    if (pl_shader_is_compute(sh))
+    {
         PL_ERR(dp, "Trying to dispatch a compute shader using pl_dispatch_vertex.");
         goto error;
     }
 
-    if (sh->vas.num) {
+    if (sh->vas.num)
+    {
         PL_ERR(dp, "Trying to dispatch a custom vertex shader with already "
-               "attached vertex attributes.");
+                   "attached vertex attributes.");
         goto error;
     }
 
-    if (sh->transpose) {
+    if (sh->transpose)
+    {
         PL_ERR(dp, "Trying to dispatch a transposed shader using "
-               "pl_dispatch_vertex, unlikely to be correct. Erroring as a "
-               "safety precaution!");
+                   "pl_dispatch_vertex, unlikely to be correct. Erroring as a "
+                   "safety precaution!");
         goto error;
     }
 
     int pos_idx = params->vertex_position_idx;
-    if (pos_idx < 0 || pos_idx >= params->num_vertex_attribs) {
+    if ((pos_idx < 0) || (pos_idx >= params->num_vertex_attribs))
+    {
         PL_ERR(dp, "Vertex position index out of range?");
         goto error;
     }
@@ -1552,7 +1808,8 @@ bool pl_dispatch_vertex(pl_dispatch dp, const struct pl_dispatch_vertex_params *
     // Attach all of the vertex attributes to the shader manually
     sh->vas.num = params->num_vertex_attribs;
     PL_ARRAY_RESIZE(sh, sh->vas, sh->vas.num);
-    for (int i = 0; i < params->num_vertex_attribs; i++) {
+    for (int i = 0; i < params->num_vertex_attribs; ++i)
+    {
         ident_t id = sh_fresh(sh, params->vertex_attribs[i].name);
         sh->vas.elem[i].attr = params->vertex_attribs[i];
         sh->vas.elem[i].attr.name = sh_ident_pack(id);
@@ -1561,7 +1818,8 @@ bool pl_dispatch_vertex(pl_dispatch dp, const struct pl_dispatch_vertex_params *
 
     // Compute the coordinate projection matrix
     pl_transform2x2 proj = pl_transform2x2_identity;
-    switch (params->vertex_coords) {
+    switch (params->vertex_coords)
+    {
     case PL_COORDS_ABSOLUTE:
         proj.mat.m[0][0] /= tpars->w;
         proj.mat.m[1][1] /= tpars->h;
@@ -1573,34 +1831,48 @@ bool pl_dispatch_vertex(pl_dispatch dp, const struct pl_dispatch_vertex_params *
         proj.c[1] -= 1.0;
         // fall through
     case PL_COORDS_NORMALIZED:
-        if (params->vertex_flipped) {
+        if (params->vertex_flipped)
+        {
             proj.mat.m[1][1] = -proj.mat.m[1][1];
             proj.c[1] += 2.0;
         }
         break;
     }
 
-    struct pass *pass = finalize_pass(dp, sh, params->target, pos_idx,
-                                      params->blend_params, true, params, &proj);
+    struct pass *pass = finalize_pass(dp, sh, params->target, pos_idx, params->blend_params, true, params, &proj);
+
+    // A dry run only creates the pass, or queues its compile, and draws nothing
+    if (pl_pass_discovering())
+    {
+        ret = true;
+        goto error;
+    }
 
     // Silently return on failed passes
     if (!pass || !pass->pass)
+    {
         goto error;
+    }
 
     struct pl_pass_run_params *rparams = &pass->run_params;
 
     // Update the descriptor bindings
-    for (int i = 0; i < sh->descs.num; i++)
+    for (int i = 0; i < sh->descs.num; ++i)
+    {
         rparams->desc_bindings[i] = sh->descs.elem[i].binding;
+    }
 
     // Update all of the variables (if needed)
     rparams->num_var_updates = 0;
-    for (int i = 0; i < sh->vars.num; i++)
+    for (int i = 0; i < sh->vars.num; ++i)
+    {
         update_pass_var(dp, pass, &sh->vars.elem[i], &pass->vars[i]);
+    }
 
     // Update the scissors
     rparams->scissors = params->scissors;
-    if (params->vertex_flipped) {
+    if (params->vertex_flipped)
+    {
         rparams->scissors.y0 = tpars->h - rparams->scissors.y0;
         rparams->scissors.y1 = tpars->h - rparams->scissors.y1;
     }
@@ -1624,8 +1896,10 @@ bool pl_dispatch_vertex(pl_dispatch dp, const struct pl_dispatch_vertex_params *
 
 error:
     // Reset the temporary buffers which we use to build the shader
-    for (int i = 0; i < PL_ARRAY_SIZE(dp->tmp); i++)
+    for (int i = 0; i < PL_ARRAY_SIZE(dp->tmp); ++i)
+    {
         pl_str_builder_reset(dp->tmp[i]);
+    }
 
     pl_mutex_unlock(&dp->lock);
     pl_dispatch_abort(dp, params->shader);
@@ -1636,7 +1910,9 @@ void pl_dispatch_abort(pl_dispatch dp, pl_shader *psh)
 {
     pl_shader sh = *psh;
     if (!sh)
+    {
         return;
+    }
 
     // Free unused memory as early as possible
     sh_deref(sh);
@@ -1653,7 +1929,7 @@ void pl_dispatch_reset_frame(pl_dispatch dp)
     pl_mutex_lock(&dp->lock);
 
     dp->current_ident = 0;
-    dp->current_index++;
+    ++dp->current_index;
     garbage_collect_passes(dp);
 
     pl_mutex_unlock(&dp->lock);

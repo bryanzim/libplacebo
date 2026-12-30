@@ -17,16 +17,16 @@
 
 #pragma once
 
-#include <windows.h>
-#include <dxgi1_6.h>
-
 #include "../common.h"
 #include "../log.h"
 
-#define DXGI_COLOR_SPACE_RGB_STUDIO_G24_NONE_P709       ((DXGI_COLOR_SPACE_TYPE)20)
-#define DXGI_COLOR_SPACE_RGB_STUDIO_G24_NONE_P2020      ((DXGI_COLOR_SPACE_TYPE)21)
-#define DXGI_COLOR_SPACE_YCBCR_STUDIO_G24_LEFT_P709     ((DXGI_COLOR_SPACE_TYPE)22)
-#define DXGI_COLOR_SPACE_YCBCR_STUDIO_G24_LEFT_P2020    ((DXGI_COLOR_SPACE_TYPE)23)
+#include <windows.h>
+#include <dxgi1_6.h>
+
+#define DXGI_COLOR_SPACE_RGB_STUDIO_G24_NONE_P709 ((DXGI_COLOR_SPACE_TYPE)20)
+#define DXGI_COLOR_SPACE_RGB_STUDIO_G24_NONE_P2020 ((DXGI_COLOR_SPACE_TYPE)21)
+#define DXGI_COLOR_SPACE_YCBCR_STUDIO_G24_LEFT_P709 ((DXGI_COLOR_SPACE_TYPE)22)
+#define DXGI_COLOR_SPACE_YCBCR_STUDIO_G24_LEFT_P2020 ((DXGI_COLOR_SPACE_TYPE)23)
 #define DXGI_COLOR_SPACE_YCBCR_STUDIO_G24_TOPLEFT_P2020 ((DXGI_COLOR_SPACE_TYPE)24)
 
 // DDK value. Apparently some D3D functions can return this instead of the
@@ -36,26 +36,29 @@
 
 // Convenience macro for checking HRESULTs and handling errors with a custom
 // after_error function.
-#define CHECK_HR(ctx, after_error, call)                                  \
-    do {                                                                  \
-        HRESULT hr_ = (call);                                             \
-        if (FAILED(hr_)) {                                                \
-            hr_ = after_error(ctx, hr_);                                  \
-            PL_ERR(ctx, "%s: %s (%s:%d)", #call, pl_hresult_to_str(hr_),  \
-                   __FILE__, __LINE__);                                   \
-            goto error;                                                   \
-        }                                                                 \
+#define CHECK_HR(ctx, after_error, call)                                                      \
+    do                                                                                        \
+    {                                                                                         \
+        HRESULT hr_ = (call);                                                                 \
+        if (FAILED(hr_))                                                                      \
+        {                                                                                     \
+            hr_ = after_error(ctx, hr_);                                                      \
+            PL_ERR(ctx, "%s: %s (%s:%d)", #call, pl_hresult_to_str(hr_), __FILE__, __LINE__); \
+            goto error;                                                                       \
+        }                                                                                     \
     } while (0);
 
 // Conditionally release a COM interface and set the pointer to NULL
-#define SAFE_RELEASE(iface)                   \
-    do {                                      \
-        if (iface)                            \
-            (iface)->lpVtbl->Release(iface);  \
-        (iface) = NULL;                       \
+#define SAFE_RELEASE(iface)                  \
+    do                                       \
+    {                                        \
+        if (iface)                           \
+            (iface)->lpVtbl->Release(iface); \
+        (iface) = NULL;                      \
     } while (0)
 
-struct dll_version {
+struct dll_version
+{
     uint16_t major;
     uint16_t minor;
     uint16_t build;
@@ -79,7 +82,7 @@ const char *pl_get_dxgi_format_name(DXGI_FORMAT fmt);
 
 static inline bool is_null_luid(LUID luid)
 {
-    return luid.LowPart == 0 && luid.HighPart == 0;
+    return (luid.LowPart == 0) && (luid.HighPart == 0);
 }
 
 IDXGIFactory1 *pl_dxgi_create_factory(pl_log log);
@@ -88,12 +91,10 @@ IDXGIAdapter1 *pl_dxgi_get_adapter(pl_log log, LUID adapter_luid);
 
 // Log the properties of an adapter, with `api` naming the device that uses
 // it, and return in `software` whether it is a software adapter.
-bool pl_dxgi_log_adapter(pl_log log, IDXGIAdapter1 *adapter, const char *api,
-                         bool *software);
+bool pl_dxgi_log_adapter(pl_log log, IDXGIAdapter1 *adapter, const char *api, bool *software);
 
 uint64_t pl_dxgi_timestamp_to_ns(uint64_t timestamp, uint64_t freq);
 
 // Log the use of a software adapter and return whether it is allowed.
 // `external_adapter` says that the user picked the adapter or the device.
-bool pl_dxgi_check_software(pl_log log, bool external_adapter,
-                            bool allow_software, bool force_software);
+bool pl_dxgi_check_software(pl_log log, bool external_adapter, bool allow_software, bool force_software);

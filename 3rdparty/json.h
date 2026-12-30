@@ -48,6 +48,7 @@
 #endif
 
 #include <stddef.h>
+#include <stdint.h>
 #include <string.h>
 
 #if defined(__TINYC__)
@@ -182,6 +183,18 @@ json_extract_value_ex(const struct json_value_s *value,
 json_weak void *json_write_minified(const struct json_value_s *value,
                                     size_t *out_size);
 
+/* Write out a minified JSON utf-8 string using custom allocation callbacks.
+ * json_write_minified_ex performs 1 call to alloc_func_ptr for the entire
+ * encoding. If the encoding fails after allocation, free_func_ptr is called.
+ * If alloc_func_ptr or free_func_ptr is null then malloc or free is used,
+ * respectively. user_data is passed as the first argument to either callback.
+ * The out_size parameter is optional as the utf-8 string is null terminated. */
+json_weak void *
+json_write_minified_ex(const struct json_value_s *value,
+                       void *(*alloc_func_ptr)(void *user_data, size_t size),
+                       void (*free_func_ptr)(void *user_data, void *ptr),
+                       void *user_data, size_t *out_size);
+
 /* Write out a pretty JSON utf-8 string. This string is encoded such that the
  * resultant JSON is pretty in that it is easily human readable. The indent and
  * newline parameters allow a user to specify what kind of indentation and
@@ -194,6 +207,20 @@ json_weak void *json_write_minified(const struct json_value_s *value,
 json_weak void *json_write_pretty(const struct json_value_s *value,
                                   const char *indent, const char *newline,
                                   size_t *out_size);
+
+/* Write out a pretty JSON utf-8 string using custom allocation callbacks.
+ * The indent and newline parameters behave as in json_write_pretty.
+ * json_write_pretty_ex performs 1 call to alloc_func_ptr for the entire
+ * encoding. If the encoding fails after allocation, free_func_ptr is called.
+ * If alloc_func_ptr or free_func_ptr is null then malloc or free is used,
+ * respectively. user_data is passed as the first argument to either callback.
+ * The out_size parameter is optional as the utf-8 string is null terminated. */
+json_weak void *
+json_write_pretty_ex(const struct json_value_s *value, const char *indent,
+                     const char *newline,
+                     void *(*alloc_func_ptr)(void *user_data, size_t size),
+                     void (*free_func_ptr)(void *user_data, void *ptr),
+                     void *user_data, size_t *out_size);
 
 /* Reinterpret a JSON value as a string. Returns null is the value was not a
  * string. */
@@ -223,6 +250,16 @@ json_weak int json_value_is_false(const struct json_value_s *const value);
 
 /* Whether the value is null. */
 json_weak int json_value_is_null(const struct json_value_s *const value);
+
+/* Find the first member with the given null-terminated key, or return null.
+ * The value belongs to the object. Lookup scans the members in order. */
+json_weak struct json_value_s *
+json_object_get_value(const struct json_object_s *object, const char *key);
+
+/* As above, but compare exactly key_size bytes, including any embedded nulls. */
+json_weak struct json_value_s *
+json_object_get_value_ex(const struct json_object_s *object, const char *key,
+                         size_t key_size);
 
 /* The various types JSON values can be. Used to identify what a value is. */
 typedef enum json_type_e {
@@ -379,6 +416,9 @@ enum json_parse_error_e {
      overflow, the library only supports recursion up to JSON_MAX_RECURSION */
   json_parse_error_recursion,
 
+  /* a C-style block comment was opened but never closed. */
+  json_parse_error_unterminated_comment,
+
   /* catch-all error for everything else that exploded (real bad chi!). */
   json_parse_error_unknown
 };
@@ -416,12 +456,6 @@ typedef struct json_parse_result_s {
 #define json_uintmax_t uintmax_t
 #endif
 
-#if defined(_MSC_VER)
-#define json_strtoumax _strtoui64
-#else
-#define json_strtoumax strtoumax
-#endif
-
 #if defined(__cplusplus) && (__cplusplus >= 201103L)
 #define json_null nullptr
 #else
@@ -453,6 +487,9 @@ typedef struct json_parse_result_s {
 #elif defined(_MSC_VER)
 #pragma warning(push)
 
+/* disable 'function not inlined' warning. */
+#pragma warning(disable : 4710)
+
 /* disable 'function selected for inline expansion' warning. */
 #pragma warning(disable : 4711)
 
@@ -480,8 +517,8 @@ struct json_parse_state_s {
   size_t flags_bitset;
   char *data;
   char *dom;
-  size_t dom_size;
-  size_t data_size;
+  uint64_t dom_size;
+  uint64_t data_size;
   size_t line_no;     /* line counter for error reporting. */
   size_t line_offset; /* (offset-line_offset) is the character number (in
                          bytes). */
@@ -600,9 +637,11 @@ int json_skip_c_style_comments(struct json_parse_state_s *state) {
           /* if we have a newline, our comment has ended! Skip the newline */
           state->offset++;
 
-          /* we entered a newline, so move our line info forward */
+          /* we entered a newline, so move our line info forward. Keep
+           * line_offset pointing at the newline itself, matching
+           * json_skip_whitespace, so row_no is consistent. */
           state->line_no++;
-          state->line_offset = state->offset;
+          state->line_offset = state->offset - 1;
           return 1;
         }
       }
@@ -610,6 +649,10 @@ int json_skip_c_style_comments(struct json_parse_state_s *state) {
       /* we reached the end of the JSON file! */
       return 1;
     } else if ('*' == state->src[state->offset + 1]) {
+      const size_t start = state->offset;
+      const size_t line_no = state->line_no;
+      const size_t line_offset = state->line_offset;
+
       /* we had a comment in the C-style long form */
 
       /* skip '/' */
@@ -634,8 +677,12 @@ int json_skip_c_style_comments(struct json_parse_state_s *state) {
         state->offset++;
       }
 
-      /* comment wasn't ended correctly which is a failure */
-      return 1;
+      /* comment wasn't ended correctly, report it at the '/' */
+      state->error = json_parse_error_unterminated_comment;
+      state->offset = start;
+      state->line_no = line_no;
+      state->line_offset = line_offset;
+      return 0;
     }
   }
 
@@ -670,6 +717,10 @@ int json_skip_all_skippables(struct json_parse_state_s *state) {
       }
 
       did_consume |= json_skip_c_style_comments(state);
+
+      if (json_parse_error_unterminated_comment == state->error) {
+        return 1;
+      }
     } while (0 != did_consume);
   } else {
     do {
@@ -698,7 +749,7 @@ json_weak int json_get_string_size(struct json_parse_state_s *state,
 int json_get_string_size(struct json_parse_state_s *state, size_t is_key) {
   size_t offset = state->offset;
   const size_t size = state->size;
-  size_t data_size = 0;
+  uint64_t data_size = 0;
   const char *const src = state->src;
   const int is_single_quote = '\'' == src[offset];
   const char quote_to_use = is_single_quote ? '\'' : '"';
@@ -730,11 +781,8 @@ int json_get_string_size(struct json_parse_state_s *state, size_t is_key) {
     /* add space for the character. */
     data_size++;
 
-    switch (src[offset]) {
-    default:
-      break;
-    case '\0':
-    case '\t':
+    if ((unsigned char)src[offset] < 0x20 && src[offset] != '\r' &&
+        src[offset] != '\n') {
       state->error = json_parse_error_invalid_string;
       state->offset = offset;
       return 1;
@@ -764,6 +812,35 @@ int json_get_string_size(struct json_parse_state_s *state, size_t is_key) {
       case 'r':
       case 't':
         /* all valid characters! */
+        offset++;
+        break;
+      case '\r':
+      case '\n':
+        /* JSON5 allows a line continuation: a backslash directly before a line
+         * terminator. */
+        if (!(json_parse_flags_allow_multi_line_strings & flags_bitset)) {
+          state->error = json_parse_error_invalid_string_escape_sequence;
+          state->offset = offset;
+          return 1;
+        }
+        /* Consume a "\r\n" pair as one line terminator, and keep line
+         * tracking in step so later errors/locations report the right
+         * line. line_offset points at the newline (or lone '\r'). */
+        if (('\r' == src[offset]) && (offset + 1 < size) &&
+            ('\n' == src[offset + 1])) {
+          offset++;
+        }
+        state->line_no++;
+        state->line_offset = offset;
+        offset++;
+        break;
+      case '\'':
+        /* JSON5 allows an escaped single quote */
+        if (!(json_parse_flags_allow_single_quoted_strings & flags_bitset)) {
+          state->error = json_parse_error_invalid_string_escape_sequence;
+          state->offset = offset;
+          return 1;
+        }
         offset++;
         break;
       case 'u':
@@ -846,6 +923,12 @@ int json_get_string_size(struct json_parse_state_s *state, size_t is_key) {
         return 1;
       }
 
+      /* A "\r\n" pair is one line terminator: let the '\n' count it. */
+      if (('\n' == src[offset]) ||
+          !((offset + 1 < size) && ('\n' == src[offset + 1]))) {
+        state->line_no++;
+        state->line_offset = offset;
+      }
       offset++;
     } else {
       /* skip character (valid part of sequence). */
@@ -889,7 +972,7 @@ int json_get_key_size(struct json_parse_state_s *state) {
     size_t offset = state->offset;
     const size_t size = state->size;
     const char *const src = state->src;
-    size_t data_size = state->data_size;
+    uint64_t data_size = state->data_size;
 
     /* if we are allowing unquoted keys, first grok for a quote... */
     if ('"' == src[offset]) {
@@ -900,9 +983,20 @@ int json_get_key_size(struct json_parse_state_s *state) {
       /* ... if we got a comma, just parse the key as a string as normal. */
       return json_get_string_size(state, 1);
     } else {
+      /* an unquoted key is an identifier, so it cannot start with a digit
+       * (digits are only valid after the first character). */
+      if ((offset < size) && ('0' <= src[offset]) && (src[offset] <= '9')) {
+        return 1;
+      }
+
       while ((offset < size) && is_valid_unquoted_key_char(src[offset])) {
         offset++;
         data_size++;
+      }
+
+      /* an unquoted key needs at least one character. */
+      if (offset == state->offset) {
+        return 1;
       }
 
       /* one more byte for null terminator ending the string! */
@@ -935,20 +1029,21 @@ int json_get_object_size(struct json_parse_state_s *state,
   const size_t flags_bitset = state->flags_bitset;
   const char *const src = state->src;
   const size_t size = state->size;
-  size_t elements = 0;
+  uint64_t elements = 0;
   int allow_comma = 0;
   int found_closing_brace = 0;
 
   if (++state->recursion > JSON_MAX_RECURSION) {
-      /* recursion error */
-      state->error = json_parse_error_recursion;
-      return 1;
+    /* recursion error */
+    state->error = json_parse_error_recursion;
+    return 1;
   }
 
   if (is_global_object) {
     /* if we found an opening '{' of an object, we actually have a normal JSON
      * object at the root of the DOM... */
-    if (!json_skip_all_skippables(state) && '{' == state->src[state->offset]) {
+    if (!json_skip_all_skippables(state) && state->offset < size &&
+        '{' == state->src[state->offset]) {
       /* . and we don't actually have a global object after all! */
       is_global_object = 0;
     }
@@ -976,7 +1071,6 @@ int json_get_object_size(struct json_parse_state_s *state,
   do {
     if (!is_global_object) {
       if (json_skip_all_skippables(state)) {
-        state->error = json_parse_error_premature_end_of_buffer;
         --state->recursion;
         return 1;
       }
@@ -1018,7 +1112,6 @@ int json_get_object_size(struct json_parse_state_s *state,
         continue;
       } else {
         if (json_skip_all_skippables(state)) {
-          state->error = json_parse_error_premature_end_of_buffer;
           --state->recursion;
           return 1;
         }
@@ -1033,7 +1126,6 @@ int json_get_object_size(struct json_parse_state_s *state,
     }
 
     if (json_skip_all_skippables(state)) {
-      state->error = json_parse_error_premature_end_of_buffer;
       --state->recursion;
       return 1;
     }
@@ -1057,7 +1149,6 @@ int json_get_object_size(struct json_parse_state_s *state,
     state->offset++;
 
     if (json_skip_all_skippables(state)) {
-      state->error = json_parse_error_premature_end_of_buffer;
       --state->recursion;
       return 1;
     }
@@ -1079,7 +1170,8 @@ int json_get_object_size(struct json_parse_state_s *state,
     return 1;
   }
 
-  state->dom_size += sizeof(struct json_object_element_s) * elements;
+  state->dom_size +=
+      (uint64_t)sizeof(struct json_object_element_s) * elements;
   --state->recursion;
 
   return 0;
@@ -1088,15 +1180,15 @@ int json_get_object_size(struct json_parse_state_s *state,
 json_weak int json_get_array_size(struct json_parse_state_s *state);
 int json_get_array_size(struct json_parse_state_s *state) {
   const size_t flags_bitset = state->flags_bitset;
-  size_t elements = 0;
+  uint64_t elements = 0;
   int allow_comma = 0;
   const char *const src = state->src;
   const size_t size = state->size;
 
   if (++state->recursion > JSON_MAX_RECURSION) {
-      /* recursion error */
-      state->error = json_parse_error_recursion;
-      return 1;
+    /* recursion error */
+    state->error = json_parse_error_recursion;
+    return 1;
   }
 
   if ('[' != src[state->offset]) {
@@ -1113,7 +1205,6 @@ int json_get_array_size(struct json_parse_state_s *state) {
 
   while (state->offset < size) {
     if (json_skip_all_skippables(state)) {
-      state->error = json_parse_error_premature_end_of_buffer;
       --state->recursion;
       return 1;
     }
@@ -1122,7 +1213,8 @@ int json_get_array_size(struct json_parse_state_s *state) {
       /* skip trailing ']'. */
       state->offset++;
 
-      state->dom_size += sizeof(struct json_array_element_s) * elements;
+      state->dom_size +=
+          (uint64_t)sizeof(struct json_array_element_s) * elements;
 
       /* finished the object! */
       --state->recursion;
@@ -1146,7 +1238,6 @@ int json_get_array_size(struct json_parse_state_s *state) {
         continue;
       } else {
         if (json_skip_all_skippables(state)) {
-          state->error = json_parse_error_premature_end_of_buffer;
           --state->recursion;
           return 1;
         }
@@ -1171,6 +1262,25 @@ int json_get_array_size(struct json_parse_state_s *state) {
   return 1;
 }
 
+json_weak int json_number_token_matches(const char *number, size_t number_size,
+                                       const char *token, size_t token_size);
+int json_number_token_matches(const char *number, size_t number_size,
+                              const char *token, size_t token_size) {
+  size_t i;
+
+  if (number_size != token_size) {
+    return 0;
+  }
+
+  for (i = 0; i < token_size; i++) {
+    if (number[i] != token[i]) {
+      return 0;
+    }
+  }
+
+  return 1;
+}
+
 json_weak int json_get_number_size(struct json_parse_state_s *state);
 int json_get_number_size(struct json_parse_state_s *state) {
   const size_t flags_bitset = state->flags_bitset;
@@ -1178,14 +1288,31 @@ int json_get_number_size(struct json_parse_state_s *state) {
   const size_t size = state->size;
   int had_leading_digits = 0;
   const char *const src = state->src;
+  size_t hex_offset = offset;
 
   state->dom_size += sizeof(struct json_number_s);
 
+  if ((hex_offset < size) &&
+      (('-' == src[hex_offset]) ||
+       ((json_parse_flags_allow_leading_plus_sign & flags_bitset) &&
+        ('+' == src[hex_offset])))) {
+    hex_offset++;
+  }
+
   if ((json_parse_flags_allow_hexadecimal_numbers & flags_bitset) &&
-      (offset + 1 < size) && ('0' == src[offset]) &&
-      (('x' == src[offset + 1]) || ('X' == src[offset + 1]))) {
-    /* skip the leading 0x that identifies a hexadecimal number. */
-    offset += 2;
+      (hex_offset + 1 < size) && ('0' == src[hex_offset]) &&
+      (('x' == src[hex_offset + 1]) || ('X' == src[hex_offset + 1]))) {
+    /* skip the sign and the 0x that identifies a hexadecimal number. */
+    offset = hex_offset + 2;
+
+    if ((offset >= size) || !(('0' <= src[offset] && src[offset] <= '9') ||
+                              ('a' <= src[offset] && src[offset] <= 'f') ||
+                              ('A' <= src[offset] && src[offset] <= 'F'))) {
+      /* a hexadecimal number must have at least one digit! */
+      state->error = json_parse_error_invalid_number_format;
+      state->offset = offset;
+      return 1;
+    }
 
     /* consume hexadecimal digits. */
     while ((offset < size) && (('0' <= src[offset] && src[offset] <= '9') ||
@@ -1213,74 +1340,35 @@ int json_get_number_size(struct json_parse_state_s *state) {
       const char nan[4] = "NaN";
       const size_t nan_strlen = sizeof(nan) - 1;
 
-      if (offset + inf_strlen < size) {
-        int found = 1;
-        size_t i;
-        for (i = 0; i < inf_strlen; i++) {
-          if (inf[i] != src[offset + i]) {
-            found = 0;
-            break;
-          }
-        }
+      if ((offset <= size) && (inf_strlen <= size - offset) &&
+          json_number_token_matches(src + offset, inf_strlen, inf,
+                                    inf_strlen)) {
+        /* We found our special 'Infinity' keyword! */
+        offset += inf_strlen;
 
-        if (found) {
-          /* We found our special 'Infinity' keyword! */
-          offset += inf_strlen;
+        inf_or_nan = 1;
+      } else if ((offset <= size) && (nan_strlen <= size - offset) &&
+                 json_number_token_matches(src + offset, nan_strlen, nan,
+                                           nan_strlen)) {
+        /* We found our special 'NaN' keyword! */
+        offset += nan_strlen;
 
-          inf_or_nan = 1;
-        }
-      }
-
-      if (offset + nan_strlen < size) {
-        int found = 1;
-        size_t i;
-        for (i = 0; i < nan_strlen; i++) {
-          if (nan[i] != src[offset + i]) {
-            found = 0;
-            break;
-          }
-        }
-
-        if (found) {
-          /* We found our special 'NaN' keyword! */
-          offset += nan_strlen;
-
-          inf_or_nan = 1;
-        }
+        inf_or_nan = 1;
       }
 
       if (inf_or_nan) {
-        if (offset < size) {
-          switch (src[offset]) {
-          default:
-            break;
-          case '0':
-          case '1':
-          case '2':
-          case '3':
-          case '4':
-          case '5':
-          case '6':
-          case '7':
-          case '8':
-          case '9':
-          case 'e':
-          case 'E':
-            /* cannot follow an inf or nan with digits! */
-            state->error = json_parse_error_invalid_number_format;
-            state->offset = offset;
-            return 1;
-          }
-        }
+        /* Infinity and NaN are complete values. Validate the next character as
+         * a number terminator instead of parsing a numeric continuation. */
+        goto number_parsed;
       }
     }
 
-    if (found_sign && !inf_or_nan && (offset < size) &&
-        !('0' <= src[offset] && src[offset] <= '9')) {
+    if (found_sign && !inf_or_nan &&
+        ((offset >= size) || !('0' <= src[offset] && src[offset] <= '9'))) {
       /* check if we are allowing leading '.'. */
       if (!(json_parse_flags_allow_leading_or_trailing_decimal_point &
             flags_bitset) ||
-          ('.' != src[offset])) {
+          (offset >= size) || ('.' != src[offset])) {
         /* a leading '-' must be immediately followed by any digit! */
         state->error = json_parse_error_invalid_number_format;
         state->offset = offset;
@@ -1356,6 +1444,7 @@ int json_get_number_size(struct json_parse_state_s *state) {
     }
   }
 
+number_parsed:
   if (offset < size) {
     switch (src[offset]) {
     case ' ':
@@ -1369,6 +1458,14 @@ int json_get_number_size(struct json_parse_state_s *state) {
       break;
     case '=':
       if (json_parse_flags_allow_equals_in_object & flags_bitset) {
+        break;
+      }
+
+      state->error = json_parse_error_invalid_number_format;
+      state->offset = offset;
+      return 1;
+    case '/':
+      if (json_parse_flags_allow_c_style_comments & flags_bitset) {
         break;
       }
 
@@ -1412,7 +1509,6 @@ int json_get_value_size(struct json_parse_state_s *state,
     return json_get_object_size(state, /* is_global_object = */ 1);
   } else {
     if (json_skip_all_skippables(state)) {
-      state->error = json_parse_error_premature_end_of_buffer;
       return 1;
     }
 
@@ -1579,6 +1675,9 @@ void json_parse_string(struct json_parse_state_s *state,
       case '"':
         data[bytes_written++] = '"';
         break;
+      case '\'':
+        data[bytes_written++] = '\'';
+        break;
       case '\\':
         data[bytes_written++] = '\\';
         break;
@@ -1601,21 +1700,29 @@ void json_parse_string(struct json_parse_state_s *state,
         data[bytes_written++] = '\t';
         break;
       case '\r':
-        data[bytes_written++] = '\r';
-
-        /* check if we have a "\r\n" sequence. */
+        /* line continuation: contributes nothing to the string. Skip the
+         * "\n" of a "\r\n" sequence too. */
         if ('\n' == src[offset]) {
-          data[bytes_written++] = '\n';
           offset++;
         }
-
+        state->line_no++;
+        state->line_offset = offset - 1;
         break;
       case '\n':
-        data[bytes_written++] = '\n';
+        /* line continuation: contributes nothing to the string. */
+        state->line_no++;
+        state->line_offset = offset - 1;
         break;
       }
     } else {
-      /* copy the character. */
+      /* copy the character, keeping line tracking in step for raw
+       * newlines in multi-line strings. A "\r\n" pair counts once:
+       * let the '\n' count it. */
+      if (('\n' == src[offset]) ||
+          (('\r' == src[offset]) && ('\n' != src[offset + 1]))) {
+        state->line_no++;
+        state->line_offset = offset;
+      }
       data[bytes_written++] = src[offset++];
     }
   }
@@ -1692,7 +1799,7 @@ void json_parse_object(struct json_parse_state_s *state, int is_global_object,
     /* if we skipped some whitespace, and then found an opening '{' of an. */
     /* object, we actually have a normal JSON object at the root of the DOM...
      */
-    if ('{' == src[state->offset]) {
+    if (state->offset < size && '{' == src[state->offset]) {
       /* . and we don't actually have a global object after all! */
       is_global_object = 0;
     }
@@ -1918,8 +2025,20 @@ void json_parse_number(struct json_parse_state_s *state,
   number->number = data;
 
   if (json_parse_flags_allow_hexadecimal_numbers & flags_bitset) {
-    if (('0' == src[offset]) &&
-        (('x' == src[offset + 1]) || ('X' == src[offset + 1]))) {
+    size_t hex_offset = offset;
+
+    if ((hex_offset < size) &&
+        (('-' == src[hex_offset]) || ('+' == src[hex_offset]))) {
+      hex_offset++;
+    }
+
+    if ((hex_offset + 1 < size) && ('0' == src[hex_offset]) &&
+        (('x' == src[hex_offset + 1]) || ('X' == src[hex_offset + 1]))) {
+      if (offset < hex_offset) {
+        /* copy the sign. */
+        data[bytes_written++] = src[offset++];
+      }
+
       /* consume hexadecimal digits. */
       while ((offset < size) &&
              (('0' <= src[offset] && src[offset] <= '9') ||
@@ -1966,23 +2085,21 @@ void json_parse_number(struct json_parse_state_s *state,
     const size_t inf_strlen = 8; /* = strlen("Infinity");. */
     const size_t nan_strlen = 3; /* = strlen("NaN");. */
 
-    if (offset + inf_strlen < size) {
-      if ('I' == src[offset]) {
-        size_t i;
-        /* We found our special 'Infinity' keyword! */
-        for (i = 0; i < inf_strlen; i++) {
-          data[bytes_written++] = src[offset++];
-        }
+    if ((offset <= size) && (inf_strlen <= size - offset) &&
+        json_number_token_matches(src + offset, inf_strlen, "Infinity",
+                                  inf_strlen)) {
+      size_t i;
+      /* We found our special 'Infinity' keyword! */
+      for (i = 0; i < inf_strlen; i++) {
+        data[bytes_written++] = src[offset++];
       }
-    }
-
-    if (offset + nan_strlen < size) {
-      if ('N' == src[offset]) {
-        size_t i;
-        /* We found our special 'NaN' keyword! */
-        for (i = 0; i < nan_strlen; i++) {
-          data[bytes_written++] = src[offset++];
-        }
+    } else if ((offset <= size) && (nan_strlen <= size - offset) &&
+               json_number_token_matches(src + offset, nan_strlen, "NaN",
+                                         nan_strlen)) {
+      size_t i;
+      /* We found our special 'NaN' keyword! */
+      for (i = 0; i < nan_strlen; i++) {
+        data[bytes_written++] = src[offset++];
       }
     }
   }
@@ -2107,7 +2224,7 @@ json_parse_ex(const void *src, size_t src_size, size_t flags_bitset,
   struct json_parse_state_s state;
   void *allocation;
   struct json_value_s *value;
-  size_t total_size;
+  uint64_t total_size;
   int input_error;
 
   if (result) {
@@ -2137,9 +2254,10 @@ json_parse_ex(const void *src, size_t src_size, size_t flags_bitset,
       &state, (int)(json_parse_flags_allow_global_object & state.flags_bitset));
 
   if (0 == input_error) {
-    json_skip_all_skippables(&state);
-
-    if (state.offset != state.size) {
+    if (json_skip_all_skippables(&state) &&
+        json_parse_error_unterminated_comment == state.error) {
+      input_error = 1;
+    } else if (state.offset != state.size) {
       /* our parsing didn't have an error, but there are characters remaining in
        * the input that weren't part of the JSON! */
 
@@ -2163,11 +2281,20 @@ json_parse_ex(const void *src, size_t src_size, size_t flags_bitset,
   /* first encode the structure of the JSON, and then the data referenced by. */
   /* the JSON values). */
   total_size = state.dom_size + state.data_size;
+  if (total_size > SIZE_MAX) {
+    if (result) {
+      result->error = json_parse_error_allocator_failed;
+      result->error_offset = 0;
+      result->error_line_no = 0;
+      result->error_row_no = 0;
+    }
+    return json_null;
+  }
 
   if (json_null == alloc_func_ptr) {
-    allocation = malloc(total_size);
+    allocation = malloc((size_t)total_size);
   } else {
-    allocation = alloc_func_ptr(user_data, total_size);
+    allocation = alloc_func_ptr(user_data, (size_t)total_size);
   }
 
   if (json_null == allocation) {
@@ -2190,7 +2317,7 @@ json_parse_ex(const void *src, size_t src_size, size_t flags_bitset,
   state.line_offset = 0;
 
   state.dom = (char *)allocation;
-  state.data = state.dom + state.dom_size;
+  state.data = state.dom + (size_t)state.dom_size;
 
   if (json_parse_flags_allow_location_information & state.flags_bitset) {
     struct json_value_ex_s *value_ex = (struct json_value_ex_s *)state.dom;
@@ -2242,7 +2369,8 @@ struct json_extract_result_s
 json_extract_get_number_size(const struct json_number_s *const number) {
   struct json_extract_result_s result;
   result.dom_size = sizeof(struct json_number_s);
-  result.data_size = number->number_size;
+  /* one more byte for the null terminator the parser guarantees */
+  result.data_size = number->number_size + 1;
   return result;
 }
 
@@ -2369,8 +2497,9 @@ void json_extract_copy_value(struct json_extract_state_s *const state,
     state->dom += sizeof(struct json_number_s);
 
     memcpy(state->data, number->number, number->number_size);
+    state->data[number->number_size] = '\0';
     number->number = state->data;
-    state->data += number->number_size;
+    state->data += number->number_size + 1;
   } else if (json_type_object == value->type) {
     struct json_object_element_s *element;
     size_t i;
@@ -2380,7 +2509,11 @@ void json_extract_copy_value(struct json_extract_state_s *const state,
     state->dom += sizeof(struct json_object_s);
 
     element = object->start;
-    object->start = (struct json_object_element_s *)state->dom;
+    object->start = json_null;
+
+    if (0 < object->length) {
+      object->start = (struct json_object_element_s *)state->dom;
+    }
 
     for (i = 0; i < object->length; i++) {
       struct json_value_s *previous_value;
@@ -2420,7 +2553,11 @@ void json_extract_copy_value(struct json_extract_state_s *const state,
     state->dom += sizeof(struct json_array_s);
 
     element = array->start;
-    array->start = (struct json_array_element_s *)state->dom;
+    array->start = json_null;
+
+    if (0 < array->length) {
+      array->start = (struct json_array_element_s *)state->dom;
+    }
 
     for (i = 0; i < array->length; i++) {
       struct json_value_s *previous_value;
@@ -2465,6 +2602,10 @@ struct json_value_s *json_extract_value_ex(const struct json_value_s *value,
     allocation = malloc(total_size);
   } else {
     allocation = alloc_func_ptr(user_data, total_size);
+  }
+
+  if (json_null == allocation) {
+    return json_null;
   }
 
   state.dom = (char *)allocation;
@@ -2519,9 +2660,69 @@ int json_value_is_null(const struct json_value_s *const value) {
   return value->type == json_type_null;
 }
 
+struct json_value_s *json_object_get_value(const struct json_object_s *object,
+                                           const char *key) {
+  return json_object_get_value_ex(object, key, strlen(key));
+}
+
+struct json_value_s *json_object_get_value_ex(const struct json_object_s *object,
+                                              const char *key, size_t key_size) {
+  const struct json_object_element_s *element;
+  for (element = object->start; element; element = element->next) {
+    if (element->name->string_size == key_size &&
+        memcmp(element->name->string, key, key_size) == 0) {
+      return element->value;
+    }
+  }
+  return json_null;
+}
+
 json_weak int
 json_write_minified_get_value_size(const struct json_value_s *value,
                                    size_t *size);
+
+/* Parses a NUL-terminated hexadecimal number of the form "0x..." or "0X..."
+ * into *out. Returns 1 if the number is too large to fit in a json_uintmax_t
+ * (or isn't a valid hexadecimal number), 0 otherwise. */
+json_weak int json_parse_hexadecimal_number(const char *number,
+                                            json_uintmax_t *out);
+
+int json_parse_hexadecimal_number(const char *number, json_uintmax_t *out) {
+  const json_uintmax_t max_value = ~(json_uintmax_t)0;
+  const char *start = number;
+  json_uintmax_t result = 0;
+
+  /* skip the leading "0x" or "0X". */
+  if (('0' == start[0]) && (('x' == start[1]) || ('X' == start[1]))) {
+    start += 2;
+  }
+
+  for (; '\0' != *start; start++) {
+    const char hex = *start;
+    json_uintmax_t digit;
+
+    if (('0' <= hex) && (hex <= '9')) {
+      digit = (json_uintmax_t)(hex - '0');
+    } else if (('a' <= hex) && (hex <= 'f')) {
+      digit = (json_uintmax_t)(hex - 'a' + 10);
+    } else if (('A' <= hex) && (hex <= 'F')) {
+      digit = (json_uintmax_t)(hex - 'A' + 10);
+    } else {
+      /* not a hexadecimal digit! */
+      return 1;
+    }
+
+    if (result > ((max_value - digit) / 16)) {
+      /* the number is too large to fit in a json_uintmax_t! */
+      return 1;
+    }
+
+    result = (result * 16) + digit;
+  }
+
+  *out = result;
+  return 0;
+}
 
 json_weak int json_write_get_number_size(const struct json_number_s *number,
                                          size_t *size);
@@ -2529,9 +2730,15 @@ int json_write_get_number_size(const struct json_number_s *number,
                                size_t *size) {
   json_uintmax_t parsed_number;
   size_t i;
+  size_t sign = 0;
 
-  if (number->number_size >= 2) {
-    switch (number->number[1]) {
+  if ((number->number_size >= 1) &&
+      (('-' == number->number[0]) || ('+' == number->number[0]))) {
+    sign = 1;
+  }
+
+  if (number->number_size >= sign + 2) {
+    switch (number->number[sign + 1]) {
     default:
       break;
     case 'x':
@@ -2539,7 +2746,11 @@ int json_write_get_number_size(const struct json_number_s *number,
       /* the number is a json_parse_flags_allow_hexadecimal_numbers hexadecimal
        * so we have to do extra work to convert it to a non-hexadecimal for JSON
        * output. */
-      parsed_number = json_strtoumax(number->number, json_null, 0);
+      if (json_parse_hexadecimal_number(number->number + sign,
+                                        &parsed_number)) {
+        /* the hexadecimal number is too large to write out! */
+        return 1;
+      }
 
       i = 0;
 
@@ -2547,6 +2758,11 @@ int json_write_get_number_size(const struct json_number_s *number,
         parsed_number /= 10;
         i++;
       } while (0 != parsed_number);
+
+      /* a leading '-' is kept in the JSON output. */
+      if ('-' == number->number[0]) {
+        i++;
+      }
 
       *size += i;
       return 0;
@@ -2565,20 +2781,9 @@ int json_write_get_number_size(const struct json_number_s *number,
   /* check if we have infinity. */
   if ((i < number->number_size) && ('I' == number->number[i])) {
     const char *inf = "Infinity";
-    size_t k;
 
-    for (k = i; k < number->number_size; k++) {
-      const char c = *inf++;
-
-      /* Check if we found the Infinity string! */
-      if ('\0' == c) {
-        break;
-      } else if (c != number->number[k]) {
-        break;
-      }
-    }
-
-    if ('\0' == *inf) {
+    if (json_number_token_matches(number->number + i,
+                                  number->number_size - i, inf, 8)) {
       /* Inf becomes 1.7976931348623158e308 because JSON can't support it. */
       *size += 22;
 
@@ -2586,28 +2791,17 @@ int json_write_get_number_size(const struct json_number_s *number,
       if ('-' == number->number[0]) {
         *size += 1;
       }
-    }
 
-    return 0;
+      return 0;
+    }
   }
 
   /* check if we have nan. */
   if ((i < number->number_size) && ('N' == number->number[i])) {
     const char *nan = "NaN";
-    size_t k;
 
-    for (k = i; k < number->number_size; k++) {
-      const char c = *nan++;
-
-      /* Check if we found the NaN string! */
-      if ('\0' == c) {
-        break;
-      } else if (c != number->number[k]) {
-        break;
-      }
-    }
-
-    if ('\0' == *nan) {
+    if (json_number_token_matches(number->number + i,
+                                  number->number_size - i, nan, 3)) {
       /* NaN becomes 1 because JSON can't support it. */
       *size += 1;
 
@@ -2629,11 +2823,11 @@ int json_write_get_number_size(const struct json_number_s *number,
     }
   }
 
-  /* if we had a trailing decimal point. */
-  if ((i + 1 == number->number_size) && ('.' == number->number[i])) {
-    /* 1 + because we had a trailing decimal point. */
+  /* A decimal point at the end or before an exponent needs a digit. */
+  if ((i < number->number_size) && ('.' == number->number[i]) &&
+      ((i + 1 == number->number_size) || ('e' == number->number[i + 1]) ||
+       ('E' == number->number[i + 1]))) {
     *size += 1;
-    goto cleanup;
   }
 
 cleanup:
@@ -2664,7 +2858,8 @@ int json_write_get_string_size(const struct json_string_s *string,
       *size += 2;
       break;
     default:
-      *size += 1;
+      /* Other control characters require a six-byte Unicode escape. */
+      *size += ((unsigned char)string->string[i] < 0x20) ? 6 : 1;
       break;
     }
   }
@@ -2768,9 +2963,15 @@ json_weak char *json_write_number(const struct json_number_s *number,
 char *json_write_number(const struct json_number_s *number, char *data) {
   json_uintmax_t parsed_number, backup;
   size_t i;
+  size_t sign = 0;
 
-  if (number->number_size >= 2) {
-    switch (number->number[1]) {
+  if ((number->number_size >= 1) &&
+      (('-' == number->number[0]) || ('+' == number->number[0]))) {
+    sign = 1;
+  }
+
+  if (number->number_size >= sign + 2) {
+    switch (number->number[sign + 1]) {
     default:
       break;
     case 'x':
@@ -2778,7 +2979,16 @@ char *json_write_number(const struct json_number_s *number, char *data) {
       /* The number is a json_parse_flags_allow_hexadecimal_numbers hexadecimal
        * so we have to do extra work to convert it to a non-hexadecimal for JSON
        * output. */
-      parsed_number = json_strtoumax(number->number, json_null, 0);
+      if (json_parse_hexadecimal_number(number->number + sign,
+                                        &parsed_number)) {
+        /* the hexadecimal number is too large to write out! */
+        return json_null;
+      }
+
+      /* a leading '-' is kept in the JSON output. */
+      if ('-' == number->number[0]) {
+        *data++ = '-';
+      }
 
       /* We need a copy of parsed number twice, so take a backup of it. */
       backup = parsed_number;
@@ -2820,20 +3030,9 @@ char *json_write_number(const struct json_number_s *number, char *data) {
   /* check if we have infinity. */
   if ((i < number->number_size) && ('I' == number->number[i])) {
     const char *inf = "Infinity";
-    size_t k;
 
-    for (k = i; k < number->number_size; k++) {
-      const char c = *inf++;
-
-      /* Check if we found the Infinity string! */
-      if ('\0' == c) {
-        break;
-      } else if (c != number->number[k]) {
-        break;
-      }
-    }
-
-    if ('\0' == *inf++) {
+    if (json_number_token_matches(number->number + i,
+                                  number->number_size - i, inf, 8)) {
       const char *dbl_max;
 
       /* if we had a leading '-' we need to record it in the JSON output. */
@@ -2853,20 +3052,9 @@ char *json_write_number(const struct json_number_s *number, char *data) {
   /* check if we have nan. */
   if ((i < number->number_size) && ('N' == number->number[i])) {
     const char *nan = "NaN";
-    size_t k;
 
-    for (k = i; k < number->number_size; k++) {
-      const char c = *nan++;
-
-      /* Check if we found the NaN string! */
-      if ('\0' == c) {
-        break;
-      } else if (c != number->number[k]) {
-        break;
-      }
-    }
-
-    if ('\0' == *nan++) {
+    if (json_number_token_matches(number->number + i,
+                                  number->number_size - i, nan, 3)) {
       /* NaN becomes 0 because JSON can't support it. */
       *data++ = '0';
       return data;
@@ -2906,28 +3094,22 @@ char *json_write_number(const struct json_number_s *number, char *data) {
     }
   }
 
-  /* if we had a trailing decimal point. */
-  if ((i + 1 == number->number_size) && ('.' == number->number[i])) {
-    i = 0;
+  /* A decimal point at the end or before an exponent needs a digit. */
+  if ((i < number->number_size) && ('.' == number->number[i]) &&
+      ((i + 1 == number->number_size) || ('e' == number->number[i + 1]) ||
+       ('E' == number->number[i + 1]))) {
+    const size_t fraction_offset = i + 1;
+    const size_t start = ('+' == number->number[0]) ? 1 : 0;
 
-    /* skip any leading '+'. */
-    if ('+' == number->number[i]) {
-      i++;
-    }
-
-    /* output the leading '-' if we had one. */
-    if ('-' == number->number[i]) {
-      *data++ = '-';
-      i++;
-    }
-
-    /* and output the rest of the number as normal. */
-    for (; i < number->number_size; i++) {
+    for (i = start; i < fraction_offset; i++) {
       *data++ = number->number[i];
     }
 
-    /* insert a '0' to fix the trailing decimal point for JSON output. */
     *data++ = '0';
+
+    for (; i < number->number_size; i++) {
+      *data++ = number->number[i];
+    }
 
     return data;
   }
@@ -2950,6 +3132,7 @@ json_weak char *json_write_string(const struct json_string_s *string,
                                   char *data);
 char *json_write_string(const struct json_string_s *string, char *data) {
   size_t i;
+  const char *const hexadecimal = "0123456789abcdef";
 
   *data++ = '"'; /* open the string. */
 
@@ -2984,7 +3167,17 @@ char *json_write_string(const struct json_string_s *string, char *data) {
       *data++ = 't';
       break;
     default:
-      *data++ = string->string[i];
+      if ((unsigned char)string->string[i] < 0x20) {
+        const unsigned char c = (unsigned char)string->string[i];
+        *data++ = '\\';
+        *data++ = 'u';
+        *data++ = '0';
+        *data++ = '0';
+        *data++ = hexadecimal[c >> 4];
+        *data++ = hexadecimal[c & 0xf];
+      } else {
+        *data++ = string->string[i];
+      }
       break;
     }
   }
@@ -3094,6 +3287,15 @@ char *json_write_minified_value(const struct json_value_s *value, char *data) {
 }
 
 void *json_write_minified(const struct json_value_s *value, size_t *out_size) {
+  return json_write_minified_ex(value, json_null, json_null, json_null,
+                                out_size);
+}
+
+void *json_write_minified_ex(const struct json_value_s *value,
+                             void *(*alloc_func_ptr)(void *user_data,
+                                                     size_t size),
+                             void (*free_func_ptr)(void *user_data, void *ptr),
+                             void *user_data, size_t *out_size) {
   size_t size = 0;
   char *data = json_null;
   char *data_end = json_null;
@@ -3109,10 +3311,14 @@ void *json_write_minified(const struct json_value_s *value, size_t *out_size) {
 
   size += 1; /* for the '\0' null terminating character. */
 
-  data = (char *)malloc(size);
+  if (json_null == alloc_func_ptr) {
+    data = (char *)malloc(size);
+  } else {
+    data = (char *)alloc_func_ptr(user_data, size);
+  }
 
   if (json_null == data) {
-    /* malloc failed! */
+    /* allocation failed! */
     return json_null;
   }
 
@@ -3120,7 +3326,11 @@ void *json_write_minified(const struct json_value_s *value, size_t *out_size) {
 
   if (json_null == data_end) {
     /* bad chi occurred! */
-    free(data);
+    if (json_null == free_func_ptr) {
+      free(data);
+    } else {
+      free_func_ptr(user_data, data);
+    }
     return json_null;
   }
 
@@ -3437,6 +3647,16 @@ char *json_write_pretty_value(const struct json_value_s *value, size_t depth,
 
 void *json_write_pretty(const struct json_value_s *value, const char *indent,
                         const char *newline, size_t *out_size) {
+  return json_write_pretty_ex(value, indent, newline, json_null, json_null,
+                              json_null, out_size);
+}
+
+void *json_write_pretty_ex(const struct json_value_s *value, const char *indent,
+                           const char *newline,
+                           void *(*alloc_func_ptr)(void *user_data,
+                                                   size_t size),
+                           void (*free_func_ptr)(void *user_data, void *ptr),
+                           void *user_data, size_t *out_size) {
   size_t size = 0;
   size_t indent_size = 0;
   size_t newline_size = 0;
@@ -3471,10 +3691,14 @@ void *json_write_pretty(const struct json_value_s *value, const char *indent,
 
   size += 1; /* for the '\0' null terminating character. */
 
-  data = (char *)malloc(size);
+  if (json_null == alloc_func_ptr) {
+    data = (char *)malloc(size);
+  } else {
+    data = (char *)alloc_func_ptr(user_data, size);
+  }
 
   if (json_null == data) {
-    /* malloc failed! */
+    /* allocation failed! */
     return json_null;
   }
 
@@ -3482,7 +3706,11 @@ void *json_write_pretty(const struct json_value_s *value, const char *indent,
 
   if (json_null == data_end) {
     /* bad chi occurred! */
-    free(data);
+    if (json_null == free_func_ptr) {
+      free(data);
+    } else {
+      free_func_ptr(user_data, data);
+    }
     return json_null;
   }
 

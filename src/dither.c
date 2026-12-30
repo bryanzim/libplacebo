@@ -20,18 +20,17 @@
  * The original code is taken from mpv, under the same license.
  */
 
-
-#include <stdint.h>
-#include <stdbool.h>
-#include <stdlib.h>
-#include <inttypes.h>
-#include <string.h>
-#include <assert.h>
-#include <math.h>
-
 #include "common.h"
 
 #include <libplacebo/dither.h>
+
+#include <assert.h>
+#include <inttypes.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 void pl_generate_bayer_matrix(float *data, int size)
 {
@@ -40,15 +39,20 @@ void pl_generate_bayer_matrix(float *data, int size)
     // Start with a single entry of 0
     data[0] = 0;
 
-    for (int sz = 1; sz < size; sz *= 2) {
+    for (int sz = 1; sz < size; sz *= 2)
+    {
         // Make three copies of the current, appropriately shifted and scaled
-        for (int y = 0; y < sz; y ++) {
-            for (int x = 0; x < sz; x++) {
+        for (int y = 0; y < sz; ++y)
+        {
+            for (int x = 0; x < sz; ++x)
+            {
                 int offsets[] = {0, sz * size + sz, sz, sz * size};
                 int pos = y * size + x;
 
-                for (int i = 1; i < 4; i++)
+                for (int i = 1; i < 4; ++i)
+                {
                     data[pos + offsets[i]] = data[pos] + i / (4.0 * sz * sz);
+                }
             }
         }
     }
@@ -63,7 +67,8 @@ typedef uint_fast32_t index_t;
 #define WRAP_SIZE2(k, x) ((index_t)((index_t)(x) & ((k)->size2 - 1)))
 #define XY(k, x, y) ((index_t)(((x) | ((y) << (k)->sizeb))))
 
-struct ctx {
+struct ctx
+{
     unsigned int sizeb, size, size2;
     unsigned int gauss_radius;
     unsigned int gauss_middle;
@@ -76,7 +81,7 @@ struct ctx {
 
 static void makegauss(struct ctx *k, unsigned int sizeb)
 {
-    pl_assert(sizeb >= 1 && sizeb <= MAX_SIZEB);
+    pl_assert((sizeb >= 1) && (sizeb <= MAX_SIZEB));
 
     k->sizeb = sizeb;
     k->size = 1 << k->sizeb;
@@ -88,32 +93,34 @@ static void makegauss(struct ctx *k, unsigned int sizeb)
     unsigned int gauss_size = k->gauss_radius * 2 + 1;
     unsigned int gauss_size2 = gauss_size * gauss_size;
 
-    for (index_t c = 0; c < k->size2; c++)
+    for (index_t c = 0; c < k->size2; ++c)
+    {
         k->gauss[c] = 0;
+    }
 
-    double sigma = -log(1.5 / (double) UINT64_MAX * gauss_size2) / k->gauss_radius;
+    double sigma = -log(1.5 / (double)UINT64_MAX * gauss_size2) / k->gauss_radius;
 
-    for (index_t gy = 0; gy <= k->gauss_radius; gy++) {
-        for (index_t gx = 0; gx <= gy; gx++) {
+    for (index_t gy = 0; gy <= k->gauss_radius; ++gy)
+    {
+        for (index_t gx = 0; gx <= gy; ++gx)
+        {
             int cx = (int)gx - k->gauss_radius;
             int cy = (int)gy - k->gauss_radius;
             int sq = cx * cx + cy * cy;
             double e = exp(-sqrt(sq) * sigma);
-            uint64_t v = e / gauss_size2 * (double) UINT64_MAX;
-            k->gauss[XY(k, gx, gy)] =
-                k->gauss[XY(k, gy, gx)] =
-                k->gauss[XY(k, gx, gauss_size - 1 - gy)] =
-                k->gauss[XY(k, gy, gauss_size - 1 - gx)] =
-                k->gauss[XY(k, gauss_size - 1 - gx, gy)] =
-                k->gauss[XY(k, gauss_size - 1 - gy, gx)] =
-                k->gauss[XY(k, gauss_size - 1 - gx, gauss_size - 1 - gy)] =
-                k->gauss[XY(k, gauss_size - 1 - gy, gauss_size - 1 - gx)] = v;
+            uint64_t v = e / gauss_size2 * (double)UINT64_MAX;
+            k->gauss[XY(k, gx, gy)] = k->gauss[XY(k, gy, gx)] = k->gauss[XY(k, gx, gauss_size - 1 - gy)] =
+                k->gauss[XY(k, gy, gauss_size - 1 - gx)] = k->gauss[XY(k, gauss_size - 1 - gx, gy)] =
+                    k->gauss[XY(k, gauss_size - 1 - gy, gx)] =
+                        k->gauss[XY(k, gauss_size - 1 - gx, gauss_size - 1 - gy)] =
+                            k->gauss[XY(k, gauss_size - 1 - gy, gauss_size - 1 - gx)] = v;
         }
     }
 
 #ifndef NDEBUG
     uint64_t total = 0;
-    for (index_t c = 0; c < k->size2; c++) {
+    for (index_t c = 0; c < k->size2; ++c)
+    {
         uint64_t oldtotal = total;
         total += k->gauss[c];
         assert(total >= oldtotal);
@@ -124,17 +131,23 @@ static void makegauss(struct ctx *k, unsigned int sizeb)
 static void setbit(struct ctx *k, index_t c)
 {
     if (k->calcmat[c])
+    {
         return;
+    }
     k->calcmat[c] = true;
     uint64_t *m = k->gaussmat;
     uint64_t *me = k->gaussmat + k->size2;
     uint64_t *g = k->gauss + WRAP_SIZE2(k, k->gauss_middle + k->size2 - c);
     uint64_t *ge = k->gauss + k->size2;
     while (g < ge)
+    {
         *m++ += *g++;
+    }
     g = k->gauss;
     while (m < me)
+    {
         *m++ += *g++;
+    }
 }
 
 static index_t getmin(struct ctx *k)
@@ -142,12 +155,17 @@ static index_t getmin(struct ctx *k)
     uint64_t min = UINT64_MAX;
     index_t resnum = 0;
     unsigned int size2 = k->size2;
-    for (index_t c = 0; c < size2; c++) {
+    for (index_t c = 0; c < size2; ++c)
+    {
         if (k->calcmat[c])
+        {
             continue;
+        }
         uint64_t total = k->gaussmat[c];
-        if (total <= min) {
-            if (total != min) {
+        if (total <= min)
+        {
+            if (total != min)
+            {
                 min = total;
                 resnum = 0;
             }
@@ -156,16 +174,21 @@ static index_t getmin(struct ctx *k)
     }
     assert(resnum > 0);
     if (resnum == 1)
+    {
         return k->randomat[0];
+    }
     if (resnum == size2)
+    {
         return size2 / 2;
+    }
     return k->randomat[rand() % resnum];
 }
 
 static void makeuniform(struct ctx *k)
 {
     unsigned int size2 = k->size2;
-    for (index_t c = 0; c < size2; c++) {
+    for (index_t c = 0; c < size2; ++c)
+    {
         index_t r = getmin(k);
         setbit(k, r);
         k->unimat[r] = c;
@@ -182,9 +205,12 @@ void pl_generate_blue_noise(float *data, int size)
     makegauss(k, shift);
     makeuniform(k);
     float invscale = k->size2;
-    for(index_t y = 0; y < k->size; y++) {
-        for(index_t x = 0; x < k->size; x++)
+    for (index_t y = 0; y < k->size; ++y)
+    {
+        for (index_t x = 0; x < k->size; ++x)
+        {
             data[x + y * k->size] = k->unimat[XY(k, x, y)] / invscale;
+        }
     }
     pl_free(k);
 }
@@ -193,9 +219,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_simple = {
     .name = "simple",
     .description = "Simple error diffusion",
     .shift = 1,
-    .pattern = {{0, 0, 0, 1, 0},
-                {0, 0, 1, 0, 0},
-                {0, 0, 0, 0, 0}},
+    .pattern = {{0, 0, 0, 1, 0}, {0, 0, 1, 0, 0}, {0, 0, 0, 0, 0}},
     .divisor = 2,
 };
 
@@ -203,9 +227,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_false_fs = {
     .name = "false-fs",
     .description = "False Floyd-Steinberg kernel",
     .shift = 1,
-    .pattern = {{0, 0, 0, 3, 0},
-                {0, 0, 3, 2, 0},
-                {0, 0, 0, 0, 0}},
+    .pattern = {{0, 0, 0, 3, 0}, {0, 0, 3, 2, 0}, {0, 0, 0, 0, 0}},
     .divisor = 8,
 };
 
@@ -213,9 +235,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_sierra_lite = {
     .name = "sierra-lite",
     .description = "Sierra Lite kernel",
     .shift = 2,
-    .pattern = {{0, 0, 0, 2, 0},
-                {0, 1, 1, 0, 0},
-                {0, 0, 0, 0, 0}},
+    .pattern = {{0, 0, 0, 2, 0}, {0, 1, 1, 0, 0}, {0, 0, 0, 0, 0}},
     .divisor = 4,
 };
 
@@ -223,9 +243,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_floyd_steinberg = {
     .name = "floyd-steinberg",
     .description = "Floyd Steinberg kernel",
     .shift = 2,
-    .pattern = {{0, 0, 0, 7, 0},
-                {0, 3, 5, 1, 0},
-                {0, 0, 0, 0, 0}},
+    .pattern = {{0, 0, 0, 7, 0}, {0, 3, 5, 1, 0}, {0, 0, 0, 0, 0}},
     .divisor = 16,
 };
 
@@ -233,9 +251,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_atkinson = {
     .name = "atkinson",
     .description = "Atkinson kernel",
     .shift = 2,
-    .pattern = {{0, 0, 0, 1, 1},
-                {0, 1, 1, 1, 0},
-                {0, 0, 1, 0, 0}},
+    .pattern = {{0, 0, 0, 1, 1}, {0, 1, 1, 1, 0}, {0, 0, 1, 0, 0}},
     .divisor = 8,
 };
 
@@ -243,9 +259,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_jarvis_judice_ninke = 
     .name = "jarvis-judice-ninke",
     .description = "Jarvis, Judice & Ninke kernel",
     .shift = 3,
-    .pattern = {{0, 0, 0, 7, 5},
-                {3, 5, 7, 5, 3},
-                {1, 3, 5, 3, 1}},
+    .pattern = {{0, 0, 0, 7, 5}, {3, 5, 7, 5, 3}, {1, 3, 5, 3, 1}},
     .divisor = 48,
 };
 
@@ -253,9 +267,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_stucki = {
     .name = "stucki",
     .description = "Stucki kernel",
     .shift = 3,
-    .pattern = {{0, 0, 0, 8, 4},
-                {2, 4, 8, 4, 2},
-                {1, 2, 4, 2, 1}},
+    .pattern = {{0, 0, 0, 8, 4}, {2, 4, 8, 4, 2}, {1, 2, 4, 2, 1}},
     .divisor = 42,
 };
 
@@ -263,9 +275,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_burkes = {
     .name = "burkes",
     .description = "Burkes kernel",
     .shift = 3,
-    .pattern = {{0, 0, 0, 8, 4},
-                {2, 4, 8, 4, 2},
-                {0, 0, 0, 0, 0}},
+    .pattern = {{0, 0, 0, 8, 4}, {2, 4, 8, 4, 2}, {0, 0, 0, 0, 0}},
     .divisor = 32,
 };
 
@@ -273,9 +283,7 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_sierra2 = {
     .name = "sierra-2",
     .description = "Two-row Sierra",
     .shift = 3,
-    .pattern = {{0, 0, 0, 4, 3},
-                {1, 2, 3, 2, 1},
-                {0, 0, 0, 0, 0}},
+    .pattern = {{0, 0, 0, 4, 3}, {1, 2, 3, 2, 1}, {0, 0, 0, 0, 0}},
     .divisor = 16,
 };
 
@@ -283,34 +291,33 @@ const struct pl_error_diffusion_kernel pl_error_diffusion_sierra3 = {
     .name = "sierra-3",
     .description = "Three-row Sierra",
     .shift = 3,
-    .pattern = {{0, 0, 0, 5, 3},
-                {2, 4, 5, 4, 2},
-                {0, 2, 3, 2, 0}},
+    .pattern = {{0, 0, 0, 5, 3}, {2, 4, 5, 4, 2}, {0, 2, 3, 2, 0}},
     .divisor = 32,
 };
 
-const struct pl_error_diffusion_kernel * const pl_error_diffusion_kernels[] = {
-    &pl_error_diffusion_simple,
-    &pl_error_diffusion_false_fs,
-    &pl_error_diffusion_sierra_lite,
-    &pl_error_diffusion_floyd_steinberg,
-    &pl_error_diffusion_atkinson,
-    &pl_error_diffusion_jarvis_judice_ninke,
-    &pl_error_diffusion_stucki,
-    &pl_error_diffusion_burkes,
-    &pl_error_diffusion_sierra2,
-    &pl_error_diffusion_sierra3,
-    NULL
-};
+const struct pl_error_diffusion_kernel *const pl_error_diffusion_kernels[] = {&pl_error_diffusion_simple,
+                                                                              &pl_error_diffusion_false_fs,
+                                                                              &pl_error_diffusion_sierra_lite,
+                                                                              &pl_error_diffusion_floyd_steinberg,
+                                                                              &pl_error_diffusion_atkinson,
+                                                                              &pl_error_diffusion_jarvis_judice_ninke,
+                                                                              &pl_error_diffusion_stucki,
+                                                                              &pl_error_diffusion_burkes,
+                                                                              &pl_error_diffusion_sierra2,
+                                                                              &pl_error_diffusion_sierra3,
+                                                                              NULL};
 
 const int pl_num_error_diffusion_kernels = PL_ARRAY_SIZE(pl_error_diffusion_kernels) - 1;
 
 // Find the error diffusion kernel with the given name, or NULL on failure.
 const struct pl_error_diffusion_kernel *pl_find_error_diffusion_kernel(const char *name)
 {
-    for (int i = 0; i < pl_num_error_diffusion_kernels; i++) {
+    for (int i = 0; i < pl_num_error_diffusion_kernels; ++i)
+    {
         if (strcmp(name, pl_error_diffusion_kernels[i]->name) == 0)
+        {
             return pl_error_diffusion_kernels[i];
+        }
     }
 
     return NULL;

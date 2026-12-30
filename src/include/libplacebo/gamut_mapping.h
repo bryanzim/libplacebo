@@ -18,13 +18,14 @@
 #ifndef LIBPLACEBO_GAMUT_MAPPING_H_
 #define LIBPLACEBO_GAMUT_MAPPING_H_
 
-#include <libplacebo/common.h>
 #include <libplacebo/colorspace.h>
+#include <libplacebo/common.h>
 
 PL_API_BEGIN
 
 struct pl_gamut_map_params;
-struct pl_gamut_map_function {
+struct pl_gamut_map_function
+{
     const char *name;        // Identifier
     const char *description; // Friendly / longer name
 
@@ -41,7 +42,8 @@ struct pl_gamut_map_function {
     void *priv;
 };
 
-struct pl_gamut_map_constants {
+struct pl_gamut_map_constants
+{
     // (Relative) chromaticity protection zone for perceptual mapping [0,1]
     float perceptual_deadzone;
 
@@ -58,14 +60,12 @@ struct pl_gamut_map_constants {
     float softclip_desat;
 };
 
-#define PL_GAMUT_MAP_CONSTANTS    \
-    .colorimetric_gamma  = 1.80f, \
-    .softclip_knee       = 0.70f, \
-    .softclip_desat      = 0.35f, \
-    .perceptual_deadzone = 0.30f, \
+#define PL_GAMUT_MAP_CONSTANTS                                                                                  \
+    .colorimetric_gamma = 1.80f, .softclip_knee = 0.70f, .softclip_desat = 0.35f, .perceptual_deadzone = 0.30f, \
     .perceptual_strength = 0.80f,
 
-struct pl_gamut_map_params {
+struct pl_gamut_map_params
+{
     // If `function` is NULL, defaults to `pl_gamut_map_clip`.
     const struct pl_gamut_map_function *function;
 
@@ -103,14 +103,10 @@ struct pl_gamut_map_params {
     PL_DEPRECATED_IN(v6.289) float chroma_margin; // non-functional
 };
 
-#define pl_gamut_map_params(...) (&(struct pl_gamut_map_params) {   \
-    .constants = { PL_GAMUT_MAP_CONSTANTS },                        \
-    __VA_ARGS__                                                     \
-})
+#define pl_gamut_map_params(...) (&(struct pl_gamut_map_params){.constants = {PL_GAMUT_MAP_CONSTANTS}, __VA_ARGS__})
 
 // Note: Only does pointer equality testing on `function`
-PL_API bool pl_gamut_map_params_equal(const struct pl_gamut_map_params *a,
-                                      const struct pl_gamut_map_params *b);
+PL_API bool pl_gamut_map_params_equal(const struct pl_gamut_map_params *a, const struct pl_gamut_map_params *b);
 
 // Returns true if the given gamut mapping configuration effectively represents
 // a no-op configuration. Gamut mapping can be skipped in this case.
@@ -171,7 +167,7 @@ PL_API extern const struct pl_gamut_map_function pl_gamut_map_highlight;
 PL_API extern const struct pl_gamut_map_function pl_gamut_map_linear;
 
 // A list of built-in gamut mapping functions, terminated by NULL
-PL_API extern const struct pl_gamut_map_function * const pl_gamut_map_functions[];
+PL_API extern const struct pl_gamut_map_function *const pl_gamut_map_functions[];
 PL_API extern const int pl_num_gamut_map_functions; // excluding trailing NULL
 
 // Find the gamut mapping function with the given name, or NULL on failure.

@@ -1,3 +1,4 @@
+
 #include "utils.h"
 
 static int irand()
@@ -13,13 +14,14 @@ int main()
 
     // Test some misc helper functions
     pl_rect2d rc2 = {
-        irand(), irand(),
-        irand(), irand(),
+        irand(),
+        irand(),
+        irand(),
+        irand(),
     };
 
     pl_rect3d rc3 = {
-        irand(), irand(), irand(),
-        irand(), irand(), irand(),
+        irand(), irand(), irand(), irand(), irand(), irand(),
     };
 
     pl_rect2d_normalize(&rc2);
@@ -32,13 +34,14 @@ int main()
     REQUIRE_CMP(rc3.z1, >=, rc3.z0, "d");
 
     pl_rect2df rc2f = {
-        RANDOM, RANDOM,
-        RANDOM, RANDOM,
+        RANDOM,
+        RANDOM,
+        RANDOM,
+        RANDOM,
     };
 
     pl_rect3df rc3f = {
-        RANDOM, RANDOM, RANDOM,
-        RANDOM, RANDOM, RANDOM,
+        RANDOM, RANDOM, RANDOM, RANDOM, RANDOM, RANDOM,
     };
 
     pl_rect2df_normalize(&rc2f);
@@ -53,25 +56,25 @@ int main()
     pl_rect2d rc2r = pl_rect2df_round(&rc2f);
     pl_rect3d rc3r = pl_rect3df_round(&rc3f);
 
-    REQUIRE_CMP(fabs(rc2r.x0 - rc2f.x0), <=, 0.5, "f");
-    REQUIRE_CMP(fabs(rc2r.x1 - rc2f.x1), <=, 0.5, "f");
-    REQUIRE_CMP(fabs(rc2r.y0 - rc2f.y0), <=, 0.5, "f");
-    REQUIRE_CMP(fabs(rc2r.y1 - rc2f.y1), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc2r.x0 - rc2f.x0), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc2r.x1 - rc2f.x1), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc2r.y0 - rc2f.y0), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc2r.y1 - rc2f.y1), <=, 0.5, "f");
 
-    REQUIRE_CMP(fabs(rc3r.x0 - rc3f.x0), <=, 0.5, "f");
-    REQUIRE_CMP(fabs(rc3r.x1 - rc3f.x1), <=, 0.5, "f");
-    REQUIRE_CMP(fabs(rc3r.y0 - rc3f.y0), <=, 0.5, "f");
-    REQUIRE_CMP(fabs(rc3r.y1 - rc3f.y1), <=, 0.5, "f");
-    REQUIRE_CMP(fabs(rc3r.z0 - rc3f.z0), <=, 0.5, "f");
-    REQUIRE_CMP(fabs(rc3r.z1 - rc3f.z1), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc3r.x0 - rc3f.x0), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc3r.x1 - rc3f.x1), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc3r.y0 - rc3f.y0), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc3r.y1 - rc3f.y1), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc3r.z0 - rc3f.z0), <=, 0.5, "f");
+    REQUIRE_CMP(fabsf(rc3r.z1 - rc3f.z1), <=, 0.5, "f");
 
     pl_transform3x3 tr = {
         .mat = {{
-            { RANDOM, RANDOM, RANDOM },
-            { RANDOM, RANDOM, RANDOM },
-            { RANDOM, RANDOM, RANDOM },
+            {RANDOM, RANDOM, RANDOM},
+            {RANDOM, RANDOM, RANDOM},
+            {RANDOM, RANDOM, RANDOM},
         }},
-        .c = { RANDOM, RANDOM, RANDOM },
+        .c = {RANDOM, RANDOM, RANDOM},
     };
 
     pl_transform3x3 tr2 = tr;
@@ -81,8 +84,10 @@ int main()
     pl_transform3x3_invert(&tr2);
     pl_transform3x3_scale(&tr2, 1.0 / scale);
 
-    for (int i = 0; i < 3; i++) {
-        for (int j = 0; j < 3; j++) {
+    for (int i = 0; i < 3; ++i)
+    {
+        for (int j = 0; j < 3; ++j)
+        {
             printf("%f %f\n", tr.mat.m[i][j], tr2.mat.m[i][j]);
             REQUIRE_FEQ(tr.mat.m[i][j], tr2.mat.m[i][j], 1e-4);
         }
@@ -94,18 +99,19 @@ int main()
     const pl_rect2df rc43 = {0, 0, 1024, 768};
     pl_rect2df rc;
 
-    REQUIRE_FEQ(pl_rect2df_aspect(&rc1080p), 16.0/9.0, 1e-8);
-    REQUIRE_FEQ(pl_rect2df_aspect(&rc43), 4.0/3.0, 1e-8);
+    REQUIRE_FEQ(pl_rect2df_aspect(&rc1080p), 16.0 / 9.0, 1e-8);
+    REQUIRE_FEQ(pl_rect2df_aspect(&rc43), 4.0 / 3.0, 1e-8);
 
 #define pl_rect2df_midx(rc) (((rc).x0 + (rc).x1) / 2.0)
 #define pl_rect2df_midy(rc) (((rc).y0 + (rc).y1) / 2.0)
 
-    for (float aspect = 0.2; aspect < 3.0; aspect += 0.4) {
-        for (float scan = 0.0; scan <= 1.0; scan += 0.5) {
+    for (float aspect = 0.2; aspect < 3.0; aspect += 0.4)
+    {
+        for (float scan = 0.0; scan <= 1.0; scan += 0.5)
+        {
             rc = rc1080p;
             pl_rect2df_aspect_set(&rc, aspect, scan);
-            printf("aspect %.2f, panscan %.1f: {%f %f} -> {%f %f}\n",
-                   aspect, scan, rc.x0, rc.y0, rc.x1, rc.y1);
+            printf("aspect %.2f, panscan %.1f: {%f %f} -> {%f %f}\n", aspect, scan, rc.x0, rc.y0, rc.x1, rc.y1);
             REQUIRE_FEQ(pl_rect2df_aspect(&rc), aspect, 1e-6);
             REQUIRE_FEQ(pl_rect2df_midx(rc), pl_rect2df_midx(rc1080p), 1e-6);
             REQUIRE_FEQ(pl_rect2df_midy(rc), pl_rect2df_midy(rc1080p), 1e-6);
@@ -127,7 +133,7 @@ int main()
     REQUIRE_FEQ(pl_rect2df_midy(rc), pl_rect2df_midy(rc43), 1e-6);
     REQUIRE_FEQ(pl_rect_w(rc), pl_rect_w(rc43), 1e-6);
 
-    rc = (pl_rect2df) { 1920, 1080, 0, 0 };
+    rc = (pl_rect2df){1920, 1080, 0, 0};
     pl_rect2df_offset(&rc, 50, 100);
     REQUIRE_FEQ(rc.x0, 1870, 1e-6);
     REQUIRE_FEQ(rc.x1, -50, 1e-6);

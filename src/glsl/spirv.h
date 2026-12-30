@@ -20,7 +20,8 @@
 #include "log.h"
 #include "utils.h"
 
-typedef const struct pl_spirv_t {
+typedef const struct pl_spirv_t
+{
     const struct spirv_compiler *impl;
     pl_log log;
 
@@ -37,12 +38,11 @@ pl_spirv pl_spirv_create(pl_log log, struct pl_spirv_version spirv_ver);
 void pl_spirv_destroy(pl_spirv *spirv);
 
 // Compile GLSL to SPIR-V. Returns {0} on failure.
-pl_str pl_spirv_compile_glsl(pl_spirv spirv, void *alloc,
-                             struct pl_glsl_version glsl_ver,
-                             enum glsl_shader_stage stage,
+pl_str pl_spirv_compile_glsl(pl_spirv spirv, void *alloc, struct pl_glsl_version glsl_ver, enum glsl_shader_stage stage,
                              const char *shader);
 
-struct spirv_compiler {
+struct spirv_compiler
+{
     const char *name;
     void (*destroy)(pl_spirv spirv);
     __typeof__(pl_spirv_create) *create;

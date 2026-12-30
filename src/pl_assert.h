@@ -17,20 +17,21 @@
 
 #pragma once
 
-#include <stdio.h>
 #include <assert.h>
+#include <stdio.h>
 
 #ifndef NDEBUG
-# define pl_assert assert
+#define pl_assert assert
 #else
-# define pl_assert(expr)                                        \
-  do {                                                          \
-      if (!(expr)) {                                            \
-          fprintf(stderr, "Assertion failed: %s in %s:%d\n",    \
-                  #expr, __FILE__, __LINE__);                   \
-          abort();                                              \
-      }                                                         \
-  } while (0)
+#define pl_assert(expr)                                                                    \
+    do                                                                                     \
+    {                                                                                      \
+        if (!(expr))                                                                       \
+        {                                                                                  \
+            fprintf(stderr, "Assertion failed: %s in %s:%d\n", #expr, __FILE__, __LINE__); \
+            abort();                                                                       \
+        }                                                                                  \
+    } while (0)
 #endif
 
 // In C11, static asserts must have a string message

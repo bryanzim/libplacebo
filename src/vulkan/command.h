@@ -16,6 +16,7 @@
  */
 
 #pragma once
+
 #include "common.h"
 
 // Since lots of vulkan operations need to be done lazily once the affected
@@ -23,13 +24,15 @@
 // In practice, these are only checked and run when submitting new commands, so
 // the actual execution may be delayed by a frame.
 typedef void (*vk_cb)(void *priv, void *arg);
-#define VK_CB_FUNC(name) name ## _cb
-#define VK_CB_FUNC_DEF(name)                                                    \
-    static void VK_CB_FUNC(name)(void *priv, void *arg) {                       \
-        name(priv, arg);                                                        \
+#define VK_CB_FUNC(name) name##_cb
+#define VK_CB_FUNC_DEF(name)                            \
+    static void VK_CB_FUNC(name)(void *priv, void *arg) \
+    {                                                   \
+        name(priv, arg);                                \
     }
 
-struct vk_callback {
+struct vk_callback
+{
     vk_cb run;
     void *priv;
     void *arg;
@@ -37,14 +40,14 @@ struct vk_callback {
 
 // Associate a callback with the completion of all currently pending commands.
 // This will essentially run once the device is completely idle.
-void vk_dev_callback(struct vk_ctx *vk, vk_cb callback,
-                     const void *priv, const void *arg);
+void vk_dev_callback(struct vk_ctx *vk, vk_cb callback, const void *priv, const void *arg);
 
 // Helper wrapper around command buffers that also track dependencies,
 // callbacks and synchronization primitives
 //
 // Thread-safety: Unsafe
-struct vk_cmd {
+struct vk_cmd
+{
     struct vk_cmdpool *pool; // pool it was allocated from
     pl_vulkan_sem sync;      // completion value, owned by the cmdpool
     VkQueue queue;           // the submission queue (for recording/pending)
@@ -64,8 +67,7 @@ struct vk_cmd {
 
 // Associate a callback with the completion of the current command. This
 // function will be run once the command completes, or shortly thereafter.
-void vk_cmd_callback(struct vk_cmd *cmd, vk_cb callback,
-                     const void *priv, const void *arg);
+void vk_cmd_callback(struct vk_cmd *cmd, vk_cb callback, const void *priv, const void *arg);
 
 // Associate a raw dependency for the current command. This semaphore must
 // signal by the corresponding stage before the command may execute.
@@ -79,15 +81,17 @@ void vk_cmd_sig(struct vk_cmd *cmd, VkPipelineStageFlags2 stage, pl_vulkan_sem s
 void vk_cmd_barrier(struct vk_cmd *cmd, const VkDependencyInfo *info);
 
 // Synchronization scope
-struct vk_sync_scope {
-    pl_vulkan_sem sync;         // semaphore of last access
-    VkQueue queue;              // source queue of last access
-    VkPipelineStageFlags2 stage;// stage bitmask of last access
-    VkAccessFlags2 access;      // access type bitmask
+struct vk_sync_scope
+{
+    pl_vulkan_sem sync;          // semaphore of last access
+    VkQueue queue;               // source queue of last access
+    VkPipelineStageFlags2 stage; // stage bitmask of last access
+    VkAccessFlags2 access;       // access type bitmask
 };
 
 // Synchronization primitive
-struct vk_sem {
+struct vk_sem
+{
     struct vk_sync_scope read, write;
 };
 
@@ -96,12 +100,12 @@ struct vk_sem {
 //
 // Returns a struct describing the previous access to a resource. A pipeline
 // barrier is only required if the previous access scope is nonzero.
-struct vk_sync_scope vk_sem_barrier(struct vk_cmd *cmd, struct vk_sem *sem,
-                                    VkPipelineStageFlags2 stage,
+struct vk_sync_scope vk_sem_barrier(struct vk_cmd *cmd, struct vk_sem *sem, VkPipelineStageFlags2 stage,
                                     VkAccessFlags2 access, bool is_trans);
 
 // Command pool / queue family hybrid abstraction
-struct vk_cmdpool {
+struct vk_cmdpool
+{
     struct vk_ctx *vk;
     VkQueueFamilyProperties props;
     VkDeviceQueueCreateFlags flags;
@@ -118,8 +122,7 @@ struct vk_cmdpool {
 
 // Set up a vk_cmdpool corresponding to a queue family. `qnum` may be less than
 // `props.queueCount`, to restrict the number of queues in this queue family.
-struct vk_cmdpool *vk_cmdpool_create(struct vk_ctx *vk, int qf, int qnum,
-                                     VkQueueFamilyProperties props,
+struct vk_cmdpool *vk_cmdpool_create(struct vk_ctx *vk, int qf, int qnum, VkQueueFamilyProperties props,
                                      VkDeviceQueueCreateFlags flags);
 
 void vk_cmdpool_destroy(struct vk_cmdpool *pool);

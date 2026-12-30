@@ -16,25 +16,28 @@
  */
 
 #include "formats.h"
+
 #include "gpu.h"
 
-static bool format_support(pl_gpu gpu, const struct d3d_format *fmt,
-                           UINT *sup, UINT *sup2)
+static bool format_support(pl_gpu gpu, const struct d3d_format *fmt, UINT *sup, UINT *sup2)
 {
     struct pl_gpu_d3d11 *p = PL_PRIV(gpu);
 
     // The Direct3D 11.0 debug layer will segfault if CheckFormatSupport is
     // called on a format it doesn't know about
     if (fmt->minor > p->minor)
+    {
         return false;
+    }
 
     HRESULT hr = ID3D11Device_CheckFormatSupport(p->dev, fmt->dxfmt, sup);
     if (FAILED(hr))
+    {
         return false;
+    }
 
-    D3D11_FEATURE_DATA_FORMAT_SUPPORT2 data = { .InFormat = fmt->dxfmt };
-    ID3D11Device_CheckFeatureSupport(p->dev, D3D11_FEATURE_FORMAT_SUPPORT2,
-                                     &data, sizeof(data));
+    D3D11_FEATURE_DATA_FORMAT_SUPPORT2 data = {.InFormat = fmt->dxfmt};
+    ID3D11Device_CheckFeatureSupport(p->dev, D3D11_FEATURE_FORMAT_SUPPORT2, &data, sizeof(data));
     *sup2 = data.OutFormatSupport2;
     return true;
 }

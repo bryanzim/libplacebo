@@ -18,8 +18,8 @@
 #pragma once
 
 #include "../common.h"
-#include "../log.h"
 #include "../gpu.h"
+#include "../log.h"
 #include "pl_thread.h"
 
 #include <libplacebo/opengl.h>
@@ -35,7 +35,8 @@
 typedef GladGLContext gl_funcs;
 
 // PL_PRIV(pl_opengl)
-struct gl_ctx {
+struct gl_ctx
+{
     pl_log log;
     struct pl_opengl_params params;
     bool is_debug;
@@ -50,13 +51,15 @@ struct gl_ctx {
     gl_funcs func;
 };
 
-struct gl_cb {
+struct gl_cb
+{
     void (*callback)(void *priv);
     void *priv;
     GLsync sync;
 };
 
-struct fbo_format {
+struct fbo_format
+{
     pl_fmt fmt;
     const struct gl_format *glfmt;
 };

@@ -1,0 +1,102 @@
+---
+description: C style for first-party sources
+globs: "**/*.{c,h}"
+alwaysApply: false
+---
+
+# C style
+
+Apply these rules to new and edited first-party C. Write C11 that compiles with GCC, Clang, and MSVC. Do not restyle third-party code under `3rdparty` or `demos/3rdparty`. Leave the contents of `#pragma GLSL` blocks and `GLSL()` macros alone, and do not run clang-format over `#pragma GLSL` blocks, because reflowing them breaks the build.
+
+- Initialize every local where it is declared. Initialize structs with designated initializers, `pl_vec2d size = { .x = 1, .y = 2 }`, and zero-initialize with `{ 0 }`.
+- Suffix unsigned indices, sizes, and unsigned constants by value: `U` through 4294967295, `ULL` above that. Do not suffix signed or character literals. Keep the `f` suffix on `float` literals, such as `0.5f`, so the expression stays `float`.
+- Define compile-time integer constants with an `enum` or `#define`, because a `const` variable is not a constant expression in C. Use `static const` for constant tables and other constant data.
+- Mark parameters and locals `const` when they are not modified. Mark pointer parameters `const T *` when the function does not modify what they point to. Do not change the signature of an existing public function to do this. Declare a local before any `goto` that would otherwise jump past its initializer.
+- Mark an internal function `PL_WARN_UNUSED_RESULT` when ignoring its result is a mistake. Skip `void` functions. In public headers, use such an attribute only through a macro that is empty for compilers without it, as `PL_DEPRECATED_IN` does.
+- Put `if`, `for`, `while`, `do`, and `else` bodies in `{}` blocks.
+- Avoid GNU C extensions, which MSVC rejects. Use the `PL_*` attribute macros from `src/common.h` in place of `__attribute__`, and plain `{ }` initializers in place of compound literals in static initializers. Do not put preprocessor directives inside macro arguments.
+- Use the `float` math functions for `float` values: `sinf`, `fabsf`, `sqrtf`.
+- Use `PL_ARRAY_SIZE` for the length of a fixed-size array in internal code. Pass a pointer together with its length when a function takes an array.
+- Use the fixed-width integer types and `size_t`: `uint32_t`, `int64_t`, `size_t`.
+- Mark an unused parameter or local `PL_UNUSED` in internal code and keep its name. Do not silence it with a `(void)` cast there. In public headers, keep the name and use a `(void)` cast.
+- Cast only when a conversion needs it, and use a C cast: `(size_t) index`. Do not cast the `void *` returned by an allocator in C-only code. Keep that cast in headers that are also compiled as C++.
+- Prefer preincrement and predecrement: `++index`, `--index`. Keep the postfix form when the previous value is the result, as in `path[depth++] = slot` or `return id++`.
+- Use `typedef` for type aliases.
+- Use `NULL` for null pointers. Do not use `0` or `nullptr`.
+- Parenthesize each operand of `&&` and `||` when that operand is a comparison or another compound expression: `(index > 0U) && (index < count)`.
+- Keep public headers under `src/include` valid C++ as well as C, except the C-only `*_internal.h` headers. Put their declarations between `PL_API_BEGIN` and `PL_API_END`, and avoid designated initializers and compound literals in their inline functions.
+- Group includes, with one blank line between groups, and sort each group lexicographically. An internal implementation file starts with `"common.h"`, or with its associated header when that header includes `"common.h"`, so the `PL_HAVE_*` macros are defined. The associated header comes next. Then other internal headers, then public `<libplacebo/...>` headers, then external non-OS headers, then OS headers, then C standard headers. Internal headers use quotes. Every other header uses angle brackets. Keep the existing order when an include depends on an earlier one or on a macro defined before it, as with `<initguid.h>`, `<windows.h>` before `<dbghelp.h>`, or `UNW_LOCAL_ONLY` before `<libunwind.h>`.
+- Keep every OS header in one guard chain: `#ifdef` for the first operating system and `#elif defined(...)` for each other operating system that has headers. Use `PL_HAVE_WIN32`, `PL_HAVE_APPLE`, and `PL_HAVE_UNIX` in internal code. Keep a feature guard such as `PL_HAVE_DBGHELP` when the include depends on one. Write `<windows.h>` in lowercase. Inside the Windows branch, include `<winsock2.h>` before `<windows.h>` when both are needed.
+
+```c
+#include "common.h"
+
+#include "widget.h"
+
+#include "other.h"
+#include "utility.h"
+
+#include <libplacebo/colorspace.h>
+#include <libplacebo/gpu.h>
+
+#include <vulkan/vulkan.h>
+
+#ifdef PL_HAVE_WIN32
+#include <winsock2.h>
+#include <windows.h>
+#elif defined(PL_HAVE_UNIX)
+#include <sys/socket.h>
+#endif
+
+#include <math.h>
+#include <string.h>
+```
+
+```c
+enum { MAX_NODES = 16 };
+
+static const float weights[2] = { 0.25f, 0.75f };
+
+struct node
+{
+    size_t size;
+    int value;
+};
+
+PL_WARN_UNUSED_RESULT
+static size_t node_size(const struct node *const node)
+{
+    return node->size;
+}
+
+static void consume(PL_UNUSED const int value)
+{
+}
+
+static void example(void *const destination, const void *const source, const size_t count, const int index)
+{
+    const struct node node = { .size = count, .value = index };
+    const size_t length = (size_t) index;
+    const int values[4] = { 1, 2, 3, 4 };
+    const struct node *next = NULL;
+    size_t total = 0U;
+    int path[MAX_NODES] = { 0 };
+    size_t depth = 0U;
+
+    if (length == 0U)
+    {
+        memcpy(destination, source, count);
+    }
+
+    for (size_t i = 0U; i < PL_ARRAY_SIZE(values); ++i)
+    {
+        ++total;
+    }
+    path[depth++] = (int) node_size(&node);
+    next = &node;
+    if ((length > 0U) && (length < count))
+    {
+        consume(path[0] + next->value + (int) total + (int) weights[0]);
+    }
+}
+```

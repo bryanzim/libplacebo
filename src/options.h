@@ -17,9 +17,9 @@
 
 #pragma once
 
-#include <libplacebo/options.h>
-
 #include "pl_string.h"
+
+#include <libplacebo/options.h>
 
 extern const struct pl_opt_t pl_color_repr_opts[];
 extern const struct pl_opt_t pl_color_space_opts[];
@@ -27,8 +27,7 @@ extern const struct pl_opt_t pl_input_opts[];
 extern const struct pl_opt_t pl_compositor_opts[];
 
 // Generalization of pl_options_set_str to arbitrary structs
-bool pl_options_set_str_ex(pl_log log, void *base, const struct pl_opt_t *list,
-                           pl_str key, pl_str value);
+bool pl_options_set_str_ex(pl_log log, void *base, const struct pl_opt_t *list, pl_str key, pl_str value);
 
 // Returns a pointer to the field backing `opt`, inside the struct `base`
 void *pl_opt_field(pl_opt opt, void *base);

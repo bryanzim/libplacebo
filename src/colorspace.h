@@ -29,30 +29,19 @@ static inline float pl_signal_black(float min, enum pl_hdr_scaling scaling)
 }
 
 // Common constants for SMPTE ST.2084 (PQ)
-static const float PQ_M1 = 2610./4096 * 1./4,
-                   PQ_M2 = 2523./4096 * 128,
-                   PQ_C1 = 3424./4096,
-                   PQ_C2 = 2413./4096 * 32,
-                   PQ_C3 = 2392./4096 * 32;
+static const float PQ_M1 = 2610. / 4096 * 1. / 4, PQ_M2 = 2523. / 4096 * 128, PQ_C1 = 3424. / 4096,
+                   PQ_C2 = 2413. / 4096 * 32, PQ_C3 = 2392. / 4096 * 32;
 
 // Common constants for ARIB STD-B67 (HLG)
-static const float HLG_A = 0.17883277,
-                   HLG_B = 0.28466892,
-                   HLG_C = 0.55991072952956202,
+static const float HLG_A = 0.17883277, HLG_B = 0.28466892, HLG_C = 0.55991072952956202,
                    HLG_REF = 1000.0 / PL_COLOR_SDR_WHITE;
 
 // Common constants for Panasonic V-Log
-static const float VLOG_B = 0.00873,
-                   VLOG_C = 0.241514,
-                   VLOG_D = 0.598206;
+static const float VLOG_B = 0.00873, VLOG_C = 0.241514, VLOG_D = 0.598206;
 
 // Common constants for Sony S-Log
-static const float SLOG_A = 0.432699,
-                   SLOG_B = 0.037584,
-                   SLOG_C = 0.616596 + 0.03,
-                   SLOG_P = 3.53881278538813,
-                   SLOG_Q = 0.030001222851889303,
-                   SLOG_K2 = 155.0 / 219.0;
+static const float SLOG_A = 0.432699, SLOG_B = 0.037584, SLOG_C = 0.616596 + 0.03, SLOG_P = 3.53881278538813,
+                   SLOG_Q = 0.030001222851889303, SLOG_K2 = 155.0 / 219.0;
 
 // Factor from a texture sample to the integer code it holds, and the depth of
 // that code. Normalizes `repr->bits` like pl_color_repr_normalize().
