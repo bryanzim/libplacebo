@@ -1460,13 +1460,13 @@ static void apply_chromatic_adaptation(struct pl_cie_xy src, struct pl_cie_xy de
         tmp.m[i][i] = C[i][1] / C[i][0];
     }
 
-    pl_matrix3x3_mUL(&tmp, &m_cat16);
+    pl_matrix3x3_mul(&tmp, &m_cat16);
 
     // M := M * Ma^-1 * tmp
     pl_matrix3x3 ma_inv = m_cat16;
     pl_matrix3x3_invert(&ma_inv);
-    pl_matrix3x3_mUL(mat, &ma_inv);
-    pl_matrix3x3_mUL(mat, &tmp);
+    pl_matrix3x3_mul(mat, &ma_inv);
+    pl_matrix3x3_mul(mat, &tmp);
 }
 
 pl_matrix3x3 pl_get_adaptation_matrix(struct pl_cie_xy src, struct pl_cie_xy dst)
@@ -1480,7 +1480,7 @@ pl_matrix3x3 pl_get_adaptation_matrix(struct pl_cie_xy src, struct pl_cie_xy dst
     pl_matrix3x3_invert(&xyz2rgb);
 
     apply_chromatic_adaptation(src, dst, &xyz2rgb);
-    pl_matrix3x3_mUL(&xyz2rgb, &rgb2xyz);
+    pl_matrix3x3_mul(&xyz2rgb, &rgb2xyz);
     return xyz2rgb;
 }
 
@@ -1500,14 +1500,14 @@ pl_matrix3x3 pl_ipt_rgb2lms(const struct pl_raw_primaries *prim)
         {c, c, 1 - 2 * c},
     }};
 
-    pl_matrix3x3_mUL(&m, &hpe);
+    pl_matrix3x3_mul(&m, &hpe);
 
     // Apply chromatic adaptation to D65 if the input white point differs
     static const struct pl_cie_xy d65 = CIE_D65;
     apply_chromatic_adaptation(prim->white, d65, &m);
 
     const pl_matrix3x3 rgb2xyz = pl_get_rgb2xyz_matrix(prim);
-    pl_matrix3x3_mUL(&m, &rgb2xyz);
+    pl_matrix3x3_mul(&m, &rgb2xyz);
     return m;
 }
 
@@ -1547,7 +1547,7 @@ pl_matrix3x3 pl_get_cone_matrix(const struct pl_cone_params *params, const struc
     // LMS<-RGB := LMS<-XYZ * XYZ<-RGB
     pl_matrix3x3 rgb2lms = m_cat16;
     pl_matrix3x3 rgb2xyz = pl_get_rgb2xyz_matrix(prim);
-    pl_matrix3x3_mUL(&rgb2lms, &rgb2xyz);
+    pl_matrix3x3_mul(&rgb2lms, &rgb2xyz);
 
     // LMS versions of the two opposing primaries, plus neutral
     float lms_r[3] = {1.0, 0.0, 0.0}, lms_b[3] = {0.0, 0.0, 1.0}, lms_w[3] = {1.0, 1.0, 1.0};
@@ -1665,8 +1665,8 @@ pl_matrix3x3 pl_get_cone_matrix(const struct pl_cone_params *params, const struc
     // out := RGB<-LMS * distort * LMS<-RGB
     pl_matrix3x3 out = rgb2lms;
     pl_matrix3x3_invert(&out);
-    pl_matrix3x3_mUL(&out, &distort);
-    pl_matrix3x3_mUL(&out, &rgb2lms);
+    pl_matrix3x3_mul(&out, &distort);
+    pl_matrix3x3_mul(&out, &rgb2lms);
 
     return out;
 }
@@ -1697,7 +1697,7 @@ pl_matrix3x3 pl_get_color_mapping_matrix(const struct pl_raw_primaries *src, con
 
     // XYZs<-RGBs
     pl_matrix3x3 rgb2xyz_s = pl_get_rgb2xyz_matrix(src);
-    pl_matrix3x3_mUL(&xyz2rgb_d, &rgb2xyz_s);
+    pl_matrix3x3_mul(&xyz2rgb_d, &rgb2xyz_s);
     return xyz2rgb_d;
 }
 
@@ -1938,8 +1938,8 @@ pl_transform3x3 pl_color_repr_decode_ex(struct pl_color_repr *repr, const struct
             pl_matrix3x3_invert(&rgb2yuv);
             apply_hue_sat(&yuv2rgb, params);
             // M := RGB<-YUV * YUV<-RGB * M
-            pl_matrix3x3_rmUL(&rgb2yuv, &m);
-            pl_matrix3x3_rmUL(&yuv2rgb, &m);
+            pl_matrix3x3_rmul(&rgb2yuv, &m);
+            pl_matrix3x3_rmul(&yuv2rgb, &m);
         }
     }
 
@@ -1949,7 +1949,7 @@ pl_transform3x3 pl_color_repr_decode_ex(struct pl_color_repr *repr, const struct
         struct pl_cie_xy src = pl_white_from_temp(6500);
         struct pl_cie_xy dst = pl_white_from_temp(6500 + 3500 * params->temperature);
         pl_matrix3x3 adapt = pl_get_adaptation_matrix(src, dst);
-        pl_matrix3x3_rmUL(&adapt, &m);
+        pl_matrix3x3_rmul(&adapt, &m);
     }
 
     pl_transform3x3 out = {.mat = m};

@@ -1060,7 +1060,7 @@ static void draw_overlays(struct pass_state *pass, pl_tex fbo, int comps, const 
             {
                 continue;
             }
-            pl_transform2x2_rmUL(&src_to_dst, &tf);
+            pl_transform2x2_rmul(&src_to_dst, &tf);
             break;
         case PL_OVERLAY_COORDS_DST_CROP:
             tf.c[0] = dst_crop.x0;
@@ -1073,7 +1073,7 @@ static void draw_overlays(struct pass_state *pass, pl_tex fbo, int comps, const 
 
         if (output_shift)
         {
-            pl_transform2x2_rmUL(output_shift, &tf);
+            pl_transform2x2_rmul(output_shift, &tf);
         }
 
         // Construct vertex/index buffers

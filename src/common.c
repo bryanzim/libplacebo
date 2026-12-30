@@ -179,7 +179,7 @@ void pl_matrix3x3_invert(pl_matrix3x3 *mat)
     mat->m[2][2] = det * a22;
 }
 
-void pl_matrix3x3_mUL(pl_matrix3x3 *a, const pl_matrix3x3 *b)
+void pl_matrix3x3_mul(pl_matrix3x3 *a, const pl_matrix3x3 *b)
 {
     float a00 = a->m[0][0], a01 = a->m[0][1], a02 = a->m[0][2], a10 = a->m[1][0], a11 = a->m[1][1], a12 = a->m[1][2],
           a20 = a->m[2][0], a21 = a->m[2][1], a22 = a->m[2][2];
@@ -192,10 +192,10 @@ void pl_matrix3x3_mUL(pl_matrix3x3 *a, const pl_matrix3x3 *b)
     }
 }
 
-void pl_matrix3x3_rmUL(const pl_matrix3x3 *a, pl_matrix3x3 *b)
+void pl_matrix3x3_rmul(const pl_matrix3x3 *a, pl_matrix3x3 *b)
 {
     pl_matrix3x3 m = *a;
-    pl_matrix3x3_mUL(&m, b);
+    pl_matrix3x3_mul(&m, b);
     *b = m;
 }
 
@@ -308,7 +308,7 @@ void pl_matrix2x2_apply_rc(const pl_matrix2x2 *mat, pl_rect2df *rc)
     rc->y1 = mat->m[1][0] * x1 + mat->m[1][1] * y1;
 }
 
-void pl_matrix2x2_mUL(pl_matrix2x2 *a, const pl_matrix2x2 *b)
+void pl_matrix2x2_mul(pl_matrix2x2 *a, const pl_matrix2x2 *b)
 {
     float a00 = a->m[0][0], a01 = a->m[0][1], a10 = a->m[1][0], a11 = a->m[1][1];
 
@@ -319,10 +319,10 @@ void pl_matrix2x2_mUL(pl_matrix2x2 *a, const pl_matrix2x2 *b)
     }
 }
 
-void pl_matrix2x2_rmUL(const pl_matrix2x2 *a, pl_matrix2x2 *b)
+void pl_matrix2x2_rmul(const pl_matrix2x2 *a, pl_matrix2x2 *b)
 {
     pl_matrix2x2 m = *a;
-    pl_matrix2x2_mUL(&m, b);
+    pl_matrix2x2_mul(&m, b);
     *b = m;
 }
 
@@ -383,18 +383,18 @@ void pl_transform2x2_apply_rc(const pl_transform2x2 *t, pl_rect2df *rc)
     rc->y1 += t->c[1];
 }
 
-void pl_transform2x2_mUL(pl_transform2x2 *a, const pl_transform2x2 *b)
+void pl_transform2x2_mul(pl_transform2x2 *a, const pl_transform2x2 *b)
 {
     float c[2] = {b->c[0], b->c[1]};
     pl_transform2x2_apply(a, c);
     memcpy(a->c, c, sizeof(c));
-    pl_matrix2x2_mUL(&a->mat, &b->mat);
+    pl_matrix2x2_mul(&a->mat, &b->mat);
 }
 
-void pl_transform2x2_rmUL(const pl_transform2x2 *a, pl_transform2x2 *b)
+void pl_transform2x2_rmul(const pl_transform2x2 *a, pl_transform2x2 *b)
 {
     pl_transform2x2_apply(a, b->c);
-    pl_matrix2x2_rmUL(&a->mat, &b->mat);
+    pl_matrix2x2_rmul(&a->mat, &b->mat);
 }
 
 void pl_transform2x2_scale(pl_transform2x2 *t, float scale)

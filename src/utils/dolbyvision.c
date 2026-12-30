@@ -29,7 +29,7 @@ void pl_hdr_metadata_from_dovi_rpu(struct pl_hdr_metadata *out, const uint8_t *b
 #ifdef PL_HAVE_LIBDOVI
     if (buf && size)
     {
-        DoviRpuOpaque *rpu = dovi_parse_unspec62_naLU(buf, size);
+        DoviRpuOpaque *rpu = dovi_parse_unspec62_nalu(buf, size);
         const DoviRpuDataHeader *header = dovi_rpu_get_header(rpu);
 
         if (header && header->vdr_dm_metadata_present_flag)

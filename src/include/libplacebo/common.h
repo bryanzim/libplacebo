@@ -123,11 +123,11 @@ PL_API void pl_matrix3x3_invert(pl_matrix3x3 *mat);
 
 // Composes/multiplies two matrices. Multiples B into A, i.e.
 // A := A * B
-PL_API void pl_matrix3x3_mUL(pl_matrix3x3 *a, const pl_matrix3x3 *b);
+PL_API void pl_matrix3x3_mul(pl_matrix3x3 *a, const pl_matrix3x3 *b);
 
 // Flipped version of `pl_matrix3x3_mul`.
 // B := A * B
-PL_API void pl_matrix3x3_rmUL(const pl_matrix3x3 *a, pl_matrix3x3 *b);
+PL_API void pl_matrix3x3_rmul(const pl_matrix3x3 *a, pl_matrix3x3 *b);
 
 // Represents an affine transformation, which is basically a 3x3 matrix
 // together with a column vector to add onto the output.
@@ -168,8 +168,8 @@ PL_API void pl_matrix2x2_apply(const pl_matrix2x2 *mat, float vec[2]);
 PL_API void pl_matrix2x2_apply_v(const pl_matrix2x2 *mat, pl_vec2df *v);
 PL_API void pl_matrix2x2_apply_rc(const pl_matrix2x2 *mat, pl_rect2df *rc);
 
-PL_API void pl_matrix2x2_mUL(pl_matrix2x2 *a, const pl_matrix2x2 *b);
-PL_API void pl_matrix2x2_rmUL(const pl_matrix2x2 *a, pl_matrix2x2 *b);
+PL_API void pl_matrix2x2_mul(pl_matrix2x2 *a, const pl_matrix2x2 *b);
+PL_API void pl_matrix2x2_rmul(const pl_matrix2x2 *a, pl_matrix2x2 *b);
 
 PL_API void pl_matrix2x2_scale(pl_matrix2x2 *mat, float scale);
 PL_API void pl_matrix2x2_invert(pl_matrix2x2 *mat);
@@ -186,8 +186,8 @@ PL_API void pl_transform2x2_apply(const pl_transform2x2 *t, float vec[2]);
 PL_API void pl_transform2x2_apply_v(const pl_transform2x2 *t, pl_vec2df *v);
 PL_API void pl_transform2x2_apply_rc(const pl_transform2x2 *t, pl_rect2df *rc);
 
-PL_API void pl_transform2x2_mUL(pl_transform2x2 *a, const pl_transform2x2 *b);
-PL_API void pl_transform2x2_rmUL(const pl_transform2x2 *a, pl_transform2x2 *b);
+PL_API void pl_transform2x2_mul(pl_transform2x2 *a, const pl_transform2x2 *b);
+PL_API void pl_transform2x2_rmul(const pl_transform2x2 *a, pl_transform2x2 *b);
 
 PL_API void pl_transform2x2_scale(pl_transform2x2 *t, float scale);
 PL_API void pl_transform2x2_invert(pl_transform2x2 *t);

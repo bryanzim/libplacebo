@@ -534,7 +534,7 @@ bool sh_error_diffusion(pl_shader sh, const struct pl_error_diffusion_params *pa
     // The bitshift position for R and G component.
     const int bitshift_r = 24, bitshift_g = 12;
     // The multiplier we use to map [-0.5, 0.5] to [-127, 127].
-    const int uint8_mUL = 127 * 2;
+    const int uint8_mul = 127 * 2;
 
     GLSL(// Add the error previously propagated into current pixel, and clear
          // it in the ring buffer.
@@ -551,9 +551,9 @@ bool sh_error_diffusion(pl_shader sh, const struct pl_error_diffusion_params *pa
          "vec3 err_divided = (pix - dithered) * %d.0 / %d.0;                    \n"
          "ivec3 tmp;                                                            \n",
          (128U << bitshift_r) | (128U << bitshift_g) | 128U,
-         dither_quant, bitshift_r, bitshift_g, uint8_mUL,
+         dither_quant, bitshift_r, bitshift_g, uint8_mul,
          out_img, dither_quant,
-         uint8_mUL, kernel->divisor);
+         uint8_mul, kernel->divisor);
 
     // Group error propagation with same weight factor together, in order to
     // reduce the number of annoying error encoding.

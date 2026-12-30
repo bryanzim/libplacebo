@@ -593,7 +593,7 @@ void pl_shader_decode_color_ex(pl_shader sh, const struct pl_color_decode_args *
             {0.017360633500538487, -0.047244531564539943, 1.0298894699757705},
         }};
 
-        pl_matrix3x3_mUL(&dovi_lms2rgb, &repr->dovi->linear);
+        pl_matrix3x3_mul(&dovi_lms2rgb, &repr->dovi->linear);
         ident_t mat = sh_var(sh, (struct pl_shader_var){
                                      .var = pl_var_mat3("lms2rgb"),
                                      .data = PL_TRANSPOSE_3X3(dovi_lms2rgb.m),
@@ -2328,8 +2328,8 @@ void pl_shader_color_map_ex(pl_shader sh, const struct pl_color_map_params *para
         const pl_matrix3x3 lms2src = pl_ipt_lms2rgb(&gamut.input_gamut);
         const pl_matrix3x3 dst2lms = pl_ipt_rgb2lms(&gamut.output_gamut);
         sh_describe(sh, "gamut map (saturation)");
-        pl_matrix3x3_mUL(&lms2rgb, &dst2lms);
-        pl_matrix3x3_mUL(&lms2rgb, &lms2src);
+        pl_matrix3x3_mul(&lms2rgb, &dst2lms);
+        pl_matrix3x3_mul(&lms2rgb, &lms2src);
         need_gamut_map = false;
     }
 
@@ -2339,7 +2339,7 @@ void pl_shader_color_map_ex(pl_shader sh, const struct pl_color_map_params *para
         if (src.primaries != dst.primaries)
         {
             sh_describe(sh, "colorspace conversion");
-            pl_matrix3x3_mUL(&lms2rgb, &rgb2lms);
+            pl_matrix3x3_mul(&lms2rgb, &rgb2lms);
             GLSL("color.rgb = "$" * color.rgb; \n", SH_MAT3(lms2rgb));
         }
         goto done;

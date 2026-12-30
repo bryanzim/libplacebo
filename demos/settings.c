@@ -701,7 +701,7 @@ void update_settings(struct plplay *p, const struct pl_frame *target)
             nk_property_float(nk, "Rotate (°)", -200, &angle, 200, -5, -0.2);
             float angle_delta = (angle - angle_ref) * M_PI / 180;
             const pl_matrix2x2 rot = pl_matrix2x2_rotation(angle_delta);
-            pl_matrix2x2_rmUL(&rot, &tf->mat);
+            pl_matrix2x2_rmul(&rot, &tf->mat);
 
             bool flip_ox = nk_button_label(nk, "Flip output X");
             bool flip_oy = nk_button_label(nk, "Flip output Y");

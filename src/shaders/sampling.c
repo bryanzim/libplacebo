@@ -1235,8 +1235,8 @@ void pl_shader_distort(pl_shader sh, pl_tex src_tex, int out_w, int out_h, const
     };
 
     struct pl_transform2x2 transform = params->transform;
-    pl_transform2x2_mUL(&transform, &tex2norm);
-    pl_transform2x2_rmUL(&norm2canvas, &transform);
+    pl_transform2x2_mul(&transform, &tex2norm);
+    pl_transform2x2_rmul(&norm2canvas, &transform);
 
     if (params->constrain)
     {
