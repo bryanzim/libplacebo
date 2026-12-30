@@ -46,7 +46,17 @@
 #define PL_PRINTF(fmt, va)
 #endif
 
+#if defined(_MSC_VER) && !defined(__clang__)
+#include "pl_msvc.h"
+#else
 #define PL_NOINLINE __attribute__((noinline))
+#define PL_UNUSED __attribute__((__unused__))
+#define PL_WARN_UNUSED_RESULT __attribute__((warn_unused_result))
+// Use PL_PACKED after `struct`, inside a PL_PACK_BEGIN/PL_PACK_END pair
+#define PL_PACKED __attribute__((__packed__))
+#define PL_PACK_BEGIN
+#define PL_PACK_END
+#endif
 
 #ifndef __has_attribute
 #define __has_attribute(x) 0

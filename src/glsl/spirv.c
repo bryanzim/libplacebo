@@ -27,11 +27,12 @@ static const struct spirv_compiler *compilers[] = {
 #ifdef PL_HAVE_GLSLANG
     &pl_spirv_glslang,
 #endif
+    NULL, // keeps the array non-empty when no compiler is enabled
 };
 
 pl_spirv pl_spirv_create(pl_log log, struct pl_spirv_version spirv_ver)
 {
-    for (int i = 0; i < PL_ARRAY_SIZE(compilers); i++) {
+    for (int i = 0; compilers[i]; i++) {
         pl_spirv spirv = compilers[i]->create(log, spirv_ver);
         if (!spirv)
             continue;

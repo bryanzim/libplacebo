@@ -1166,8 +1166,10 @@ error:
 
 void pl_pass_run_vbo(pl_gpu gpu, const struct pl_pass_run_params *params)
 {
-    if (!params->vertex_data && !params->index_data)
-        return pl_pass_run(gpu, params);
+    if (!params->vertex_data && !params->index_data) {
+        pl_pass_run(gpu, params);
+        return;
+    }
 
     struct pl_pass_run_params newparams = *params;
     pl_buf vert = NULL, index = NULL;

@@ -6,18 +6,19 @@ alwaysApply: false
 
 # C style
 
-Apply these rules to new and edited first-party C. Write C11. Do not restyle third-party code under `3rdparty` or `demos/3rdparty`. Leave the contents of `#pragma GLSL` blocks and `GLSL()` macros alone, and do not run clang-format over `#pragma GLSL` blocks, because reflowing them breaks the build.
+Apply these rules to new and edited first-party C. Write C11 that compiles with GCC, Clang, and MSVC. Do not restyle third-party code under `3rdparty` or `demos/3rdparty`. Leave the contents of `#pragma GLSL` blocks and `GLSL()` macros alone, and do not run clang-format over `#pragma GLSL` blocks, because reflowing them breaks the build.
 
 - Initialize every local where it is declared. Initialize structs with designated initializers, `pl_vec2d size = { .x = 1, .y = 2 }`, and zero-initialize with `{ 0 }`.
 - Suffix unsigned indices, sizes, and unsigned constants by value: `U` through 4294967295, `ULL` above that. Do not suffix signed or character literals. Keep the `f` suffix on `float` literals, such as `0.5f`, so the expression stays `float`.
 - Define compile-time integer constants with an `enum` or `#define`, because a `const` variable is not a constant expression in C. Use `static const` for constant tables and other constant data.
 - Mark parameters and locals `const` when they are not modified. Mark pointer parameters `const T *` when the function does not modify what they point to. Do not change the signature of an existing public function to do this. Declare a local before any `goto` that would otherwise jump past its initializer.
-- Mark an internal function `__attribute__((warn_unused_result))` when ignoring its result is a mistake. Skip `void` functions. In public headers, use such an attribute only through a macro that is empty for compilers without it, as `PL_DEPRECATED_IN` does.
+- Mark an internal function `PL_WARN_UNUSED_RESULT` when ignoring its result is a mistake. Skip `void` functions. In public headers, use such an attribute only through a macro that is empty for compilers without it, as `PL_DEPRECATED_IN` does.
 - Put `if`, `for`, `while`, `do`, and `else` bodies in `{}` blocks.
+- Avoid GNU C extensions, which MSVC rejects. Use the `PL_*` attribute macros from `src/common.h` in place of `__attribute__`, and plain `{ }` initializers in place of compound literals in static initializers. Do not put preprocessor directives inside macro arguments.
 - Use the `float` math functions for `float` values: `sinf`, `fabsf`, `sqrtf`.
 - Use `PL_ARRAY_SIZE` for the length of a fixed-size array in internal code. Pass a pointer together with its length when a function takes an array.
 - Use the fixed-width integer types and `size_t`: `uint32_t`, `int64_t`, `size_t`.
-- Mark an unused parameter or local `__attribute__((unused))` in internal code and keep its name. Do not silence it with a `(void)` cast there. In public headers, keep the name and use a `(void)` cast.
+- Mark an unused parameter or local `PL_UNUSED` in internal code and keep its name. Do not silence it with a `(void)` cast there. In public headers, keep the name and use a `(void)` cast.
 - Cast only when a conversion needs it, and use a C cast: `(size_t) index`. Do not cast the `void *` returned by an allocator in C-only code. Keep that cast in headers that are also compiled as C++.
 - Prefer preincrement and predecrement: `++index`, `--index`. Keep the postfix form when the previous value is the result, as in `path[depth++] = slot` or `return id++`.
 - Use `typedef` for type aliases.
@@ -62,13 +63,13 @@ struct node
     int value;
 };
 
-__attribute__((warn_unused_result))
+PL_WARN_UNUSED_RESULT
 static size_t node_size(const struct node *const node)
 {
     return node->size;
 }
 
-static void consume(__attribute__((unused)) const int value)
+static void consume(PL_UNUSED const int value)
 {
 }
 

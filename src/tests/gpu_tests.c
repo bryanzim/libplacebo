@@ -326,7 +326,7 @@ static void pl_planar_tests(pl_gpu gpu)
     printf("pl_planar_tests:\n");
     REQUIRE_CMP(fmt->num_planes, ==, 3, "d");
 
-    const int width = 64, height = 32;
+    enum { width = 64, height = 32 };
     pl_tex tex = pl_tex_create(gpu, pl_tex_params(
         .w              = width,
         .h              = height,

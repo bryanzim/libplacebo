@@ -193,15 +193,18 @@ int main()
         if (!eglMakeCurrent(dpy, surf, surf, egl))
             goto error;
 
+#ifdef CI_ALLOW_SW
+        const bool allow_software = true;
+#else
+        const bool allow_software = false;
+#endif
         pl_opengl gl = pl_opengl_create(log, pl_opengl_params(
             .get_proc_addr = (pl_voidfunc_t (*)(const char *)) eglGetProcAddress,
             .max_glsl_version = egl_vers[i].glsl_ver,
             .debug = true,
             .egl_display = dpy,
             .egl_context = egl,
-#ifdef CI_ALLOW_SW
-            .allow_software = true,
-#endif
+            .allow_software = allow_software,
         ));
         if (!gl)
             goto next;

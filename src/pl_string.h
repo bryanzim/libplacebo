@@ -29,20 +29,26 @@ typedef struct pl_str {
 // For formatting with "%.*s"
 #define PL_STR_FMT(str) (int)((str).len), ((str).buf ? (char *)((str).buf) : "")
 
+#ifdef __cplusplus
+#define PL_STR_INIT pl_str
+#else
+#define PL_STR_INIT (pl_str)
+#endif
+
 static inline pl_str pl_str0(const char *str)
 {
-    return (pl_str) {
+    return PL_STR_INIT {
         .buf = (uint8_t *) str,
         .len = str ? strlen(str) : 0,
     };
 }
 
-// Macro version of pl_str0, for constants
-#define PL_STR0(str) ((pl_str) { (uint8_t *) (str), (str) ? strlen(str) : 0 })
+// Macro version of pl_str0, for initializing constants from string literals
+#define PL_STR0(str) { (uint8_t *) ("" str ""), sizeof("" str "") - 1 }
 
 static inline pl_str pl_strdup(void *alloc, pl_str str)
 {
-    return (pl_str) {
+    return PL_STR_INIT {
         .buf = (uint8_t *) (str.len ? pl_memdup(alloc, str.buf, str.len) : NULL),
         .len = str.len,
     };
@@ -137,7 +143,7 @@ static inline pl_str pl_str_take(pl_str str, size_t len)
 static inline pl_str pl_str_drop(pl_str str, size_t len)
 {
     if (len >= str.len)
-        return (pl_str) { .buf = NULL, .len = 0 };
+        return PL_STR_INIT { .buf = NULL, .len = 0 };
 
     str.buf += len;
     str.len -= len;

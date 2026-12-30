@@ -203,7 +203,7 @@ static inline uintptr_t get_prev_inst_pc(uintptr_t pc) {
   // so we return (pc-2) in that case in order to be safe.
   // For A32 mode we return (pc-4) because all instructions are 32 bit long.
   return (pc - 3) & (~1);
-#elif defined(__x86_64__) || defined(__i386__)
+#elif defined(__x86_64__) || defined(__i386__) || defined(_M_X64) || defined(_M_IX86)
   return pc - 1;
 #else
   return pc - 4;

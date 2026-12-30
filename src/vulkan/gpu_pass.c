@@ -631,11 +631,6 @@ error:
     return pass;
 }
 
-static const VkPipelineStageFlags2 shaderStages[] = {
-    [PL_PASS_RASTER]  = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
-    [PL_PASS_COMPUTE] = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-};
-
 static void vk_update_descriptor(pl_gpu gpu, struct vk_cmd *cmd, pl_pass pass,
                                  struct pl_desc_binding db,
                                  VkDescriptorSet ds, int idx)
@@ -653,7 +648,13 @@ static void vk_update_descriptor(pl_gpu gpu, struct vk_cmd *cmd, pl_pass pass,
         .descriptorType = dsType[desc->type],
     };
 
-    static const VkAccessFlags2 storageAccess[PL_DESC_ACCESS_COUNT] = {
+    // Not static: the 64-bit Vulkan flags are not constant expressions in C
+    const VkPipelineStageFlags2 shaderStages[] = {
+        [PL_PASS_RASTER]  = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT,
+        [PL_PASS_COMPUTE] = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
+    };
+
+    const VkAccessFlags2 storageAccess[PL_DESC_ACCESS_COUNT] = {
         [PL_DESC_ACCESS_READONLY]   = VK_ACCESS_2_SHADER_STORAGE_READ_BIT,
         [PL_DESC_ACCESS_WRITEONLY]  = VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT,
         [PL_DESC_ACCESS_READWRITE]  = VK_ACCESS_2_SHADER_STORAGE_READ_BIT |
@@ -806,8 +807,10 @@ void vk_pass_run(pl_gpu gpu, const struct pl_pass_run_params *params)
     pl_pass pass = params->pass;
     struct pl_pass_vk *pass_vk = PL_PRIV(pass);
 
-    if (params->vertex_data || params->index_data)
-        return pl_pass_run_vbo(gpu, params);
+    if (params->vertex_data || params->index_data) {
+        pl_pass_run_vbo(gpu, params);
+        return;
+    }
 
     // Check if we need to re-specialize this pipeline
     if (need_respec(pass, params)) {

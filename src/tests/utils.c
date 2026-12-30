@@ -158,8 +158,8 @@ int main()
 
     for (const struct pl_named_var *nvar = pl_var_glsl_types; nvar->glsl_name; nvar++) {
         struct pl_var var = nvar->var;
-        REQUIRE_CMP(nvar->glsl_name, ==, pl_var_glsl_type_name(var), "s");
+        REQUIRE_STREQ(nvar->glsl_name, pl_var_glsl_type_name(var));
         var.dim_a = 100;
-        REQUIRE_CMP(nvar->glsl_name, ==, pl_var_glsl_type_name(var), "s");
+        REQUIRE_STREQ(nvar->glsl_name, pl_var_glsl_type_name(var));
     }
 }

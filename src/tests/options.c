@@ -83,15 +83,16 @@ int main()
     REQUIRE_STREQ(pl_options_save(test), pl_options_save(test2));
     pl_options_free(&test2);
 
-    // Test custom scalers
-    pl_options_reset(test, pl_render_params(
-        .upscaler = &(struct pl_filter_config) {
-            .kernel = &pl_filter_function_jinc,
-            .window = &pl_filter_function_jinc,
-            .radius = 4.0,
-            .polar  = true,
-        },
-    ));
+    // Test custom scalers. Copy from static storage so that the padding bytes
+    // are zero for the bytewise comparison below.
+    struct pl_render_params jinc4_params = pl_render_fast_params;
+    jinc4_params.upscaler = &(struct pl_filter_config) {
+        .kernel = &pl_filter_function_jinc,
+        .window = &pl_filter_function_jinc,
+        .radius = 4.0,
+        .polar  = true,
+    };
+    pl_options_reset(test, &jinc4_params);
     const char *jinc4_opts = "upscaler=custom,upscaler_kernel=jinc,upscaler_window=jinc,upscaler_radius=4,upscaler_polar=yes";
     REQUIRE_STREQ(pl_options_save(test), jinc4_opts);
     struct pl_options_t jinc4_pre = *test;
