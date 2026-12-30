@@ -46,6 +46,8 @@ static inline const char *json_errstr(size_t error)
         return "unexpected trailing characters";
     case json_parse_error_recursion:
         return "nested too deeply";
+    case json_parse_error_unterminated_comment:
+        return "unterminated comment";
     default:
         return "unknown error";
     }
