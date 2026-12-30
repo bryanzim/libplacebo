@@ -276,6 +276,9 @@ you can run `ninja -Cbuild install`. Note that this is normally ill-advised
 except for developers who know what they're doing. Regular users should rely
 on distro packages.
 
+An alternative CMake build supports MSVC and Clang on Windows (x86 and x64).
+See [cmake/README.md](cmake/README.md).
+
 ### Dependencies
 
 In principle, libplacebo has no mandatory dependencies - only optional ones.
