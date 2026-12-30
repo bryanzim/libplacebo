@@ -15,9 +15,8 @@
  * License along with libplacebo.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "common.h"
+
 #include "colorspace.h"
 #include "filters.h"
 #include "hash.h"
@@ -26,6 +25,8 @@
 
 #include <libplacebo/renderer.h>
 #include <libplacebo/shaders/motion.h>
+
+#include <math.h>
 
 struct cached_frame
 {

@@ -19,6 +19,7 @@
 #define LIBPLACEBO_LOG_H_
 
 #include <libplacebo/config.h>
+
 #include <libplacebo/common.h>
 
 PL_API_BEGIN

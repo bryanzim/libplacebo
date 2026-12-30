@@ -15,11 +15,12 @@
  * License along with libplacebo.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <ctype.h>
-
 #include "common.h"
-#include "utils.h"
+
 #include "gpu.h"
+#include "utils.h"
+
+#include <ctype.h>
 
 const struct pl_opengl_params pl_opengl_default_params = {0};
 

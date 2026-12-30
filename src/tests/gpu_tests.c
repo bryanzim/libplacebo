@@ -1,12 +1,12 @@
 
 #include "gpu_tests.h"
+
 #include "shaders.h"
+#include "dispatch.h"
 
 #include <libplacebo/renderer.h>
 #include <libplacebo/utils/frame_queue.h>
 #include <libplacebo/utils/upload.h>
-
-#include "dispatch.h"
 
 // #define PRINT_OUTPUT
 

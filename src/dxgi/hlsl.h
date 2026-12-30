@@ -18,8 +18,8 @@
 #pragma once
 
 #include "../common.h"
-#include "../log.h"
 #include "../glsl/spirv.h"
+#include "../log.h"
 
 // Value of pl_hlsl_binding.binding for the constant buffer that holds
 // gl_NumWorkGroups as three uints, which the HLSL needs in place of the builtin

@@ -18,14 +18,14 @@
 #pragma once
 
 #include "common.h"
+
+#include "../glsl/spirv.h"
+#include "../gpu.h"
+#include "../pl_thread.h"
 #include "command.h"
 #include "formats.h"
 #include "malloc.h"
 #include "utils.h"
-
-#include "../gpu.h"
-#include "../glsl/spirv.h"
-#include "../pl_thread.h"
 
 pl_gpu pl_gpu_create_vk(struct vk_ctx *vk);
 

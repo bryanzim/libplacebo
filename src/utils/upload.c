@@ -15,9 +15,10 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "log.h"
 #include "common.h"
+
 #include "gpu.h"
+#include "log.h"
 
 #include <libplacebo/utils/upload.h>
 

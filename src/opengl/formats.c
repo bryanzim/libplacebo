@@ -15,9 +15,10 @@
  * License along with libplacebo.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "gpu.h"
 #include "common.h"
 #include "formats.h"
+
+#include "gpu.h"
 #include "utils.h"
 
 #ifdef PL_HAVE_UNIX

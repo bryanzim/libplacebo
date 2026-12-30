@@ -1,6 +1,7 @@
 
-#include "utils.h"
 #include "options.h"
+
+#include "utils.h"
 
 #include <libplacebo/compositor.h>
 #include <libplacebo/options.h>

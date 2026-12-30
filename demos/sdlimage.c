@@ -4,14 +4,16 @@
  * License: CC0 / Public Domain
  */
 
-#include <SDL_image.h>
-
 #include "common.h"
+
 #include "window.h"
 
 #include <libplacebo/renderer.h>
 #include <libplacebo/shaders/lut.h>
 #include <libplacebo/utils/upload.h>
+
+#include <SDL_image.h>
+
 #include <string.h>
 
 // Static configuration, done in the file to keep things simple

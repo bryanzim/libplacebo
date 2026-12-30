@@ -16,11 +16,12 @@
  */
 
 #include "common.h"
+#include "swapchain.h"
+
 #include "formats.h"
 #include "gpu.h"
-#include "swapchain.h"
-#include "utils.h"
 #include "pl_thread.h"
+#include "utils.h"
 
 #include <math.h>
 

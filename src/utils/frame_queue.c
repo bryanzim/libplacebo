@@ -15,14 +15,15 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <errno.h>
-#include <math.h>
-
 #include "common.h"
+
 #include "log.h"
 #include "pl_thread.h"
 
 #include <libplacebo/utils/frame_queue.h>
+
+#include <errno.h>
+#include <math.h>
 
 struct cache_entry
 {

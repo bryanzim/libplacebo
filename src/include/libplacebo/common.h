@@ -18,9 +18,9 @@
 #ifndef LIBPLACEBO_COMMON_H_
 #define LIBPLACEBO_COMMON_H_
 
-#include <stdbool.h>
-
 #include <libplacebo/config.h>
+
+#include <stdbool.h>
 
 PL_API_BEGIN
 

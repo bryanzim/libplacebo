@@ -19,6 +19,7 @@
 #define LIBPLACEBO_COMPOSITOR_H_
 
 #include <libplacebo/config.h>
+
 #include <libplacebo/options.h>
 #include <libplacebo/renderer.h>
 #include <libplacebo/utils/frame_queue.h>

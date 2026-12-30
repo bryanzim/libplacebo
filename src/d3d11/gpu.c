@@ -15,14 +15,15 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "common.h"
+#include "gpu.h"
+
+#include "formats.h"
+#include "glsl/spirv.h"
+
 #include <initguid.h>
 #include <windows.h>
 #include <versionhelpers.h>
-
-#include "common.h"
-#include "gpu.h"
-#include "formats.h"
-#include "glsl/spirv.h"
 
 #define DXGI_ADAPTER_FLAG3_SUPPORT_MONITORED_FENCES (0x8)
 

@@ -17,11 +17,11 @@
 
 #pragma once
 
-#include <stdarg.h>
-
 #include "common.h"
 
 #include <libplacebo/log.h>
+
+#include <stdarg.h>
 
 // Internal logging-related functions
 

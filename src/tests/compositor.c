@@ -1,11 +1,11 @@
 
 #include "utils.h"
 
-#include <float.h>
-
 #include <libplacebo/compositor.h>
 #include <libplacebo/dummy.h>
 #include <libplacebo/vulkan.h>
+
+#include <float.h>
 
 // Tests for pl_compositor: input placement (fit modes, rects, rotation, focus),
 // rendering (canvas params, equivalence with the renderer, status reporting),

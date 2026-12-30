@@ -22,11 +22,10 @@
 // value (PL_SHADER_SIG_COLOR).
 #include <libplacebo/colorspace.h>
 #include <libplacebo/gamut_mapping.h>
-#include <libplacebo/tone_mapping.h>
 #include <libplacebo/shaders.h>
-
 // For backwards compatibility
 #include <libplacebo/shaders/dithering.h>
+#include <libplacebo/tone_mapping.h>
 
 PL_API_BEGIN
 

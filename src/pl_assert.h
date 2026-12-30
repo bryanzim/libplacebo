@@ -17,8 +17,8 @@
 
 #pragma once
 
-#include <stdio.h>
 #include <assert.h>
+#include <stdio.h>
 
 #ifndef NDEBUG
 #define pl_assert assert

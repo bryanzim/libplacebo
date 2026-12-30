@@ -2,11 +2,11 @@
 #include "utils.h"
 
 #include <libplacebo/dispatch.h>
-#include <libplacebo/vulkan.h>
 #include <libplacebo/shaders/colorspace.h>
 #include <libplacebo/shaders/deinterlacing.h>
 #include <libplacebo/shaders/motion.h>
 #include <libplacebo/shaders/sampling.h>
+#include <libplacebo/vulkan.h>
 
 enum
 {

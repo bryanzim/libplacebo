@@ -4,14 +4,15 @@
  * License: CC0 / Public Domain
  */
 
+#include "common.h"
+
+#include "pl_clock.h"
+#include "window.h"
+
 #include <assert.h>
 #include <errno.h>
 #include <math.h>
 #include <string.h>
-
-#include "common.h"
-#include "pl_clock.h"
-#include "window.h"
 
 static pl_log logger;
 static struct window *win;

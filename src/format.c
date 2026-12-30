@@ -15,9 +15,9 @@
  * License along with libplacebo.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "common.h"
+
+#include <math.h>
 
 void pl_str_append_asprintf_c(void *alloc, pl_str *str, const char *fmt, ...)
 {

@@ -15,12 +15,13 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <stdio.h>
-#include <math.h>
-
 #include "common.h"
-#include "log.h"
 #include "shaders.h"
+
+#include "log.h"
+
+#include <math.h>
+#include <stdio.h>
 
 pl_shader_info pl_shader_info_ref(pl_shader_info pinfo)
 {

@@ -1,12 +1,13 @@
 
-#include <vulkan/vulkan.h>
+#include "vulkan/command.h"
 
 #include "gpu_tests.h"
-#include "vulkan/command.h"
 #include "vulkan/gpu.h"
 
 #include <libplacebo/renderer.h>
 #include <libplacebo/vulkan.h>
+
+#include <vulkan/vulkan.h>
 
 static void vulkan_interop_tests(pl_vulkan pl_vk, enum pl_handle_type handle_type)
 {

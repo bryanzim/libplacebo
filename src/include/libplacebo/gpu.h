@@ -18,13 +18,13 @@
 #ifndef LIBPLACEBO_GPU_H_
 #define LIBPLACEBO_GPU_H_
 
-#include <stddef.h>
-#include <stdbool.h>
-#include <stdint.h>
-
-#include <libplacebo/common.h>
 #include <libplacebo/cache.h>
+#include <libplacebo/common.h>
 #include <libplacebo/log.h>
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 PL_API_BEGIN
 

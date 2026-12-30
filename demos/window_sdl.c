@@ -4,11 +4,12 @@
 #error Specify exactly one of -DUSE_GL or -DUSE_VK when compiling!
 #endif
 
-#include <SDL.h>
-#include <string.h>
-
 #include "common.h"
 #include "window.h"
+
+#include <SDL.h>
+
+#include <string.h>
 
 #ifdef USE_VK
 #define VK_NO_PROTOTYPES

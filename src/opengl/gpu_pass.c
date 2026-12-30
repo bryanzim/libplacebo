@@ -16,6 +16,7 @@
  */
 
 #include "gpu.h"
+
 #include "cache.h"
 #include "formats.h"
 #include "utils.h"

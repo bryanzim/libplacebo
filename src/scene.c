@@ -15,15 +15,16 @@
  * License along with libplacebo.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <limits.h>
-#include <math.h>
-
 #include "common.h"
-#include "log.h"
+
 #include "json.h"
+#include "log.h"
 #include "options.h"
 
 #include <libplacebo/compositor.h>
+
+#include <limits.h>
+#include <math.h>
 
 struct priv
 {

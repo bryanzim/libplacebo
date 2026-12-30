@@ -29,11 +29,11 @@
 
 // Film grain synthesis shaders for AV1 / H.274.
 
-#include <stdint.h>
-#include <stdbool.h>
-
 #include <libplacebo/colorspace.h>
 #include <libplacebo/shaders.h>
+
+#include <stdbool.h>
+#include <stdint.h>
 
 PL_API_BEGIN
 

@@ -32,24 +32,25 @@
  * License: CC0 / Public Domain
  */
 
-#include <assert.h>
-#include <stdlib.h>
-#include <stdbool.h>
-#include <stdio.h>
-#include <string.h>
-
 #include "common.h"
+
 #include "pl_clock.h"
 #include "pl_thread.h"
-
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 #include <libplacebo/dispatch.h>
 #include <libplacebo/shaders/sampling.h>
 #include <libplacebo/utils/upload.h>
 #include <libplacebo/vulkan.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
+#include <assert.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 ///////////////////////
 /// API definitions ///

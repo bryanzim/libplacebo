@@ -1,10 +1,7 @@
 // License: CC0 / Public Domain
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-
 #include "utils.h"
+
 #include "../src/os.h"
 
 #ifdef PL_HAVE_WIN32
@@ -15,6 +12,10 @@
 #include <unistd.h>
 #include <pwd.h>
 #endif
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 const char *get_cache_dir(char (*buf)[512])
 {

@@ -15,13 +15,14 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-#include <float.h>
-
 #include "common.h"
+
 #include "log.h"
 
 #include <libplacebo/compositor.h>
+
+#include <float.h>
+#include <math.h>
 
 struct priv
 {

@@ -20,17 +20,17 @@
  * The original code is taken from mpv, under the same license.
  */
 
-#include <stdint.h>
-#include <stdbool.h>
-#include <stdlib.h>
-#include <inttypes.h>
-#include <string.h>
-#include <assert.h>
-#include <math.h>
-
 #include "common.h"
 
 #include <libplacebo/dither.h>
+
+#include <assert.h>
+#include <inttypes.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
 void pl_generate_bayer_matrix(float *data, int size)
 {

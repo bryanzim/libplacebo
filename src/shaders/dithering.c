@@ -15,10 +15,11 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
 #include "shaders.h"
 
 #include <libplacebo/shaders/dithering.h>
+
+#include <math.h>
 
 const struct pl_dither_params pl_dither_default_params = {PL_DITHER_DEFAULTS};
 

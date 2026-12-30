@@ -1,10 +1,10 @@
 
-#include <stdatomic.h>
-#include <getopt.h>
+#include "plplay.h"
 
+#include <getopt.h>
 #include <libavutil/file.h>
 
-#include "plplay.h"
+#include <stdatomic.h>
 
 #ifdef PL_HAVE_WIN32
 #include <shlwapi.h>

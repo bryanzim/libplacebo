@@ -16,13 +16,15 @@
  */
 
 #include "gpu.h"
+
 #include "formats.h"
 #include "utils.h"
 
 #ifdef PL_HAVE_UNIX
 #include <unistd.h>
-#include <errno.h>
 #endif
+
+#include <errno.h>
 
 void gl_tex_destroy(pl_gpu gpu, pl_tex tex)
 {

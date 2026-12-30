@@ -34,11 +34,12 @@
  * - https://github.com/AviSynth/jinc-resize (only used to verify the math)
  */
 
-#include <math.h>
-
 #include "common.h"
 #include "filters.h"
+
 #include "log.h"
+
+#include <math.h>
 
 #ifdef PL_HAVE_WIN32
 #define j1 _j1

@@ -18,11 +18,11 @@
 #ifndef LIBPLACEBO_COLORSPACE_H_
 #define LIBPLACEBO_COLORSPACE_H_
 
+#include <libplacebo/common.h>
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-
-#include <libplacebo/common.h>
 
 PL_API_BEGIN
 

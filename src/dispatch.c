@@ -16,11 +16,12 @@
  */
 
 #include "common.h"
+
+#include "gpu.h"
 #include "log.h"
+#include "pl_thread.h"
 #include "shaders.h"
 #include "dispatch.h"
-#include "gpu.h"
-#include "pl_thread.h"
 
 // Maximum number of passes to keep around at once. If full, passes older than
 // MIN_AGE are evicted to make room. (Failing that, the passes array doubles)

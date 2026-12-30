@@ -15,14 +15,15 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-#include <limits.h>
-
 #include "gpu.h"
+
 #include "shaders.h"
 
 #include <libplacebo/shaders/colorspace.h>
 #include <libplacebo/shaders/custom.h>
+
+#include <limits.h>
+#include <math.h>
 
 // Hard-coded size limits, mainly for convenience (to avoid dynamic memory)
 #define SHADER_MAX_HOOKS 16

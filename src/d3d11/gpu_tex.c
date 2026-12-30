@@ -16,6 +16,7 @@
  */
 
 #include "gpu.h"
+
 #include "formats.h"
 
 static inline UINT tex_subresource(pl_tex tex)

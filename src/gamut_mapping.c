@@ -15,13 +15,14 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "common.h"
+
 #include "colorspace.h"
 #include "pl_thread.h"
 
 #include <libplacebo/gamut_mapping.h>
+
+#include <math.h>
 
 #define fclampf(x, lo, hi) fminf(fmaxf(x, lo), hi)
 static void fix_constants(struct pl_gamut_map_constants *c)

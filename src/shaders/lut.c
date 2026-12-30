@@ -15,12 +15,12 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-#include <ctype.h>
-
 #include "shaders.h"
 
 #include <libplacebo/shaders/lut.h>
+
+#include <ctype.h>
+#include <math.h>
 
 static inline bool isnumeric(char c)
 {

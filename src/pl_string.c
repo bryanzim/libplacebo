@@ -15,10 +15,11 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "common.h"
+
 #include "hash.h"
+
+#include <math.h>
 
 static void grow_str(void *alloc, pl_str *str, size_t len)
 {

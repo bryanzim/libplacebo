@@ -15,11 +15,12 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "common.h"
-#include "shaders.h"
+
 #include "gpu.h"
+#include "shaders.h"
+
+#include <math.h>
 
 // GPU-internal helpers
 

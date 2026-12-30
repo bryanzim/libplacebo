@@ -16,6 +16,7 @@
  */
 
 #include "formats.h"
+
 #include "gpu.h"
 
 static bool format_support(pl_gpu gpu, const struct d3d_format *fmt, UINT *sup, UINT *sup2)

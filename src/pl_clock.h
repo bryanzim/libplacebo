@@ -17,10 +17,10 @@
 
 #pragma once
 
-#include <time.h>
-#include <stdint.h>
-
 #include "os.h"
+
+#include <stdint.h>
+#include <time.h>
 
 #ifdef PL_HAVE_WIN32
 #include <windows.h>

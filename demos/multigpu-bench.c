@@ -3,17 +3,17 @@
  * License: CC0 / Public Domain
  */
 
-#include <assert.h>
-#include <stddef.h>
-#include <stdlib.h>
-#include <stdio.h>
-#include <string.h>
-#include <math.h>
+#include "pl_clock.h"
 
 #include <libplacebo/gpu.h>
 #include <libplacebo/vulkan.h>
 
-#include "pl_clock.h"
+#include <assert.h>
+#include <math.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #define ALIGN2(x, align) (((x) + (align) - 1) & ~((align) - 1))
 

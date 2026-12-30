@@ -15,9 +15,9 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <string.h>
-
 #include "utils.h"
+
+#include <string.h>
 
 static enum pl_log_level log_level_override(int id)
 {

@@ -16,6 +16,7 @@
  */
 
 #include "gpu.h"
+
 #include "formats.h"
 
 void pl_d3d11_buf_destroy(pl_gpu gpu, pl_buf buf)

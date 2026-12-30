@@ -20,6 +20,7 @@
 // Replacements for the GNU C extensions used throughout libplacebo.
 // Included by common.h and pl_alloc.h when compiling with MSVC.
 #include <intrin.h>
+
 #include <stddef.h>
 #include <stdint.h>
 

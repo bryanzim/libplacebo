@@ -18,15 +18,14 @@
 #ifndef LIBPLACEBO_SHADERS_CUSTOM_H_
 #define LIBPLACEBO_SHADERS_CUSTOM_H_
 
-#include <stdlib.h>
-
+#include <libplacebo/colorspace.h>
+#include <libplacebo/dispatch.h>
 // Functions for writing custom shaders and hooking them into the `pl_renderer`
 // pipeline, as well as compatibility functions for parsing shaders in mpv
 // format.
-
 #include <libplacebo/shaders.h>
-#include <libplacebo/dispatch.h>
-#include <libplacebo/colorspace.h>
+
+#include <stdlib.h>
 
 PL_API_BEGIN
 

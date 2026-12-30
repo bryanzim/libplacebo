@@ -17,12 +17,13 @@
 
 #pragma once
 
+#include <pl_assert.h>
+
 #include <windows.h>
 #include <process.h>
-#include <stdint.h>
-#include <errno.h>
 
-#include <pl_assert.h>
+#include <errno.h>
+#include <stdint.h>
 
 typedef CRITICAL_SECTION pl_mutex;
 typedef CONDITION_VARIABLE pl_cond;

@@ -18,11 +18,12 @@
 #ifndef LIBPLACEBO_D3D11_H_
 #define LIBPLACEBO_D3D11_H_
 
+#include <libplacebo/gpu.h>
+#include <libplacebo/swapchain.h>
+
 #include <windows.h>
 #include <d3d11.h>
 #include <dxgi1_2.h>
-#include <libplacebo/gpu.h>
-#include <libplacebo/swapchain.h>
 
 PL_API_BEGIN
 

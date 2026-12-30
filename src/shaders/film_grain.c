@@ -16,6 +16,7 @@
  */
 
 #include "shaders.h"
+
 #include "shaders/film_grain.h"
 
 bool pl_needs_film_grain(const struct pl_film_grain_params *params)

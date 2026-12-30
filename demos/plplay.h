@@ -1,12 +1,13 @@
 
-#include <libavcodec/avcodec.h>
-#include <libavformat/avformat.h>
+#include "common.h"
+
+#include "pl_thread.h"
 
 #include <libplacebo/compositor.h>
 #include <libplacebo/options.h>
 
-#include "common.h"
-#include "pl_thread.h"
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
 
 #define MAX_FRAME_PASSES 256
 #define MAX_BLEND_PASSES 8

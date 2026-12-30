@@ -18,6 +18,7 @@
 #pragma once
 
 #include "common.h"
+
 #include "../dxgi/formats.h"
 
 void pl_d3d11_setup_formats(struct pl_gpu_t *gpu);

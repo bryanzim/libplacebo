@@ -18,10 +18,10 @@
 #ifndef LIBPLACEBO_OPENGL_H_
 #define LIBPLACEBO_OPENGL_H_
 
-#include <string.h>
-
 #include <libplacebo/gpu.h>
 #include <libplacebo/swapchain.h>
+
+#include <string.h>
 
 PL_API_BEGIN
 

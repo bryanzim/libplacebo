@@ -17,11 +17,11 @@
 
 #pragma once
 
-#include <windows.h>
-#include <dxgi1_6.h>
-
 #include "../common.h"
 #include "../log.h"
+
+#include <windows.h>
+#include <dxgi1_6.h>
 
 #define DXGI_COLOR_SPACE_RGB_STUDIO_G24_NONE_P709 ((DXGI_COLOR_SPACE_TYPE)20)
 #define DXGI_COLOR_SPACE_RGB_STUDIO_G24_NONE_P2020 ((DXGI_COLOR_SPACE_TYPE)21)

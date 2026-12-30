@@ -18,8 +18,9 @@
 #ifndef LIBPLACEBO_FILTER_KERNELS_H_
 #define LIBPLACEBO_FILTER_KERNELS_H_
 
-#include <stdbool.h>
 #include <libplacebo/log.h>
+
+#include <stdbool.h>
 
 PL_API_BEGIN
 

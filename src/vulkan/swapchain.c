@@ -16,12 +16,13 @@
  */
 
 #include "common.h"
+#include "swapchain.h"
+
 #include "command.h"
 #include "formats.h"
-#include "utils.h"
 #include "gpu.h"
-#include "swapchain.h"
 #include "pl_thread.h"
+#include "utils.h"
 
 struct vk_swapchain
 {

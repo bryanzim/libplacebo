@@ -4,11 +4,11 @@
 #error Specify exactly one of -DUSE_GL, -DUSE_VK or -DUSE_D3D11 when compiling!
 #endif
 
-#include <string.h>
-#include <math.h>
-
 #include "common.h"
 #include "window.h"
+
+#include <math.h>
+#include <string.h>
 
 #ifdef USE_VK
 #define VK_NO_PROTOTYPES

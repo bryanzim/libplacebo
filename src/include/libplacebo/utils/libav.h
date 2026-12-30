@@ -19,6 +19,7 @@
 #define LIBPLACEBO_LIBAV_H_
 
 #include <libplacebo/config.h>
+
 #include <libplacebo/gpu.h>
 #include <libplacebo/shaders/deinterlacing.h>
 #include <libplacebo/utils/upload.h>

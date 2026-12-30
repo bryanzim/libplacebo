@@ -17,16 +17,17 @@
 
 #pragma once
 
-#include <d3d11_4.h>
-#include <dxgi1_6.h>
-#include <d3dcompiler.h>
+#include "common.h"
+
+#include "../glsl/spirv.h"
+#include "../gpu.h"
+#include "utils.h"
+
 #include <spirv_cross_c.h>
 
-#include "../gpu.h"
-#include "../glsl/spirv.h"
-
-#include "common.h"
-#include "utils.h"
+#include <d3d11_4.h>
+#include <d3dcompiler.h>
+#include <dxgi1_6.h>
 
 pl_gpu pl_gpu_create_d3d11(struct d3d11_ctx *ctx, const struct pl_d3d11_params *params);
 

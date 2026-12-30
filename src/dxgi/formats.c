@@ -15,10 +15,11 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <d3d11.h>
-
 #include "formats.h"
+
 #include "../gpu.h"
+
+#include <d3d11.h>
 
 #ifndef D3D11_FORMAT_SUPPORT2_UAV_TYPED_STORE
 #define D3D11_FORMAT_SUPPORT2_UAV_TYPED_STORE (0x80)

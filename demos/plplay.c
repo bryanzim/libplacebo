@@ -5,16 +5,17 @@
  * License: CC0 / Public Domain
  */
 
-#include <stdatomic.h>
+#include "common.h"
+#include "plplay.h"
+
+#include "pl_clock.h"
+#include "pl_thread.h"
+#include "utils.h"
+#include "window.h"
 
 #include <libavutil/cpu.h>
 
-#include "common.h"
-#include "window.h"
-#include "utils.h"
-#include "plplay.h"
-#include "pl_clock.h"
-#include "pl_thread.h"
+#include <stdatomic.h>
 
 #ifdef HAVE_NUKLEAR
 #include "ui.h"

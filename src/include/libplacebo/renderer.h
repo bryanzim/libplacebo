@@ -19,10 +19,12 @@
 #define LIBPLACEBO_RENDERER_H_
 
 #include <libplacebo/config.h>
+
 #include <libplacebo/colorspace.h>
 #include <libplacebo/filters.h>
 #include <libplacebo/gpu.h>
 #include <libplacebo/shaders/colorspace.h>
+#include <libplacebo/shaders/custom.h>
 #include <libplacebo/shaders/deinterlacing.h>
 #include <libplacebo/shaders/dithering.h>
 #include <libplacebo/shaders/film_grain.h>
@@ -30,7 +32,6 @@
 #include <libplacebo/shaders/lut.h>
 #include <libplacebo/shaders/motion.h>
 #include <libplacebo/shaders/sampling.h>
-#include <libplacebo/shaders/custom.h>
 #include <libplacebo/swapchain.h>
 
 PL_API_BEGIN

@@ -15,11 +15,12 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "swapchain.h"
+
 #include <windows.h>
 #include <versionhelpers.h>
-#include <math.h>
 
-#include "swapchain.h"
+#include <math.h>
 
 static HRESULT sw_after_error(pl_swapchain sw, HRESULT hr)
 {

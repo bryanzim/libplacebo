@@ -1,6 +1,7 @@
 
-#include "../utils.h"
 #include "shaders.h"
+
+#include "../utils.h"
 
 #include <libplacebo/dummy.h>
 #include <libplacebo/shaders/colorspace.h>

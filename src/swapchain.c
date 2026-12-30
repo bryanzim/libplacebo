@@ -16,8 +16,9 @@
  */
 
 #include "common.h"
-#include "log.h"
 #include "swapchain.h"
+
+#include "log.h"
 
 void pl_swapchain_destroy(pl_swapchain *ptr)
 {

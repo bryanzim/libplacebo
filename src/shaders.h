@@ -17,15 +17,16 @@
 
 #pragma once
 
-#include <stdio.h>
-#include <limits.h>
-
 #include "common.h"
+
 #include "cache.h"
-#include "log.h"
 #include "gpu.h"
+#include "log.h"
 
 #include <libplacebo/shaders.h>
+
+#include <limits.h>
+#include <stdio.h>
 
 // This represents an identifier (e.g. name of function, uniform etc.) for
 // a shader resource. Not human-readable.

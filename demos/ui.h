@@ -11,10 +11,10 @@
 #define NK_INCLUDE_DEFAULT_FONT
 #define NK_BUTTON_TRIGGER_ON_RELEASE
 #define NK_UINT_DRAW_INDEX
-#include <nuklear.h>
-
 #include "common.h"
 #include "window.h"
+
+#include <nuklear.h>
 
 struct ui;
 

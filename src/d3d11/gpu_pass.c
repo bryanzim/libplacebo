@@ -16,11 +16,12 @@
  */
 
 #include "gpu.h"
-#include "formats.h"
-#include "glsl/spirv.h"
+
 #include "../cache.h"
 #include "../dxgi/hlsl.h"
 #include "../pl_thread.h"
+#include "formats.h"
+#include "glsl/spirv.h"
 
 struct stream_buf_slice
 {

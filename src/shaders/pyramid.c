@@ -16,6 +16,7 @@
  */
 
 #include "shaders.h"
+
 #include "shaders/pyramid.h"
 
 // Destroys every level of `pyramid`, along with the array holding them.

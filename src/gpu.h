@@ -18,10 +18,11 @@
 #pragma once
 
 #include "common.h"
+
 #include "log.h"
 
-#include <libplacebo/gpu.h>
 #include <libplacebo/dispatch.h>
+#include <libplacebo/gpu.h>
 
 // To avoid having to include drm_fourcc.h
 #ifndef DRM_FORMAT_MOD_LINEAR

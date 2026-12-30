@@ -15,14 +15,15 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "common.h"
 #include "colorspace.h"
+
 #include "hash.h"
 
 #include <libplacebo/colorspace.h>
 #include <libplacebo/tone_mapping.h>
+
+#include <math.h>
 
 bool pl_color_system_is_ycbcr_like(enum pl_color_system sys)
 {

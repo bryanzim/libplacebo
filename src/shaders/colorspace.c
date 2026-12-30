@@ -15,13 +15,14 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
+#include "colorspace.h"
 
 #include "cache.h"
-#include "colorspace.h"
 #include "shaders.h"
 
 #include <libplacebo/shaders/colorspace.h>
+
+#include <math.h>
 
 void pl_shader_set_alpha(pl_shader sh, struct pl_color_repr *repr, enum pl_alpha_mode mode)
 {

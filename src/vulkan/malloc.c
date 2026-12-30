@@ -16,14 +16,16 @@
  */
 
 #include "malloc.h"
+
 #include "command.h"
-#include "utils.h"
 #include "pl_thread.h"
+#include "utils.h"
 
 #ifdef PL_HAVE_UNIX
-#include <errno.h>
 #include <unistd.h>
 #endif
+
+#include <errno.h>
 
 // Controls the page size alignment, to help coalesce allocations into the same
 // slab. Pages are rounded up to multiples of this value. (Default: 4 KB)

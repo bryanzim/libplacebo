@@ -17,9 +17,9 @@
 
 #pragma once
 
-#include <libplacebo/options.h>
-
 #include "pl_string.h"
+
+#include <libplacebo/options.h>
 
 extern const struct pl_opt_t pl_color_repr_opts[];
 extern const struct pl_opt_t pl_color_space_opts[];

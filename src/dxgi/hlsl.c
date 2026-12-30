@@ -15,9 +15,9 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <spirv_cross_c.h>
-
 #include "hlsl.h"
+
+#include <spirv_cross_c.h>
 
 static SpvExecutionModel stage_to_spv(enum glsl_shader_stage stage)
 {

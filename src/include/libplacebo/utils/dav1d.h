@@ -20,6 +20,7 @@
 
 #include <libplacebo/gpu.h>
 #include <libplacebo/utils/upload.h>
+
 #include <dav1d/dav1d.h>
 
 #if defined(__cplusplus) && !defined(PL_DAV1D_IMPLEMENTATION)

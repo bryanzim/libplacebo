@@ -18,10 +18,10 @@
 #ifndef LIBPLACEBO_UPLOAD_H_
 #define LIBPLACEBO_UPLOAD_H_
 
-#include <stdint.h>
-
 #include <libplacebo/gpu.h>
 #include <libplacebo/renderer.h>
+
+#include <stdint.h>
 
 PL_API_BEGIN
 

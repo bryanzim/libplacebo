@@ -1,7 +1,7 @@
 
-#include "utils.h"
-
 #include "colorspace.h"
+
+#include "utils.h"
 
 #define PL_CLAMP(x, l, h) ((x) < (l) ? (l) : (x) > (h) ? (h) : (x))
 #define INT(x, s) lroundf(PL_CLAMP(x, 0, 1) * s)

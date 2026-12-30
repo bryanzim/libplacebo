@@ -17,12 +17,13 @@
 
 #pragma once
 
-#include <errno.h>
+#include <pl_assert.h>
+
 #include <pthread.h>
 #include <sys/time.h>
-#include <time.h>
 
-#include <pl_assert.h>
+#include <errno.h>
+#include <time.h>
 
 typedef pthread_mutex_t pl_mutex;
 typedef pthread_cond_t pl_cond;

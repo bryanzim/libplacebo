@@ -18,8 +18,8 @@
 #ifndef LIBPLACEBO_GAMUT_MAPPING_H_
 #define LIBPLACEBO_GAMUT_MAPPING_H_
 
-#include <libplacebo/common.h>
 #include <libplacebo/colorspace.h>
+#include <libplacebo/common.h>
 
 PL_API_BEGIN
 

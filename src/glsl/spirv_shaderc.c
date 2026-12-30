@@ -15,12 +15,14 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <stdlib.h>
-#include <shaderc/shaderc.h>
-
 #include "hash.h"
+
 #include "spirv.h"
 #include "utils.h"
+
+#include <shaderc/shaderc.h>
+
+#include <stdlib.h>
 
 #define VK_API_VERSION_MAJOR(version) (((uint32_t)(version) >> 22U) & 0x7FU)
 #define VK_API_VERSION_MINOR(version) (((uint32_t)(version) >> 12U) & 0x3FFU)

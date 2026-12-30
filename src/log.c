@@ -15,12 +15,13 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <stdio.h>
-#include <locale.h>
-
 #include "common.h"
 #include "log.h"
+
 #include "pl_thread.h"
+
+#include <locale.h>
+#include <stdio.h>
 
 struct priv
 {

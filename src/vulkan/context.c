@@ -16,9 +16,10 @@
  */
 
 #include "common.h"
+
 #include "command.h"
-#include "utils.h"
 #include "gpu.h"
+#include "utils.h"
 
 #ifdef PL_HAVE_VK_PROC_ADDR
 VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(VkInstance instance, const char *pName);

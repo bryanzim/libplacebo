@@ -18,11 +18,11 @@
 #ifndef LIBPLACEBO_TONE_MAPPING_H_
 #define LIBPLACEBO_TONE_MAPPING_H_
 
-#include <stddef.h>
-#include <stdbool.h>
-
-#include <libplacebo/common.h>
 #include <libplacebo/colorspace.h>
+#include <libplacebo/common.h>
+
+#include <stdbool.h>
+#include <stddef.h>
 
 PL_API_BEGIN
 

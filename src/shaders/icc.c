@@ -15,11 +15,12 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
 #include "shaders.h"
 
-#include <libplacebo/tone_mapping.h>
 #include <libplacebo/shaders/icc.h>
+#include <libplacebo/tone_mapping.h>
+
+#include <math.h>
 
 const struct pl_icc_params pl_icc_default_params = {PL_ICC_DEFAULTS};
 

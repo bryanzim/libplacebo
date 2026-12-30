@@ -18,13 +18,14 @@
 #ifndef LIBPLACEBO_CACHE_H_
 #define LIBPLACEBO_CACHE_H_
 
+#include <libplacebo/config.h>
+
+#include <libplacebo/common.h>
+#include <libplacebo/log.h>
+
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
-
-#include <libplacebo/config.h>
-#include <libplacebo/common.h>
-#include <libplacebo/log.h>
 
 PL_API_BEGIN
 

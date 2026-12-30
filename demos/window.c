@@ -1,7 +1,5 @@
 // License: CC0 / Public Domain
 
-#include <string.h>
-
 #include "common.h"
 #include "window.h"
 
@@ -9,6 +7,8 @@
 #include <windows.h>
 #include <timeapi.h>
 #endif
+
+#include <string.h>
 
 extern const struct window_impl win_impl_glfw_vk;
 extern const struct window_impl win_impl_glfw_gl;

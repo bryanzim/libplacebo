@@ -1,6 +1,7 @@
 
-#include "gpu_tests.h"
 #include "opengl/utils.h"
+
+#include "gpu_tests.h"
 
 #include <libplacebo/opengl.h>
 #include <libplacebo/renderer.h>

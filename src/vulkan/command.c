@@ -16,6 +16,7 @@
  */
 
 #include "command.h"
+
 #include "utils.h"
 
 // returns VK_SUCCESS (completed), VK_TIMEOUT (not yet completed) or an error

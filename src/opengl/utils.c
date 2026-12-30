@@ -16,8 +16,9 @@
  */
 
 #include "common.h"
-#include "gpu.h"
 #include "utils.h"
+
+#include "gpu.h"
 
 const char *gl_err_str(GLenum err)
 {

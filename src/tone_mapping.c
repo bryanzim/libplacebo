@@ -15,11 +15,11 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "common.h"
 
 #include <libplacebo/tone_mapping.h>
+
+#include <math.h>
 
 #define fclampf(x, lo, hi) fminf(fmaxf(x, lo), hi)
 static void fix_constants(struct pl_tone_map_constants *c)

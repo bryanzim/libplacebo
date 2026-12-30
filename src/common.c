@@ -15,12 +15,13 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "common.h"
+
 #include "version.h"
 
 #include <libplacebo/common.h>
+
+#include <math.h>
 
 int pl_fix_ver(void)
 {

@@ -16,9 +16,10 @@
  */
 
 #include "hash.h"
+
+#include "glsl/glslang.h"
 #include "spirv.h"
 #include "utils.h"
-#include "glsl/glslang.h"
 
 // This header contains only preprocessor definitions
 #include <glslang/build_info.h>

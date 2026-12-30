@@ -15,9 +15,9 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "config_internal.h"
+#include "glslang.h"
 
-#include <assert.h>
+#include "config_internal.h"
 
 extern "C"
 {
@@ -29,12 +29,12 @@ extern "C"
 #include <glslang/SPIRV/GlslangToSpv.h>
 #include <glslang/build_info.h>
 
-#include "glslang.h"
-
 #if (GLSLANG_VERSION_MAJOR * 1000 + GLSLANG_VERSION_MINOR) >= 11013
 #include <glslang/Public/ResourceLimits.h>
 #define DefaultTBuiltInResource *GetDefaultResources()
 #endif
+
+#include <assert.h>
 
 using namespace glslang;
 

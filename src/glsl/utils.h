@@ -17,10 +17,10 @@
 
 #pragma once
 
+#include <libplacebo/gpu.h>
+
 #include <stdbool.h>
 #include <stdint.h>
-
-#include <libplacebo/gpu.h>
 
 #define PL_SPV_VERSION(major, minor) ((major) << 16 | (minor) << 8)
 #define PL_VLK_VERSION(major, minor) ((major) << 22 | (minor) << 12)

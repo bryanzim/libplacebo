@@ -15,8 +15,9 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "../common.h"
 #include "log.h"
+
+#include "../common.h"
 
 #include <libplacebo/d3d11.h>
 

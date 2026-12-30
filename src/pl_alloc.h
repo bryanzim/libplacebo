@@ -17,15 +17,15 @@
 
 #pragma once
 
+#if defined(_MSC_VER) && !defined(__clang__)
+#include "pl_msvc.h"
+#endif
+
 #include <stdalign.h>
 #include <stdarg.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
-
-#if defined(_MSC_VER) && !defined(__clang__)
-#include "pl_msvc.h"
-#endif
 
 // Unlike standard malloc, `size` may be 0, in which case this returns an empty
 // allocation which can still be used as a parent for other allocations.

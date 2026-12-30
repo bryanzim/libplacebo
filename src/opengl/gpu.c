@@ -15,19 +15,18 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "gpu.h"
-#include "hash.h"
 #include "common.h"
-#include "formats.h"
-#include "utils.h"
+#include "gpu.h"
 
-#ifdef PL_HAVE_UNIX
-#include <unistd.h>
-#endif
+#include "formats.h"
+#include "hash.h"
+#include "utils.h"
 
 #ifdef PL_HAVE_WIN32
 #include <windows.h>
 #include <sysinfoapi.h>
+#elif defined(PL_HAVE_UNIX)
+#include <unistd.h>
 #endif
 
 static const struct pl_gpu_fns pl_fns_gl;

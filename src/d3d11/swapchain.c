@@ -16,8 +16,9 @@
  */
 
 #include "gpu.h"
-#include "utils.h"
+
 #include "../dxgi/swapchain.h"
+#include "utils.h"
 
 struct priv
 {

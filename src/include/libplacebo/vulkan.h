@@ -18,9 +18,10 @@
 #ifndef LIBPLACEBO_VULKAN_H_
 #define LIBPLACEBO_VULKAN_H_
 
-#include <vulkan/vulkan.h>
 #include <libplacebo/gpu.h>
 #include <libplacebo/swapchain.h>
+
+#include <vulkan/vulkan.h>
 
 PL_API_BEGIN
 

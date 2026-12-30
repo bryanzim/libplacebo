@@ -16,6 +16,7 @@
  */
 
 #include "common.h"
+
 #include <libplacebo/utils/dolbyvision.h>
 
 #ifdef PL_HAVE_LIBDOVI

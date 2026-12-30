@@ -15,11 +15,12 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
 #include "shaders.h"
 
 #include <libplacebo/colorspace.h>
 #include <libplacebo/shaders/sampling.h>
+
+#include <math.h>
 
 const struct pl_deband_params pl_deband_default_params = {PL_DEBAND_DEFAULTS};
 

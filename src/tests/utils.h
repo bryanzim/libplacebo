@@ -19,13 +19,13 @@
 
 #include "common.h"
 
-#include <libplacebo/log.h>
 #include <libplacebo/colorspace.h>
+#include <libplacebo/log.h>
 #include <libplacebo/shaders/film_grain.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <math.h>
 #include <time.h>
 
 #ifdef PL_HAVE_WIN32

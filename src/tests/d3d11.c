@@ -1,9 +1,11 @@
 
-#include "gpu_tests.h"
 #include "d3d11/gpu.h"
-#include <dxgi1_2.h>
+
+#include "gpu_tests.h"
 
 #include <libplacebo/d3d11.h>
+
+#include <dxgi1_2.h>
 
 int main()
 {

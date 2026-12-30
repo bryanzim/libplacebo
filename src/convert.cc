@@ -15,15 +15,15 @@
  * License along with libplacebo.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include "pl_string.h"
+
+#if __has_include(<fast_float/fast_float.h>)
+#include <fast_float/fast_float.h>
+#endif
+
 #include <charconv>
 #include <limits>
 #include <system_error>
-
-#if __has_include(<fast_float/fast_float.h>)
-# include <fast_float/fast_float.h>
-#endif
-
-#include "pl_string.h"
 
 [[maybe_unused]]
 static int ccStrPrintDouble(char *str, int bufsize, int decimals, double value);

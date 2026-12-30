@@ -15,11 +15,8 @@
  * License along with libplacebo.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-#include <stdlib.h>
-#include <string.h>
-
 #include "shaders.h"
+
 #include "dispatch.h"
 #include "shaders/motion.h"
 #include "shaders/pyramid.h"
@@ -27,6 +24,10 @@
 #include <libplacebo/shaders/colorspace.h>
 #include <libplacebo/shaders/motion.h>
 #include <libplacebo/shaders/sampling.h>
+
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
 
 const struct pl_motion_estimate_params pl_motion_estimate_default_params = {PL_MOTION_ESTIMATE_DEFAULTS};
 

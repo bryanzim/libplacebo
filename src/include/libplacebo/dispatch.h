@@ -18,8 +18,8 @@
 #ifndef LIBPLACEBO_DISPATCH_H_
 #define LIBPLACEBO_DISPATCH_H_
 
-#include <libplacebo/shaders.h>
 #include <libplacebo/gpu.h>
+#include <libplacebo/shaders.h>
 
 PL_API_BEGIN
 

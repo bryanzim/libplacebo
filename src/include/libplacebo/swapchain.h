@@ -18,8 +18,8 @@
 #ifndef LIBPLACEBO_SWAPCHAIN_H_
 #define LIBPLACEBO_SWAPCHAIN_H_
 
-#include <libplacebo/common.h>
 #include <libplacebo/colorspace.h>
+#include <libplacebo/common.h>
 #include <libplacebo/gpu.h>
 
 PL_API_BEGIN

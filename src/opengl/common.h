@@ -18,8 +18,8 @@
 #pragma once
 
 #include "../common.h"
-#include "../log.h"
 #include "../gpu.h"
+#include "../log.h"
 #include "pl_thread.h"
 
 #include <libplacebo/opengl.h>
