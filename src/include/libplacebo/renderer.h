@@ -28,6 +28,7 @@
 #include <libplacebo/shaders/film_grain.h>
 #include <libplacebo/shaders/icc.h>
 #include <libplacebo/shaders/lut.h>
+#include <libplacebo/shaders/motion.h>
 #include <libplacebo/shaders/sampling.h>
 #include <libplacebo/shaders/custom.h>
 #include <libplacebo/swapchain.h>
@@ -53,6 +54,7 @@ enum pl_render_error {
     PL_RENDER_ERR_HOOKS             = 1 << 10,
     PL_RENDER_ERR_CONTRAST_RECOVERY = 1 << 11,
     PL_RENDER_ERR_BLUR              = 1 << 12,
+    PL_RENDER_ERR_FRAME_INTERPOLATION = 1 << 13,
 };
 
 // Struct describing current renderer state, including internal processing errors,
@@ -109,6 +111,7 @@ enum pl_clear_mode {
 enum pl_render_stage {
     PL_RENDER_STAGE_FRAME,  // full frame redraws, for fresh/uncached frames
     PL_RENDER_STAGE_BLEND,  // the output blend pass (only for pl_render_image_mix)
+    PL_RENDER_STAGE_MOTION, // the motion estimation pass
     PL_RENDER_STAGE_COUNT,
 };
 
@@ -164,7 +167,18 @@ struct pl_render_params {
     // `pl_render_image_mix` will use nearest-neighbour semantics. (Note that
     // this still goes through the redraw cache, unless you also enable
     // `skip_caching_single_frame`)
+    //
+    // Note: When `frame_interp_params` is set, this is only used as a fallback
+    // for vsyncs that have no pair of frames to interpolate between, or when
+    // frame interpolation fails.
     const struct pl_filter_config *frame_mixer;
+
+    // Configures frame interpolation (when using `pl_render_image_mix`). Does
+    // not require `frame_mixer` to be set, and takes precedence over it.
+    //
+    // If NULL, frame interpolation is disabled, and frames are mixed depending
+    // on `frame_mixer`.
+    const struct pl_frame_interp_params *frame_interp_params;
 
     // Configures the settings used to deband source textures. Leaving this as
     // NULL, or setting both `iterations` and `grain` to 0, disables debanding.
@@ -274,6 +288,12 @@ struct pl_render_params {
     // indicates the relative fraction of the side length to round - a value
     // of 1.0 rounds the corners as much as possible.
     float corner_rounding;
+
+    // If set to a value above 0.0, the image's edges fade out smoothly instead
+    // of ending sharply, as if a feathered alpha mask had been applied. The
+    // value is the width (in pixels) of the fade inside the edge, up to half
+    // the shorter side.
+    float edge_feather;
 
     // Transparency of the image itself, multiplied on top of any alpha
     // channel it already has. 0.0 for opaque (the default), 1.0 for fully
@@ -649,6 +669,19 @@ struct pl_frame {
     const struct pl_overlay *overlays;
     int num_overlays;
 
+    // If set, will be called right before the overlays of this frame are
+    // drawn, which is after everything else of the frame was dispatched. This
+    // function *may* update `overlays` and `num_overlays`, under the rules of
+    // `acquire`, and it *may* block, for example on a thread that still
+    // prepares the overlays. A user who is going to block *should* call
+    // `pl_gpu_flush` first, so that the GPU works on the frame in the
+    // meantime. If this returns false, no overlays are drawn.
+    //
+    // Note: Like `acquire`, this might be called multiple times on the same
+    // frame. It is not called for a frame that comes from the frame cache,
+    // which already has its overlays.
+    bool (*acquire_overlays)(pl_gpu gpu, struct pl_frame *frame);
+
     // Note on subsampling and plane correspondence: All planes belonging to
     // the same frame will only be stretched by an integer multiple (or inverse
     // thereof) in order to match the reference dimensions of this image. For
@@ -833,12 +866,11 @@ struct pl_frame_mix {
     double vsync_duration;
 
     // Explanation of the frame mixing radius: The algorithm chosen in
-    // `pl_render_params.frame_mixer` has a canonical radius equal to
-    // `pl_filter_config.kernel->radius`. This means that the frame mixing
-    // algorithm will (only) need to consult all of the frames that have a
-    // distance within the interval [-radius, radius]. As such, the user should
-    // include all such frames in `frames`, but may prune or omit frames that
-    // lie outside it.
+    // `pl_render_params.frame_mixer` has a canonical radius, as returned by
+    // `pl_frame_mix_radius`. This means that the frame mixing algorithm will
+    // (only) need to consult all of the frames that have a distance within the
+    // interval [-radius, radius]. As such, the user should include all such
+    // frames in `frames`, but may prune or omit frames that lie outside it.
     //
     // The built-in frame mixing (`pl_render_params.frame_mixer == NULL`) has
     // no concept of radius, it just always needs access to the "current" and
@@ -852,10 +884,14 @@ struct pl_frame_mix {
 static inline float pl_frame_mix_radius(const struct pl_render_params *params)
 {
     // For backwards compatibility, allow !frame_mixer->kernel
-    if (!params->frame_mixer || !params->frame_mixer->kernel)
+    const struct pl_filter_config *mixer = params->frame_mixer;
+    if (!mixer || !mixer->kernel)
         return 0.0;
 
-    return params->frame_mixer->kernel->radius;
+    float radius = mixer->kernel->radius;
+    if (mixer->radius && mixer->kernel->resizable)
+        radius = mixer->radius;
+    return mixer->blur > 0.0 ? radius * mixer->blur : radius;
 }
 
 // Find closest frame to current PTS by zero-order hold semantics, or NULL.

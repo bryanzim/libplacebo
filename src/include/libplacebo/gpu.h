@@ -274,7 +274,7 @@ enum pl_fmt_type {
 enum pl_fmt_caps {
     PL_FMT_CAP_SAMPLEABLE    = 1 << 0,  // may be sampled from (PL_DESC_SAMPLED_TEX)
     PL_FMT_CAP_STORABLE      = 1 << 1,  // may be used as storage image (PL_DESC_STORAGE_IMG)
-    PL_FMT_CAP_LINEAR        = 1 << 2,  // may be linearly samplied from (PL_TEX_SAMPLE_LINEAR)
+    PL_FMT_CAP_LINEAR        = 1 << 2,  // may be linearly sampled from (PL_TEX_SAMPLE_LINEAR)
     PL_FMT_CAP_RENDERABLE    = 1 << 3,  // may be rendered to (pl_pass_params.target_fmt)
     PL_FMT_CAP_BLENDABLE     = 1 << 4,  // may be blended to (pl_pass_params.enable_blend)
     PL_FMT_CAP_BLITTABLE     = 1 << 5,  // may be blitted from/to (pl_tex_blit)
@@ -876,16 +876,21 @@ struct pl_tex_transfer_params {
     // not guaranteed that all GPUs support this.
     pl_timer timer;
 
-    // An optional callback to fire after the operation completes. If this is
-    // specified, then the operation is performed asynchronously. Note that
-    // transfers to/from buffers are always asynchronous, even without, this
-    // field, so it's more useful for `ptr` transfers. (Though it can still be
-    // helpful to avoid having to manually poll buffers all the time)
+    // An optional callback to fire after the host-side data source/target
+    // (i.e. `buf` or `ptr`) is no longer in use. If this is specified, then
+    // the operation is also performed asynchronously.
     //
-    // When this is *not* specified, uploads from `ptr` are either synchronous,
-    // or internally asynchronous but with an extra host memcpy, while
-    // downloads from `ptr` are blocking. As such, it's recommended to always
-    // try using asynchronous texture transfers wherever possible.
+    // --- Transfers to/from buffers:
+    //   These are always asynchronous, even without a callback. If set, it
+    //   fires once the buf<->tex transfer has completed.
+    //
+    // --- Transfers to/from pointers with a callback:
+    //   These are asynchronous. The callback fires once the host pointer is
+    //   no longer active. On upload, the `tex` itself may still be in use.
+    //
+    // --- Transfers to/from pointers, without a callback:
+    //   These are synchronous (blocking). On upload, it will return as soon
+    //   as `ptr` is done being read from, but the `tex` may still be in use.
     //
     // Note: Requires `pl_gpu_limits.callbacks`
     //

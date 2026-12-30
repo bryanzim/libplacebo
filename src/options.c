@@ -51,6 +51,7 @@ static const struct pl_options_t default_options = {
     .cone_params        = { PL_CONE_NONE, 1.0 },
     .deinterlace_params = { PL_DEINTERLACE_DEFAULTS },
     .distort_params     = { PL_DISTORT_DEFAULTS },
+    .frame_interp_params = { PL_FRAME_INTERP_DEFAULTS },
     .upscaler = {
         .name           = "custom",
         .description    = "Custom upscaler",
@@ -116,6 +117,7 @@ static inline void redirect_params(pl_options opts)
     REDIRECT_PARAMS(cone_params);
     REDIRECT_PARAMS(deinterlace_params);
     REDIRECT_PARAMS(distort_params);
+    REDIRECT_PARAMS(frame_interp_params);
 }
 
 void pl_options_reset(pl_options opts, const struct pl_render_params *preset)
@@ -1132,6 +1134,7 @@ const struct pl_opt_t pl_option_list[] = {
     OPT_FLOAT("slope_tuning", "Spline slope tuning strength", color_map_params.tone_constants.slope_tuning, .max = 10.0f),
     OPT_FLOAT("slope_offset", "Spline slope tuning offset", color_map_params.tone_constants.slope_offset, .max = 1.0f),
     OPT_FLOAT("spline_contrast", "Spline slope contrast", color_map_params.tone_constants.spline_contrast, .max = 1.5f),
+    OPT_FLOAT("spline_shoulder", "Spline shoulder hardness", color_map_params.tone_constants.spline_shoulder, .max = 1.0f),
     OPT_FLOAT("reinhard_contrast", "Reinhard contrast", color_map_params.tone_constants.reinhard_contrast, .max = 1.0f),
     OPT_FLOAT("linear_knee", "Tone mapping linear knee point", color_map_params.tone_constants.linear_knee, .max = 1.0f),
     OPT_FLOAT("exposure", "Tone mapping linear exposure", color_map_params.tone_constants.exposure, .max = 10.0f),
@@ -1258,6 +1261,41 @@ const struct pl_opt_t pl_option_list[] = {
              {"premultiplied", PL_ALPHA_PREMULTIPLIED},
              {"none",          PL_ALPHA_NONE})),
 
+    // Frame interpolation
+    OPT_ENABLE_PARAMS("frame_interp", "Enable frame interpolation", frame_interp_params),
+    OPT_PRESET("frame_interp_preset", "Frame interpolation preset", frame_interp_params, LIST(
+               {"default", &pl_frame_interp_default_params},
+               {"fast",    &pl_frame_interp_fast_params})),
+    OPT_ENUM("frame_interp_algo", "Frame interpolation algorithm", frame_interp_params.algo, LIST(
+             {"gather",         PL_FRAME_INTERP_GATHER},
+             {"visualize",      PL_FRAME_INTERP_VISUALIZE})),
+    OPT_ENUM("frame_interp_visualize", "Frame interpolation visualization mode", frame_interp_params.visualize, LIST(
+             {"flow",           PL_MOTION_VISUALIZE_FLOW},
+             {"quality",        PL_MOTION_VISUALIZE_QUALITY},
+             {"occlusion",      PL_MOTION_VISUALIZE_OCCLUSION})),
+    OPT_FLOAT("frame_interp_strength", "Frame interpolation strength",
+              frame_interp_params.strength, .min = -1.0, .max = 1.0),
+    OPT_INT("frame_interp_trace_steps", "Gather interpolation trace steps",
+            frame_interp_params.trace_steps, .min = 0, .max = 16),
+    OPT_BOOL("frame_interp_bicubic", "Gather interpolation bicubic sampling",
+             frame_interp_params.bicubic),
+    OPT_INT("motion_block_size_coarse", "Motion estimation block size",
+            frame_interp_params.motion.block_size_coarse, .min = 2, .max = 64),
+    OPT_INT("motion_block_size_fine", "Motion estimation block size (refined)",
+            frame_interp_params.motion.block_size_fine, .min = 1, .max = 64),
+    OPT_INT("motion_pyramid_levels", "Requested motion estimation pyramid levels",
+            frame_interp_params.motion.pyramid_levels, .max = 16),
+    OPT_INT("motion_search_radius_coarse", "Motion estimation search radius",
+            frame_interp_params.motion.search_radius_coarse, .max = 32),
+    OPT_INT("motion_search_radius_fine", "Motion estimation search radius (fine)",
+            frame_interp_params.motion.search_radius_fine, .max = 32),
+    OPT_FLOAT("motion_inpaint_threshold", "Motion estimation inpaint threshold",
+              frame_interp_params.motion.inpaint_threshold, .max = 1.0),
+    OPT_FLOAT("motion_scale", "Motion estimation resolution scale",
+              frame_interp_params.motion.scale, .min = 0.5, .max = 1.0),
+    OPT_FLOAT("motion_quality_radius", "Motion estimation quality radius",
+              frame_interp_params.motion.quality_radius, .max = 1.0),
+
     // Misc renderer settings
     OPT_NAMED("error_diffusion", "Error diffusion kernel", params.error_diffusion,
               pl_error_diffusion_kernels),
@@ -1281,6 +1319,7 @@ const struct pl_opt_t pl_option_list[] = {
     OPT_FLOAT("background_transparency", "Background color transparency", params.background_transparency, .max = 1),
     OPT_BOOL("skip_target_clearing", "Skip target clearing", params.skip_target_clearing, .deprecated = true),
     OPT_FLOAT("corner_rounding", "Corner rounding", params.corner_rounding, .max = 1.0),
+    OPT_FLOAT("edge_feather", "Edge feather width (in pixels)", params.edge_feather),
     OPT_FLOAT("transparency", "Image transparency", params.transparency, .max = 1.0),
     OPT_BOOL("blend_against_tiles", "Blend against tiles", params.blend_against_tiles, .deprecated = true),
     OPT_FLOAT("tile_color_hi_r", "Bright tile R", params.tile_colors[0][0], .max = 1.0),
