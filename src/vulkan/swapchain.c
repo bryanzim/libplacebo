@@ -64,7 +64,23 @@ struct priv
     struct pl_hdr_metadata hdr_metadata;
 };
 
-static const struct pl_sw_fns vulkan_swapchain;
+static void vk_sw_destroy(pl_swapchain sw);
+static int vk_sw_latency(pl_swapchain sw);
+static bool vk_sw_resize(pl_swapchain sw, int *width, int *height);
+static void vk_sw_colorspace_hint(pl_swapchain sw, const struct pl_color_space *csp);
+static bool vk_sw_start_frame(pl_swapchain sw, struct pl_swapchain_frame *out_frame);
+static bool vk_sw_submit_frame(pl_swapchain sw);
+static void vk_sw_swap_buffers(pl_swapchain sw);
+
+static const struct pl_sw_fns vulkan_swapchain = {
+    .destroy = vk_sw_destroy,
+    .latency = vk_sw_latency,
+    .resize = vk_sw_resize,
+    .colorspace_hint = vk_sw_colorspace_hint,
+    .start_frame = vk_sw_start_frame,
+    .submit_frame = vk_sw_submit_frame,
+    .swap_buffers = vk_sw_swap_buffers,
+};
 
 static bool map_color_space(VkColorSpaceKHR space, struct pl_color_space *out)
 {
@@ -1257,13 +1273,3 @@ bool pl_vulkan_swapchain_suboptimal(pl_swapchain sw)
     struct priv *p = PL_PRIV(sw);
     return p->suboptimal;
 }
-
-static const struct pl_sw_fns vulkan_swapchain = {
-    .destroy = vk_sw_destroy,
-    .latency = vk_sw_latency,
-    .resize = vk_sw_resize,
-    .colorspace_hint = vk_sw_colorspace_hint,
-    .start_frame = vk_sw_start_frame,
-    .submit_frame = vk_sw_submit_frame,
-    .swap_buffers = vk_sw_swap_buffers,
-};

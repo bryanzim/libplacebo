@@ -70,15 +70,13 @@ static inline void pl_cache_obj_resize(void *alloc, pl_cache_obj *obj, size_t si
 
 // Internal list of base seeds for different object types, randomly generated
 
-enum
-{
-    CACHE_KEY_SH_LUT = UINT64_C(0x2206183d320352c6),    // sh_lut cache
-    CACHE_KEY_ICC_3DLUT = UINT64_C(0xff703a6dd8a996f6), // ICC 3dlut
-    CACHE_KEY_DITHER = UINT64_C(0x6fed75eb6dce86cb),    // dither matrix
-    CACHE_KEY_H274 = UINT64_C(0x2fb9adca04b42c4d),      // H.274 film grain DB
-    CACHE_KEY_GAMUT_LUT = UINT64_C(0x8818cf825ad128e6), // gamut mapping 3DLUT
-    CACHE_KEY_SPIRV = UINT64_C(0x32352f6605ff60a7),     // bare SPIR-V module
-    CACHE_KEY_VK_PIPE = UINT64_C(0x4bdab2817ad02ad4),   // VkPipelineCache
-    CACHE_KEY_GL_PROG = UINT64_C(0x4274c309f4f0477b),   // GL_ARB_get_program_binary
-    CACHE_KEY_D3D_DXBC = UINT64_C(0x61c625150cd187d4),  // DXBC bytecode
-};
+// MSVC gives enum constants type int, so these 64-bit seeds are macros.
+#define CACHE_KEY_SH_LUT UINT64_C(0x2206183d320352c6)    // sh_lut cache
+#define CACHE_KEY_ICC_3DLUT UINT64_C(0xff703a6dd8a996f6) // ICC 3dlut
+#define CACHE_KEY_DITHER UINT64_C(0x6fed75eb6dce86cb)    // dither matrix
+#define CACHE_KEY_H274 UINT64_C(0x2fb9adca04b42c4d)      // H.274 film grain DB
+#define CACHE_KEY_GAMUT_LUT UINT64_C(0x8818cf825ad128e6) // gamut mapping 3DLUT
+#define CACHE_KEY_SPIRV UINT64_C(0x32352f6605ff60a7)     // bare SPIR-V module
+#define CACHE_KEY_VK_PIPE UINT64_C(0x4bdab2817ad02ad4)   // VkPipelineCache
+#define CACHE_KEY_GL_PROG UINT64_C(0x4274c309f4f0477b)   // GL_ARB_get_program_binary
+#define CACHE_KEY_D3D_DXBC UINT64_C(0x61c625150cd187d4)  // DXBC bytecode

@@ -42,8 +42,9 @@ enum
 {
     IDENT_BITS = 8 * sizeof(ident_t),
     IDENT_MASK = (uintptr_t)USHRT_MAX,
-    IDENT_SENTINEL = (uintptr_t)0x20230319 << IDENT_BITS,
 };
+
+#define IDENT_SENTINEL ((uintptr_t)0x20230319 << IDENT_BITS)
 
 // Functions to pack/unpack an identifier into a `const char *` name field.
 // Used to defer string templating of friendly names until actually necessary

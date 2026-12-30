@@ -446,7 +446,38 @@ static inline struct pl_spirv_version get_spirv_version(const struct vk_ctx *vk)
     };
 }
 
-static const struct pl_gpu_fns pl_fns_vk;
+static void vk_gpu_flush(pl_gpu gpu);
+static void vk_gpu_finish(pl_gpu gpu);
+static bool vk_gpu_is_failed(pl_gpu gpu);
+
+static const struct pl_gpu_fns pl_fns_vk = {
+    .destroy = vk_gpu_destroy,
+    .tex_create = vk_tex_create,
+    .tex_destroy = vk_tex_deref,
+    .tex_invalidate = vk_tex_invalidate,
+    .tex_clear_ex = vk_tex_clear_ex,
+    .tex_blit = vk_tex_blit,
+    .tex_upload = vk_tex_upload,
+    .tex_download = vk_tex_download,
+    .tex_poll = vk_tex_poll,
+    .buf_create = vk_buf_create,
+    .buf_destroy = vk_buf_deref,
+    .buf_write = vk_buf_write,
+    .buf_read = vk_buf_read,
+    .buf_copy = vk_buf_copy,
+    .buf_export = vk_buf_export,
+    .buf_poll = vk_buf_poll,
+    .desc_namespace = vk_desc_namespace,
+    .pass_create = vk_pass_create,
+    .pass_destroy = vk_pass_destroy,
+    .pass_run = vk_pass_run,
+    .timer_create = vk_timer_create,
+    .timer_destroy = vk_timer_destroy,
+    .timer_query = vk_timer_query,
+    .gpu_flush = vk_gpu_flush,
+    .gpu_finish = vk_gpu_finish,
+    .gpu_is_failed = vk_gpu_is_failed,
+};
 
 pl_gpu pl_gpu_create_vk(struct vk_ctx *vk)
 {
@@ -845,32 +876,3 @@ void pl_vk_print_heap(pl_gpu gpu, enum pl_log_level lev)
     struct vk_ctx *vk = p->vk;
     vk_malloc_print_stats(vk->ma, lev);
 }
-
-static const struct pl_gpu_fns pl_fns_vk = {
-    .destroy = vk_gpu_destroy,
-    .tex_create = vk_tex_create,
-    .tex_destroy = vk_tex_deref,
-    .tex_invalidate = vk_tex_invalidate,
-    .tex_clear_ex = vk_tex_clear_ex,
-    .tex_blit = vk_tex_blit,
-    .tex_upload = vk_tex_upload,
-    .tex_download = vk_tex_download,
-    .tex_poll = vk_tex_poll,
-    .buf_create = vk_buf_create,
-    .buf_destroy = vk_buf_deref,
-    .buf_write = vk_buf_write,
-    .buf_read = vk_buf_read,
-    .buf_copy = vk_buf_copy,
-    .buf_export = vk_buf_export,
-    .buf_poll = vk_buf_poll,
-    .desc_namespace = vk_desc_namespace,
-    .pass_create = vk_pass_create,
-    .pass_destroy = vk_pass_destroy,
-    .pass_run = vk_pass_run,
-    .timer_create = vk_timer_create,
-    .timer_destroy = vk_timer_destroy,
-    .timer_query = vk_timer_query,
-    .gpu_flush = vk_gpu_flush,
-    .gpu_finish = vk_gpu_finish,
-    .gpu_is_failed = vk_gpu_is_failed,
-};

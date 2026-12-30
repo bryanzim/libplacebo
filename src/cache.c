@@ -323,7 +323,7 @@ uint64_t pl_cache_signature(pl_cache cache)
 
 // --- Saving/loading
 
-#define CACHE_MAGIC "pl_cache"
+static const char CACHE_MAGIC[8] = {'p', 'l', '_', 'c', 'a', 'c', 'h', 'e'};
 #define CACHE_VERSION 1
 #define PAD_ALIGN(x) PL_ALIGN2(x, sizeof(uint32_t))
 
@@ -360,7 +360,7 @@ int pl_cache_save_ex(pl_cache cache, void (*write)(void *priv, size_t size, cons
     const size_t saved_bytes = p->total_size;
     write(priv, sizeof(struct cache_header),
           &(struct cache_header){
-              .magic = CACHE_MAGIC,
+              .magic = {'p', 'l', '_', 'c', 'a', 'c', 'h', 'e'},
               .version = CACHE_VERSION,
               .num_entries = num_objects,
           });
@@ -573,7 +573,7 @@ void pl_cache_set_file(void *priv, pl_cache_obj obj)
 
     // Generate a single entry cache file
     const struct cache_header header = {
-        .magic = CACHE_MAGIC,
+        .magic = {'p', 'l', '_', 'c', 'a', 'c', 'h', 'e'},
         .version = CACHE_VERSION,
         .num_entries = 1,
     };

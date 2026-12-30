@@ -1098,7 +1098,7 @@ error:
 
 static void tex_xfer_cb(void *ctx, void *arg)
 {
-    void (*fun)(void *priv) = ctx;
+    void (*fun)(void *priv) = (void (*)(void *))(uintptr_t)ctx;
     fun(arg);
 }
 
@@ -1175,7 +1175,7 @@ bool vk_tex_upload(pl_gpu gpu, const struct pl_tex_transfer_params *params)
 
         if (params->callback)
         {
-            vk_cmd_callback(cmd, tex_xfer_cb, params->callback, params->priv);
+            vk_cmd_callback(cmd, tex_xfer_cb, (const void *)(uintptr_t)params->callback, params->priv);
         }
 
         bool ok = CMD_FINISH(&cmd);
@@ -1228,7 +1228,7 @@ bool vk_tex_upload(pl_gpu gpu, const struct pl_tex_transfer_params *params)
 
         if (params->callback)
         {
-            vk_cmd_callback(cmd, tex_xfer_cb, params->callback, params->priv);
+            vk_cmd_callback(cmd, tex_xfer_cb, (const void *)(uintptr_t)params->callback, params->priv);
         }
 
         return CMD_FINISH(&cmd);
@@ -1335,7 +1335,7 @@ bool vk_tex_download(pl_gpu gpu, const struct pl_tex_transfer_params *params)
 
         if (params->callback)
         {
-            vk_cmd_callback(cmd, tex_xfer_cb, params->callback, params->priv);
+            vk_cmd_callback(cmd, tex_xfer_cb, (const void *)(uintptr_t)params->callback, params->priv);
         }
 
         pl_free(slices);
@@ -1376,7 +1376,7 @@ bool vk_tex_download(pl_gpu gpu, const struct pl_tex_transfer_params *params)
 
         if (params->callback)
         {
-            vk_cmd_callback(cmd, tex_xfer_cb, params->callback, params->priv);
+            vk_cmd_callback(cmd, tex_xfer_cb, (const void *)(uintptr_t)params->callback, params->priv);
         }
 
         return CMD_FINISH(&cmd);

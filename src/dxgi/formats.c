@@ -157,7 +157,7 @@ void pl_dxgi_setup_formats(struct pl_gpu_t *gpu, d3d_format_support_fn get_suppo
             continue;
         }
 
-        struct pl_fmt_t *fmt = pl_alloc_obj(gpu, fmt, struct d3d_fmt *);
+        struct pl_fmt_t *fmt = pl_alloc_obj(gpu, fmt, const struct d3d_format *);
         const struct d3d_format **fmtp = PL_PRIV(fmt);
         *fmt = d3d_fmt->fmt;
         *fmtp = d3d_fmt;

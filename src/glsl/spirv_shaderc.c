@@ -35,11 +35,21 @@
 #define SHADERC_VULKAN_MAX shaderc_env_version_vulkan_1_2
 #endif
 
-const struct spirv_compiler pl_spirv_shaderc;
-
 struct priv
 {
     shaderc_compiler_t compiler;
+};
+
+static void shaderc_destroy(pl_spirv spirv);
+static pl_spirv shaderc_create(pl_log log, struct pl_spirv_version spirv_ver);
+static pl_str shaderc_compile(pl_spirv spirv, void *alloc, struct pl_glsl_version glsl_ver,
+                              enum glsl_shader_stage stage, const char *shader);
+
+const struct spirv_compiler pl_spirv_shaderc = {
+    .name = "shaderc",
+    .destroy = shaderc_destroy,
+    .create = shaderc_create,
+    .compile = shaderc_compile,
 };
 
 static void shaderc_destroy(pl_spirv spirv)
@@ -193,10 +203,3 @@ static pl_str shaderc_compile(pl_spirv spirv, void *alloc, struct pl_glsl_versio
     shaderc_compile_options_release(opts);
     return ret;
 }
-
-const struct spirv_compiler pl_spirv_shaderc = {
-    .name = "shaderc",
-    .destroy = shaderc_destroy,
-    .create = shaderc_create,
-    .compile = shaderc_compile,
-};

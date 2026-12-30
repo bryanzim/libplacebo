@@ -15,13 +15,14 @@
  * License along with libplacebo. If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <initguid.h>
+
 #include "common.h"
 #include "gpu.h"
 
 #include "formats.h"
 #include "glsl/spirv.h"
 
-#include <initguid.h>
 #include <windows.h>
 #include <versionhelpers.h>
 
@@ -236,7 +237,7 @@ static void d3d11_gpu_finish(pl_gpu gpu)
     {
         ++p->finish_value;
         D3D(ID3D11Fence_SetEventOnCompletion(p->finish_fence, p->finish_value, p->finish_event));
-        ID3D11DeviceContext4_SignaL(p->imm4, p->finish_fence, p->finish_value);
+        ID3D11DeviceContext4_Signal(p->imm4, p->finish_fence, p->finish_value);
         ID3D11DeviceContext_Flush(p->imm);
         WaitForSingleObject(p->finish_event, INFINITE);
     }
@@ -389,7 +390,7 @@ static bool load_d3d_compiler(pl_gpu gpu)
             continue;
         }
 
-        p->D3DCompile = (void *)GetProcAddress(d3dcompiler, "D3DCompile");
+        p->D3DCompile = (pD3DCompile)(uintptr_t)GetProcAddress(d3dcompiler, "D3DCompile");
         if (!p->D3DCompile)
         {
             return false;

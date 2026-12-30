@@ -23,7 +23,35 @@
 #include <string.h>
 
 const struct pl_gpu_dummy_params pl_gpu_dummy_default_params = {PL_GPU_DUMMY_DEFAULTS};
-static const struct pl_gpu_fns pl_fns_dummy;
+static void dumb_destroy(pl_gpu gpu);
+static pl_buf dumb_buf_create(pl_gpu gpu, const struct pl_buf_params *params);
+static void dumb_buf_destroy(pl_gpu gpu, pl_buf buf);
+static void dumb_buf_write(pl_gpu gpu, pl_buf buf, size_t buf_offset, const void *data, size_t size);
+static bool dumb_buf_read(pl_gpu gpu, pl_buf buf, size_t buf_offset, void *dest, size_t size);
+static void dumb_buf_copy(pl_gpu gpu, pl_buf dst, size_t dst_offset, pl_buf src, size_t src_offset, size_t size);
+static pl_tex dumb_tex_create(pl_gpu gpu, const struct pl_tex_params *params);
+static void dumb_tex_destroy(pl_gpu gpu, pl_tex tex);
+static bool dumb_tex_upload(pl_gpu gpu, const struct pl_tex_transfer_params *params);
+static bool dumb_tex_download(pl_gpu gpu, const struct pl_tex_transfer_params *params);
+static int dumb_desc_namespace(pl_gpu gpu, enum pl_desc_type type);
+static pl_pass dumb_pass_create(pl_gpu gpu, const struct pl_pass_params *params);
+static void dumb_gpu_finish(pl_gpu gpu);
+
+static const struct pl_gpu_fns pl_fns_dummy = {
+    .destroy = dumb_destroy,
+    .buf_create = dumb_buf_create,
+    .buf_destroy = dumb_buf_destroy,
+    .buf_write = dumb_buf_write,
+    .buf_read = dumb_buf_read,
+    .buf_copy = dumb_buf_copy,
+    .tex_create = dumb_tex_create,
+    .tex_destroy = dumb_tex_destroy,
+    .tex_upload = dumb_tex_upload,
+    .tex_download = dumb_tex_download,
+    .desc_namespace = dumb_desc_namespace,
+    .pass_create = dumb_pass_create,
+    .gpu_finish = dumb_gpu_finish,
+};
 
 struct priv
 {
@@ -358,19 +386,3 @@ static void dumb_gpu_finish(pl_gpu gpu)
 {
     // no-op
 }
-
-static const struct pl_gpu_fns pl_fns_dummy = {
-    .destroy = dumb_destroy,
-    .buf_create = dumb_buf_create,
-    .buf_destroy = dumb_buf_destroy,
-    .buf_write = dumb_buf_write,
-    .buf_read = dumb_buf_read,
-    .buf_copy = dumb_buf_copy,
-    .tex_create = dumb_tex_create,
-    .tex_destroy = dumb_tex_destroy,
-    .tex_upload = dumb_tex_upload,
-    .tex_download = dumb_tex_download,
-    .desc_namespace = dumb_desc_namespace,
-    .pass_create = dumb_pass_create,
-    .gpu_finish = dumb_gpu_finish,
-};

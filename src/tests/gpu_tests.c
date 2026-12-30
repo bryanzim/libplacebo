@@ -2734,7 +2734,7 @@ static int64_t dovi_ref_nlq(const struct dovi_ref *ref, int cmp, int e)
     }
 
     const int64_t sign = rr < 0 ? -1 : 1;
-    rr = (2 * rr - sign) * (1 << (10 - eld));
+    rr = (2 * rr - sign) * ((int64_t)1 << (10 - eld));
     int64_t dq = rr * S + (T << (10 - eld + 1)) * sign;
     const int64_t RR = R << (10 - eld + 1);
     dq = PL_CLAMP(dq, -RR, RR);
@@ -2894,7 +2894,7 @@ static void dovi_test_metadata(const struct dovi_ref *ref, struct pl_dovi_metada
     pl_matrix3x3 rgb2lms = lms2rgb;
     pl_matrix3x3_invert(&rgb2lms);
     *mat = lms2rgb;
-    pl_matrix3x3_mUL(mat, &rgb2lms);
+    pl_matrix3x3_mul(mat, &rgb2lms);
 
     *out = (struct pl_dovi_metadata){
         .nonlinear = pl_matrix3x3_identity,

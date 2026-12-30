@@ -19,16 +19,13 @@ static void update_count(void *priv, pl_cache_obj obj)
     *count += obj.size ? 1 : -1;
 }
 
-enum
-{
-    KEY1 = 0x9c65575f419288f5,
-    KEY2 = 0x92da969be9b88086,
-    KEY3 = 0x7fcb62540b00bc8b,
-    KEY4 = 0x46c60ec11af9dde3,
-    KEY5 = 0xcb6760b98ece2477,
-    KEY6 = 0xf37dc72b7f9e5c88,
-    KEY7 = 0x30c18c962d82e5f5,
-};
+#define KEY1 UINT64_C(0x9c65575f419288f5)
+#define KEY2 UINT64_C(0x92da969be9b88086)
+#define KEY3 UINT64_C(0x7fcb62540b00bc8b)
+#define KEY4 UINT64_C(0x46c60ec11af9dde3)
+#define KEY5 UINT64_C(0xcb6760b98ece2477)
+#define KEY6 UINT64_C(0xf37dc72b7f9e5c88)
+#define KEY7 UINT64_C(0x30c18c962d82e5f5)
 
 int main()
 {

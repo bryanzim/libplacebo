@@ -32,7 +32,7 @@ static void d3d11_load(void)
         HMODULE d3d11 = LoadLibraryW(L"d3d11.dll");
         if (d3d11)
         {
-            pD3D11CreateDevice = (void *)GetProcAddress(d3d11, "D3D11CreateDevice");
+            pD3D11CreateDevice = (PFN_D3D11_CREATE_DEVICE)(uintptr_t)GetProcAddress(d3d11, "D3D11CreateDevice");
         }
     }
 

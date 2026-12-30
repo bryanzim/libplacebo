@@ -29,7 +29,40 @@
 #include <unistd.h>
 #endif
 
-static const struct pl_gpu_fns pl_fns_gl;
+static void gl_gpu_destroy(pl_gpu gpu);
+static pl_timer gl_timer_create(pl_gpu gpu);
+static void gl_timer_destroy(pl_gpu gpu, pl_timer timer);
+static uint64_t gl_timer_query(pl_gpu gpu, pl_timer timer);
+static void gl_gpu_flush(pl_gpu gpu);
+static void gl_gpu_finish(pl_gpu gpu);
+static bool gl_gpu_is_failed(pl_gpu gpu);
+
+static const struct pl_gpu_fns pl_fns_gl = {
+    .destroy = gl_gpu_destroy,
+    .tex_create = gl_tex_create,
+    .tex_destroy = gl_tex_destroy,
+    .tex_invalidate = gl_tex_invalidate,
+    .tex_clear_ex = gl_tex_clear_ex,
+    .tex_blit = gl_tex_blit,
+    .tex_upload = gl_tex_upload,
+    .tex_download = gl_tex_download,
+    .buf_create = gl_buf_create,
+    .buf_destroy = gl_buf_destroy,
+    .buf_write = gl_buf_write,
+    .buf_read = gl_buf_read,
+    .buf_copy = gl_buf_copy,
+    .buf_poll = gl_buf_poll,
+    .desc_namespace = gl_desc_namespace,
+    .pass_create = gl_pass_create,
+    .pass_destroy = gl_pass_destroy,
+    .pass_run = gl_pass_run,
+    .timer_create = gl_timer_create,
+    .timer_destroy = gl_timer_destroy,
+    .timer_query = gl_timer_query,
+    .gpu_flush = gl_gpu_flush,
+    .gpu_finish = gl_gpu_finish,
+    .gpu_is_failed = gl_gpu_is_failed,
+};
 
 static void gl_gpu_destroy(pl_gpu gpu)
 {
@@ -92,15 +125,14 @@ static inline size_t get_page_size(void)
 
 #ifdef PL_HAVE_UNIX
     return sysconf(_SC_PAGESIZE);
-#endif
-
-#ifdef PL_HAVE_WIN32
+#elif defined(PL_HAVE_WIN32)
     SYSTEM_INFO sysInfo;
     GetSystemInfo(&sysInfo);
     return sysInfo.dwPageSize;
-#endif
-
+#else
     pl_assert(!"Unsupported platform!");
+    return 0;
+#endif
 }
 
 #define get(pname, field)               \
@@ -790,30 +822,3 @@ static bool gl_gpu_is_failed(pl_gpu gpu)
     struct pl_gl *gl = PL_PRIV(gpu);
     return gl->failed;
 }
-
-static const struct pl_gpu_fns pl_fns_gl = {
-    .destroy = gl_gpu_destroy,
-    .tex_create = gl_tex_create,
-    .tex_destroy = gl_tex_destroy,
-    .tex_invalidate = gl_tex_invalidate,
-    .tex_clear_ex = gl_tex_clear_ex,
-    .tex_blit = gl_tex_blit,
-    .tex_upload = gl_tex_upload,
-    .tex_download = gl_tex_download,
-    .buf_create = gl_buf_create,
-    .buf_destroy = gl_buf_destroy,
-    .buf_write = gl_buf_write,
-    .buf_read = gl_buf_read,
-    .buf_copy = gl_buf_copy,
-    .buf_poll = gl_buf_poll,
-    .desc_namespace = gl_desc_namespace,
-    .pass_create = gl_pass_create,
-    .pass_destroy = gl_pass_destroy,
-    .pass_run = gl_pass_run,
-    .timer_create = gl_timer_create,
-    .timer_destroy = gl_timer_destroy,
-    .timer_query = gl_timer_query,
-    .gpu_flush = gl_gpu_flush,
-    .gpu_finish = gl_gpu_finish,
-    .gpu_is_failed = gl_gpu_is_failed,
-};

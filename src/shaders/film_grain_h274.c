@@ -19,341 +19,6 @@
 
 #include "shaders/film_grain.h"
 
-static const int8_t Gaussian_LUT[2048 + 4];
-static const uint32_t Seed_LUT[256];
-static const int8_t R64T[64][64];
-
-static void prng_shift(uint32_t *state)
-{
-    // Primitive polynomial x^31 + x^3 + 1 (modulo 2)
-    uint32_t x = *state;
-    uint8_t feedback = 1U ^ (x >> 2) ^ (x >> 30);
-    *state = (x << 1) | (feedback & 1U);
-}
-
-static void generate_slice(float *out, size_t out_width, uint8_t h, uint8_t v, int8_t grain[64][64],
-                           int16_t tmp[64][64])
-{
-    const uint8_t freq_h = ((h + 3) << 2) - 1;
-    const uint8_t freq_v = ((v + 3) << 2) - 1;
-    uint32_t seed = Seed_LUT[h + v * 13];
-
-    // Initialize with random gaussian values, using the output array as a
-    // temporary buffer for these intermediate values.
-    //
-    // Note: To make the subsequent matrix multiplication cache friendlier, we
-    // store each *column* of the starting image in a *row* of `grain`
-    for (int y = 0; y <= freq_v; ++y)
-    {
-        for (int x = 0; x <= freq_h; x += 4)
-        {
-            uint16_t offset = seed % 2048;
-            grain[x + 0][y] = Gaussian_LUT[offset + 0];
-            grain[x + 1][y] = Gaussian_LUT[offset + 1];
-            grain[x + 2][y] = Gaussian_LUT[offset + 2];
-            grain[x + 3][y] = Gaussian_LUT[offset + 3];
-            prng_shift(&seed);
-        }
-    }
-
-    grain[0][0] = 0;
-
-    // 64x64 inverse integer transform
-    for (int y = 0; y < 64; ++y)
-    {
-        for (int x = 0; x <= freq_h; ++x)
-        {
-            int32_t sum = 0;
-            for (int p = 0; p <= freq_v; ++p)
-            {
-                sum += R64T[y][p] * grain[x][p];
-            }
-            tmp[y][x] = (sum + 128) >> 8;
-        }
-    }
-
-    for (int y = 0; y < 64; ++y)
-    {
-        for (int x = 0; x < 64; ++x)
-        {
-            int32_t sum = 0;
-            for (int p = 0; p <= freq_h; ++p)
-            {
-                sum += tmp[y][p] * R64T[x][p];
-            } // R64T^T = R64
-            sum = (sum + 128) >> 8;
-            grain[y][x] = PL_CLAMP(sum, -127, 127);
-        }
-    }
-
-    static const uint8_t deblock_factors[13] = {64, 71, 77, 84, 90, 96, 103, 109, 116, 122, 128, 128, 128};
-
-    // Deblock horizontal edges by simple attentuation of values
-    const uint8_t deblock_coeff = deblock_factors[v];
-    for (int y = 0; y < 64; ++y)
-    {
-        switch (y % 8)
-        {
-        case 0:
-        case 7:
-            // Deblock
-            for (int x = 0; x < 64; ++x)
-            {
-                out[x] = ((grain[y][x] * deblock_coeff) >> 7) / 255.0;
-            }
-            break;
-
-        case 1:
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        case 6:
-            // No deblock
-            for (int x = 0; x < 64; ++x)
-            {
-                out[x] = grain[y][x] / 255.0;
-            }
-            break;
-
-        default: pl_unreachable();
-        }
-
-        out += out_width;
-    }
-}
-
-static void fill_grain_lut(void *data, const struct sh_lut_params *params)
-{
-    struct
-    {
-        int8_t grain[64][64];
-        int16_t tmp[64][64];
-    } *tmp = pl_alloc_ptr(NULL, tmp);
-
-    float *out = data;
-    assert(params->var_type == PL_VAR_FLOAT);
-
-    for (int h = 0; h < 13; ++h)
-    {
-        for (int v = 0; v < 13; ++v)
-        {
-            float *slice = out + (h * 64) * params->width + (v * 64);
-            generate_slice(slice, params->width, h, v, tmp->grain, tmp->tmp);
-        }
-    }
-
-    pl_free(tmp);
-}
-
-bool pl_needs_fg_h274(const struct pl_film_grain_params *params)
-{
-    const struct pl_h274_grain_data *data = &params->data.params.h274;
-    if (data->model_id != 0)
-    {
-        return false;
-    }
-
-    for (int i = 0; i < 3; ++i)
-    {
-        enum pl_channel channel = channel_map(i, params);
-        if ((channel < 0) || (channel >= 3))
-        {
-            continue;
-        }
-        if (data->component_model_present[channel])
-        {
-            return true;
-        }
-    }
-
-    return false;
-}
-
-bool pl_shader_fg_h274(pl_shader sh, pl_shader_obj *grain_state, const struct pl_film_grain_params *params)
-{
-    if (!sh_require(sh, PL_SHADER_SIG_NONE, params->tex->params.w, params->tex->params.h))
-    {
-        return false;
-    }
-
-    size_t shmem_req = 0;
-    ident_t group_sum = NULL_IDENT;
-
-    const struct pl_glsl_version glsl = sh_glsl(sh);
-    if (glsl.subgroup_size < 8 * 8)
-    {
-        group_sum = sh_fresh(sh, "group_sum");
-        shmem_req += sizeof(int);
-        GLSLH("shared int "$"; \n", group_sum);
-        GLSL("if (gl_LocalInvocationIndex == 0u) \n"
-             "    "$" = 0;                       \n"
-             "barrier();                         \n",
-             group_sum);
-    }
-
-    if (!sh_try_compute(sh, 8, 8, false, shmem_req))
-    {
-        SH_FAIL(sh, "H.274 film grain synthesis requires compute shaders!");
-        return false;
-    }
-
-    ident_t db = sh_lut(sh, sh_lut_params(.object = grain_state, .var_type = PL_VAR_FLOAT, .lut_type = SH_LUT_TEXTURE,
-                                          .width = 13 * 64, .height = 13 * 64, .comps = 1, .fill = fill_grain_lut,
-                                          .signature = CACHE_KEY_H274, // doesn't depend on anything
-                                          .cache = SH_CACHE(sh), ));
-
-    sh_describe(sh, "H.274 film grain");
-    GLSL("vec4 color;                       \n"
-         "// pl_shader_film_grain (H.274)   \n"
-         "{                                 \n");
-
-    // Load the color value of the tex itself
-    ident_t tex = sh_desc(sh, (struct pl_shader_desc){
-                                  .binding.object = params->tex,
-                                  .desc =
-                                      (struct pl_desc){
-                                          .name = "tex",
-                                          .type = PL_DESC_SAMPLED_TEX,
-                                      },
-                              });
-
-    ident_t tex_scale = SH_FLOAT(pl_color_repr_normalize(params->repr));
-#pragma GLSL                                                                    \
-    ivec2 pos = ivec2(gl_GlobalInvocationID);                                   \
-    color = vec4($tex_scale) * ${texFetch: tex}(pos);
-
-    const struct pl_h274_grain_data *data = &params->data.params.h274;
-    ident_t scale_factor = sh_var(sh, (struct pl_shader_var){
-                                          .var = pl_var_float("scale_factor"),
-                                          .data = &(float){1.0 / (1 << (data->log2_scale_factor + 6))},
-                                      });
-
-    // pcg3d (http://www.jcgt.org/published/0009/03/02/)
-    GLSL("uvec3 pcg = uvec3("$", gl_WorkGroupID.xy / 2u);   \n"
-         "pcg = pcg * 1664525u + 1013904223u;               \n"
-         "pcg.x += pcg.y * pcg.z;                           \n"
-         "pcg.y += pcg.z * pcg.x;                           \n"
-         "pcg.z += pcg.x * pcg.y;                           \n"
-         "pcg ^= pcg >> 16u;                                \n"
-         "pcg.x += pcg.y * pcg.z;                           \n"
-         "pcg.y += pcg.z * pcg.x;                           \n"
-         "pcg.z += pcg.x * pcg.y;                           \n",
-         sh_var(sh, (struct pl_shader_var) {
-            .var = pl_var_uint("seed"),
-            .data = &(unsigned int){ params->data.seed },
-    }));
-
-    for (int idx = 0; idx < params->components; ++idx)
-    {
-        enum pl_channel c = channel_map(idx, params);
-        if (c == PL_CHANNEL_NONE)
-        {
-            continue;
-        }
-        if (!data->component_model_present[c])
-        {
-            continue;
-        }
-
-        GLSL("// component %d\n{\n", c);
-
-        // Compute the local 8x8 average
-        GLSL("float avg = color[%d] / 64.0; \n", c);
-
-        const int precision = 10000000;
-        if (glsl.subgroup_size)
-        {
-            GLSL("avg = subgroupAdd(avg); \n");
-
-            if (glsl.subgroup_size < 8 * 8)
-            {
-                GLSL("if (subgroupElect())                  \n"
-                     "    atomicAdd("$", int(avg * %d.0));  \n"
-                     "barrier();                            \n"
-                     "avg = float("$") / %d.0;              \n",
-                     group_sum, precision, group_sum, precision);
-            }
-        }
-        else
-        {
-            GLSL("atomicAdd("$", int(avg * %d.0));  \n"
-                 "barrier();                        \n"
-                 "avg = float("$") / %d.0;          \n",
-                 group_sum, precision, group_sum, precision);
-        }
-
-        // Hard-coded unrolled loop, to avoid having to load a dynamically
-        // sized array into the shader - and to optimize for the very common
-        // case of there only being a single intensity interval
-        GLSL("uint val; \n");
-        for (int i = 0; i < data->num_intensity_intervals[c]; ++i)
-        {
-            ident_t bounds = sh_var(sh, (struct pl_shader_var){
-                                            .var = pl_var_vec2("bounds"),
-                                            .data =
-                                                &(float[2]){
-                                                    data->intensity_interval_lower_bound[c][i] / 255.0,
-                                                    data->intensity_interval_upper_bound[c][i] / 255.0,
-                                                },
-                                        });
-
-            const uint8_t num_values = data->num_model_values[c];
-            uint8_t h = num_values > 1 ? data->comp_model_value[c][i][1] : 8;
-            uint8_t v = num_values > 2 ? data->comp_model_value[c][i][2] : h;
-            h = PL_CLAMP(h, 2, 14) - 2;
-            v = PL_CLAMP(v, 2, 14) - 2;
-            // FIXME: double h/v for subsampled planes!
-
-            // Reduce scale for chroma planes
-            int16_t scale = data->comp_model_value[c][i][0];
-            if ((c > 0) && pl_color_system_is_ycbcr_like(params->repr->sys))
-            {
-                scale >>= 1;
-            }
-
-            pl_static_assert(sizeof(unsigned int) >= sizeof(uint32_t));
-            ident_t values = sh_var(sh, (struct pl_shader_var){
-                                            .var = pl_var_uint("comp_model_value"),
-                                            .data =
-                                                &(unsigned int){
-                                                    (uint16_t)scale << 16 | h << 8 | v,
-                                                },
-                                        });
-
-            GLSL("if (avg >= "$".x && avg <= "$".y) \n"
-                 "    val = "$"; else               \n",
-                 bounds, bounds, values);
-        }
-        GLSL("    val = 0u; \n");
-
-        // Extract the grain parameters from comp_model_value
-        GLSL("uvec2 offset = uvec2((val & 0xFF00u) >> 2,    \n"
-             "                     (val & 0xFFu) << 6);     \n"
-             "float scale = "$" * float(int(val >> 16));    \n"
-             // Add randomness
-             "uint rand = pcg[%d];                          \n"
-             "offset.x += (rand >> 16u) %% 52u;             \n"
-             "offset.y += (rand & 0xFFFFu) %% 56u;          \n"
-             "offset.x &= 0xFFFCu;                          \n"
-             "offset.y &= 0xFFF8u;                          \n"
-             "if ((rand & 1u) == 1u) scale = -scale;        \n"
-             // Add local offset and compute grain
-             "offset += 8u * (gl_WorkGroupID.xy %% 2u);     \n"
-             "offset += gl_LocalInvocationID.xy;            \n"
-             "float grain = "$"(offset);                    \n"
-             "color[%d] += scale * grain;                   \n",
-             scale_factor, c, db, c);
-
-        // TODO: Deblocking?
-
-        GLSL("}\n");
-    }
-
-    GLSL("} \n");
-    return true;
-}
-
 // These tables are all taken from the SMPTE RDD 5-2006 specification
 static const int8_t Gaussian_LUT[2048 + 4] = {
     -11,
@@ -2765,3 +2430,334 @@ static const int8_t R64T[64][64] = {
         39, -38, 38, -37, 36, -36, 35, -34, 34, -33, 32, -31, 30, -30, 29, -28, 27, -26, 25, -24, 23, -22,
         21, -20, 19, -18, 17, -16, 15, -14, 13, -12, 11, -10, 9,  -8,  7,  -6,  4,  -3,  2,  -1,
     }};
+
+static void prng_shift(uint32_t *state)
+{
+    // Primitive polynomial x^31 + x^3 + 1 (modulo 2)
+    uint32_t x = *state;
+    uint8_t feedback = 1U ^ (x >> 2) ^ (x >> 30);
+    *state = (x << 1) | (feedback & 1U);
+}
+
+static void generate_slice(float *out, size_t out_width, uint8_t h, uint8_t v, int8_t grain[64][64],
+                           int16_t tmp[64][64])
+{
+    const uint8_t freq_h = ((h + 3) << 2) - 1;
+    const uint8_t freq_v = ((v + 3) << 2) - 1;
+    uint32_t seed = Seed_LUT[h + v * 13];
+
+    // Initialize with random gaussian values, using the output array as a
+    // temporary buffer for these intermediate values.
+    //
+    // Note: To make the subsequent matrix multiplication cache friendlier, we
+    // store each *column* of the starting image in a *row* of `grain`
+    for (int y = 0; y <= freq_v; ++y)
+    {
+        for (int x = 0; x <= freq_h; x += 4)
+        {
+            uint16_t offset = seed % 2048;
+            grain[x + 0][y] = Gaussian_LUT[offset + 0];
+            grain[x + 1][y] = Gaussian_LUT[offset + 1];
+            grain[x + 2][y] = Gaussian_LUT[offset + 2];
+            grain[x + 3][y] = Gaussian_LUT[offset + 3];
+            prng_shift(&seed);
+        }
+    }
+
+    grain[0][0] = 0;
+
+    // 64x64 inverse integer transform
+    for (int y = 0; y < 64; ++y)
+    {
+        for (int x = 0; x <= freq_h; ++x)
+        {
+            int32_t sum = 0;
+            for (int p = 0; p <= freq_v; ++p)
+            {
+                sum += R64T[y][p] * grain[x][p];
+            }
+            tmp[y][x] = (sum + 128) >> 8;
+        }
+    }
+
+    for (int y = 0; y < 64; ++y)
+    {
+        for (int x = 0; x < 64; ++x)
+        {
+            int32_t sum = 0;
+            for (int p = 0; p <= freq_h; ++p)
+            {
+                sum += tmp[y][p] * R64T[x][p];
+            } // R64T^T = R64
+            sum = (sum + 128) >> 8;
+            grain[y][x] = PL_CLAMP(sum, -127, 127);
+        }
+    }
+
+    static const uint8_t deblock_factors[13] = {64, 71, 77, 84, 90, 96, 103, 109, 116, 122, 128, 128, 128};
+
+    // Deblock horizontal edges by simple attentuation of values
+    const uint8_t deblock_coeff = deblock_factors[v];
+    for (int y = 0; y < 64; ++y)
+    {
+        switch (y % 8)
+        {
+        case 0:
+        case 7:
+            // Deblock
+            for (int x = 0; x < 64; ++x)
+            {
+                out[x] = ((grain[y][x] * deblock_coeff) >> 7) / 255.0;
+            }
+            break;
+
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 6:
+            // No deblock
+            for (int x = 0; x < 64; ++x)
+            {
+                out[x] = grain[y][x] / 255.0;
+            }
+            break;
+
+        default: pl_unreachable();
+        }
+
+        out += out_width;
+    }
+}
+
+static void fill_grain_lut(void *data, const struct sh_lut_params *params)
+{
+    struct
+    {
+        int8_t grain[64][64];
+        int16_t tmp[64][64];
+    } *tmp = pl_alloc_ptr(NULL, tmp);
+
+    float *out = data;
+    assert(params->var_type == PL_VAR_FLOAT);
+
+    for (int h = 0; h < 13; ++h)
+    {
+        for (int v = 0; v < 13; ++v)
+        {
+            float *slice = out + (h * 64) * params->width + (v * 64);
+            generate_slice(slice, params->width, h, v, tmp->grain, tmp->tmp);
+        }
+    }
+
+    pl_free(tmp);
+}
+
+bool pl_needs_fg_h274(const struct pl_film_grain_params *params)
+{
+    const struct pl_h274_grain_data *data = &params->data.params.h274;
+    if (data->model_id != 0)
+    {
+        return false;
+    }
+
+    for (int i = 0; i < 3; ++i)
+    {
+        enum pl_channel channel = channel_map(i, params);
+        if ((channel < 0) || (channel >= 3))
+        {
+            continue;
+        }
+        if (data->component_model_present[channel])
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool pl_shader_fg_h274(pl_shader sh, pl_shader_obj *grain_state, const struct pl_film_grain_params *params)
+{
+    if (!sh_require(sh, PL_SHADER_SIG_NONE, params->tex->params.w, params->tex->params.h))
+    {
+        return false;
+    }
+
+    size_t shmem_req = 0;
+    ident_t group_sum = NULL_IDENT;
+
+    const struct pl_glsl_version glsl = sh_glsl(sh);
+    if (glsl.subgroup_size < 8 * 8)
+    {
+        group_sum = sh_fresh(sh, "group_sum");
+        shmem_req += sizeof(int);
+        GLSLH("shared int "$"; \n", group_sum);
+        GLSL("if (gl_LocalInvocationIndex == 0u) \n"
+             "    "$" = 0;                       \n"
+             "barrier();                         \n",
+             group_sum);
+    }
+
+    if (!sh_try_compute(sh, 8, 8, false, shmem_req))
+    {
+        SH_FAIL(sh, "H.274 film grain synthesis requires compute shaders!");
+        return false;
+    }
+
+    ident_t db = sh_lut(sh, sh_lut_params(.object = grain_state, .var_type = PL_VAR_FLOAT, .lut_type = SH_LUT_TEXTURE,
+                                          .width = 13 * 64, .height = 13 * 64, .comps = 1, .fill = fill_grain_lut,
+                                          .signature = CACHE_KEY_H274, // doesn't depend on anything
+                                          .cache = SH_CACHE(sh), ));
+
+    sh_describe(sh, "H.274 film grain");
+    GLSL("vec4 color;                       \n"
+         "// pl_shader_film_grain (H.274)   \n"
+         "{                                 \n");
+
+    // Load the color value of the tex itself
+    ident_t tex = sh_desc(sh, (struct pl_shader_desc){
+                                  .binding.object = params->tex,
+                                  .desc =
+                                      (struct pl_desc){
+                                          .name = "tex",
+                                          .type = PL_DESC_SAMPLED_TEX,
+                                      },
+                              });
+
+    ident_t tex_scale = SH_FLOAT(pl_color_repr_normalize(params->repr));
+#pragma GLSL                                                                    \
+    ivec2 pos = ivec2(gl_GlobalInvocationID);                                   \
+    color = vec4($tex_scale) * ${texFetch: tex}(pos);
+
+    const struct pl_h274_grain_data *data = &params->data.params.h274;
+    ident_t scale_factor = sh_var(sh, (struct pl_shader_var){
+                                          .var = pl_var_float("scale_factor"),
+                                          .data = &(float){1.0 / (1 << (data->log2_scale_factor + 6))},
+                                      });
+
+    // pcg3d (http://www.jcgt.org/published/0009/03/02/)
+    GLSL("uvec3 pcg = uvec3("$", gl_WorkGroupID.xy / 2u);   \n"
+         "pcg = pcg * 1664525u + 1013904223u;               \n"
+         "pcg.x += pcg.y * pcg.z;                           \n"
+         "pcg.y += pcg.z * pcg.x;                           \n"
+         "pcg.z += pcg.x * pcg.y;                           \n"
+         "pcg ^= pcg >> 16u;                                \n"
+         "pcg.x += pcg.y * pcg.z;                           \n"
+         "pcg.y += pcg.z * pcg.x;                           \n"
+         "pcg.z += pcg.x * pcg.y;                           \n",
+         sh_var(sh, (struct pl_shader_var) {
+            .var = pl_var_uint("seed"),
+            .data = &(unsigned int){ params->data.seed },
+    }));
+
+    for (int idx = 0; idx < params->components; ++idx)
+    {
+        enum pl_channel c = channel_map(idx, params);
+        if (c == PL_CHANNEL_NONE)
+        {
+            continue;
+        }
+        if (!data->component_model_present[c])
+        {
+            continue;
+        }
+
+        GLSL("// component %d\n{\n", c);
+
+        // Compute the local 8x8 average
+        GLSL("float avg = color[%d] / 64.0; \n", c);
+
+        const int precision = 10000000;
+        if (glsl.subgroup_size)
+        {
+            GLSL("avg = subgroupAdd(avg); \n");
+
+            if (glsl.subgroup_size < 8 * 8)
+            {
+                GLSL("if (subgroupElect())                  \n"
+                     "    atomicAdd("$", int(avg * %d.0));  \n"
+                     "barrier();                            \n"
+                     "avg = float("$") / %d.0;              \n",
+                     group_sum, precision, group_sum, precision);
+            }
+        }
+        else
+        {
+            GLSL("atomicAdd("$", int(avg * %d.0));  \n"
+                 "barrier();                        \n"
+                 "avg = float("$") / %d.0;          \n",
+                 group_sum, precision, group_sum, precision);
+        }
+
+        // Hard-coded unrolled loop, to avoid having to load a dynamically
+        // sized array into the shader - and to optimize for the very common
+        // case of there only being a single intensity interval
+        GLSL("uint val; \n");
+        for (int i = 0; i < data->num_intensity_intervals[c]; ++i)
+        {
+            ident_t bounds = sh_var(sh, (struct pl_shader_var){
+                                            .var = pl_var_vec2("bounds"),
+                                            .data =
+                                                &(float[2]){
+                                                    data->intensity_interval_lower_bound[c][i] / 255.0,
+                                                    data->intensity_interval_upper_bound[c][i] / 255.0,
+                                                },
+                                        });
+
+            const uint8_t num_values = data->num_model_values[c];
+            uint8_t h = num_values > 1 ? data->comp_model_value[c][i][1] : 8;
+            uint8_t v = num_values > 2 ? data->comp_model_value[c][i][2] : h;
+            h = PL_CLAMP(h, 2, 14) - 2;
+            v = PL_CLAMP(v, 2, 14) - 2;
+            // FIXME: double h/v for subsampled planes!
+
+            // Reduce scale for chroma planes
+            int16_t scale = data->comp_model_value[c][i][0];
+            if ((c > 0) && pl_color_system_is_ycbcr_like(params->repr->sys))
+            {
+                scale >>= 1;
+            }
+
+            pl_static_assert(sizeof(unsigned int) >= sizeof(uint32_t));
+            ident_t values = sh_var(sh, (struct pl_shader_var){
+                                            .var = pl_var_uint("comp_model_value"),
+                                            .data =
+                                                &(unsigned int){
+                                                    (uint16_t)scale << 16 | h << 8 | v,
+                                                },
+                                        });
+
+            GLSL("if (avg >= "$".x && avg <= "$".y) \n"
+                 "    val = "$"; else               \n",
+                 bounds, bounds, values);
+        }
+        GLSL("    val = 0u; \n");
+
+        // Extract the grain parameters from comp_model_value
+        GLSL("uvec2 offset = uvec2((val & 0xFF00u) >> 2,    \n"
+             "                     (val & 0xFFu) << 6);     \n"
+             "float scale = "$" * float(int(val >> 16));    \n"
+             // Add randomness
+             "uint rand = pcg[%d];                          \n"
+             "offset.x += (rand >> 16u) %% 52u;             \n"
+             "offset.y += (rand & 0xFFFFu) %% 56u;          \n"
+             "offset.x &= 0xFFFCu;                          \n"
+             "offset.y &= 0xFFF8u;                          \n"
+             "if ((rand & 1u) == 1u) scale = -scale;        \n"
+             // Add local offset and compute grain
+             "offset += 8u * (gl_WorkGroupID.xy %% 2u);     \n"
+             "offset += gl_LocalInvocationID.xy;            \n"
+             "float grain = "$"(offset);                    \n"
+             "color[%d] += scale * grain;                   \n",
+             scale_factor, c, db, c);
+
+        // TODO: Deblocking?
+
+        GLSL("}\n");
+    }
+
+    GLSL("} \n");
+    return true;
+}

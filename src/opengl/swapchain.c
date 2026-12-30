@@ -48,7 +48,23 @@ struct priv
     PL_ARRAY(GLsync) vsync_fences;
 };
 
-static const struct pl_sw_fns opengl_swapchain;
+static void gl_sw_destroy(pl_swapchain sw);
+static int gl_sw_latency(pl_swapchain sw);
+static bool gl_sw_resize(pl_swapchain sw, int *width, int *height);
+static void gl_sw_colorspace_hint(pl_swapchain sw, const struct pl_color_space *csp);
+static bool gl_sw_start_frame(pl_swapchain sw, struct pl_swapchain_frame *out_frame);
+static bool gl_sw_submit_frame(pl_swapchain sw);
+static void gl_sw_swap_buffers(pl_swapchain sw);
+
+static const struct pl_sw_fns opengl_swapchain = {
+    .destroy = gl_sw_destroy,
+    .latency = gl_sw_latency,
+    .resize = gl_sw_resize,
+    .colorspace_hint = gl_sw_colorspace_hint,
+    .start_frame = gl_sw_start_frame,
+    .submit_frame = gl_sw_submit_frame,
+    .swap_buffers = gl_sw_swap_buffers,
+};
 
 pl_swapchain pl_opengl_create_swapchain(pl_opengl pl_gl, const struct pl_opengl_swapchain_params *params)
 {
@@ -415,13 +431,3 @@ static void gl_sw_swap_buffers(pl_swapchain sw)
     gl_release_current(p->gl);
     pl_mutex_unlock(&p->lock);
 }
-
-static const struct pl_sw_fns opengl_swapchain = {
-    .destroy = gl_sw_destroy,
-    .latency = gl_sw_latency,
-    .resize = gl_sw_resize,
-    .colorspace_hint = gl_sw_colorspace_hint,
-    .start_frame = gl_sw_start_frame,
-    .submit_frame = gl_sw_submit_frame,
-    .swap_buffers = gl_sw_swap_buffers,
-};

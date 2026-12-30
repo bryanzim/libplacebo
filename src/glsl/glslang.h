@@ -17,12 +17,12 @@
 
 #pragma once
 
+#include <stdbool.h>
+#include <stdlib.h>
+
 typedef struct TLimits TLimits;
 typedef struct TBuiltInResource TBuiltInResource;
 #include <glslang/Include/ResourceLimits.h>
-
-#include <stdbool.h>
-#include <stdlib.h>
 
 #ifdef __cplusplus
 extern "C"

@@ -20,7 +20,8 @@ int main()
         return SKIP;
     }
 
-    __typeof__(&CreateDXGIFactory1) pCreateDXGIFactory1 = (void *)GetProcAddress(dxgi, "CreateDXGIFactory1");
+    __typeof__(&CreateDXGIFactory1) pCreateDXGIFactory1 =
+        (__typeof__(&CreateDXGIFactory1))(uintptr_t)GetProcAddress(dxgi, "CreateDXGIFactory1");
     if (!pCreateDXGIFactory1)
     {
         return SKIP;

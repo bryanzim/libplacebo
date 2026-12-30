@@ -1794,6 +1794,12 @@ static void run_fit_tests(pl_log log, pl_gpu gpu)
 // each case for real, with an image split into four distinctly colored
 // quadrants, and compare every canvas pixel against the reference.
 
+static const struct pl_distort_params tilt = {
+    .transform.mat.m = {{0.9f, -0.3f}, {0.3f, 0.9f}},
+};
+
+#ifdef PL_HAVE_VK_PROC_ADDR
+
 enum
 {
     BG = '.',
@@ -2134,10 +2140,6 @@ static void render_fit_case(pl_log log, pl_gpu gpu, const struct fit_case *c, bo
 // Shared by the tests below
 static const struct pl_color_adjustment desaturate = {
     PL_COLOR_ADJUSTMENT_NEUTRAL.saturation = 0.5f,
-};
-
-static const struct pl_distort_params tilt = {
-    .transform.mat.m = {{0.9f, -0.3f}, {0.3f, 0.9f}},
 };
 
 // Canvas-level options, which are ignored per input
@@ -2766,6 +2768,8 @@ static void render_status_tests(pl_log log, pl_gpu gpu)
     pl_tex_destroy(gpu, &tex[1]);
     pl_tex_destroy(gpu, &dst);
 }
+
+#endif
 
 static void run_render_tests(pl_log log)
 {

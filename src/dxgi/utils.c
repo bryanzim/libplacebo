@@ -293,6 +293,9 @@ const char *pl_get_dxgi_format_name(DXGI_FORMAT fmt)
         D3D11_DXGI_ENUM(DXGI_FORMAT_, P208);
         D3D11_DXGI_ENUM(DXGI_FORMAT_, V208);
         D3D11_DXGI_ENUM(DXGI_FORMAT_, V408);
+        D3D11_DXGI_ENUM(DXGI_FORMAT_, A4B4G4R4_UNORM);
+        D3D11_DXGI_ENUM(DXGI_FORMAT_, SAMPLER_FEEDBACK_MIN_MIP_OPAQUE);
+        D3D11_DXGI_ENUM(DXGI_FORMAT_, SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE);
         D3D11_DXGI_ENUM(DXGI_FORMAT_, FORCE_UINT);
     }
 
@@ -352,7 +355,7 @@ IDXGIFactory1 *pl_dxgi_create_factory(pl_log log)
         HMODULE dxgi = LoadLibraryW(L"dxgi.dll");
         if (dxgi)
         {
-            pCreateDXGIFactory1 = (void *)GetProcAddress(dxgi, "CreateDXGIFactory1");
+            pCreateDXGIFactory1 = (__typeof__(&CreateDXGIFactory1))(uintptr_t)GetProcAddress(dxgi, "CreateDXGIFactory1");
         }
     }
 

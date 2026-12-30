@@ -40,7 +40,17 @@
 #define GLSLANG_SPV_MAX PL_SPV_VERSION(1, 0)
 #endif
 
-const struct spirv_compiler pl_spirv_glslang;
+static void glslang_destroy(pl_spirv spirv);
+static pl_spirv glslang_create(pl_log log, struct pl_spirv_version spirv_ver);
+static pl_str glslang_compile(pl_spirv spirv, void *alloc, struct pl_glsl_version glsl_ver,
+                              enum glsl_shader_stage stage, const char *shader);
+
+const struct spirv_compiler pl_spirv_glslang = {
+    .name = "glslang",
+    .destroy = glslang_destroy,
+    .create = glslang_create,
+    .compile = glslang_compile,
+};
 
 static void glslang_destroy(pl_spirv spirv)
 {
@@ -105,10 +115,3 @@ static pl_str glslang_compile(pl_spirv spirv, void *alloc, struct pl_glsl_versio
     pl_free(res);
     return ret;
 }
-
-const struct spirv_compiler pl_spirv_glslang = {
-    .name = "glslang",
-    .destroy = glslang_destroy,
-    .create = glslang_create,
-    .compile = glslang_compile,
-};

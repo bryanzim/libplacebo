@@ -31,7 +31,8 @@ static void dxgi_debug_load(void)
         HMODULE dxgi_debug = LoadLibraryW(L"dxgidebug.dll");
         if (dxgi_debug)
         {
-            pDXGIGetDebugInterface = (void *)GetProcAddress(dxgi_debug, "DXGIGetDebugInterface");
+            pDXGIGetDebugInterface =
+                (__typeof__(&DXGIGetDebugInterface))(uintptr_t)GetProcAddress(dxgi_debug, "DXGIGetDebugInterface");
         }
     }
 
