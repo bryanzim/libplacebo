@@ -81,6 +81,9 @@ int main()
         pl_lut_free(&lut);
     }
 
+    REQUIRE(!pl_lut_parse_cube(log, "not a lut", 9));
+    REQUIRE(!pl_lut_parse_cube(log, "LUT_3D_SIZE 2\n0 0 0\n", 20));
+
     pl_shader_obj_destroy(&obj);
     pl_shader_free(&sh);
     pl_gpu_dummy_destroy(&gpu);

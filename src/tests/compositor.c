@@ -2,6 +2,9 @@
 #include "utils.h"
 
 #include <libplacebo/compositor.h>
+#ifdef PL_HAVE_D3D11
+#include <libplacebo/d3d11.h>
+#endif
 #include <libplacebo/dummy.h>
 #include <libplacebo/vulkan.h>
 
@@ -1798,7 +1801,7 @@ static const struct pl_distort_params tilt = {
     .transform.mat.m = {{0.9f, -0.3f}, {0.3f, 0.9f}},
 };
 
-#ifdef PL_HAVE_VK_PROC_ADDR
+#if defined(PL_HAVE_VK_PROC_ADDR) || defined(PL_HAVE_D3D11)
 
 enum
 {
@@ -2771,33 +2774,49 @@ static void render_status_tests(pl_log log, pl_gpu gpu)
 
 #endif
 
+#if defined(PL_HAVE_VK_PROC_ADDR) || defined(PL_HAVE_D3D11)
+static void run_render_tests_gpu(pl_log log, pl_gpu gpu)
+{
+    printf("--- fit modes, rendered\n");
+    for (int i = 0; i < PL_ARRAY_SIZE(fit_cases); ++i)
+    {
+        render_fit_case(log, gpu, &fit_cases[i], false);
+    }
+    for (int i = 0; i < PL_ARRAY_SIZE(fit_cases); ++i)
+    {
+        if (fit_cases[i].fit == PL_FIT_RAW)
+        {
+            render_fit_case(log, gpu, &fit_cases[i], true);
+        }
+    }
+    printf("\n--- render params, rendered\n");
+    render_params_tests(log, gpu);
+    printf("\n--- equivalence with the renderer\n");
+    render_direct_tests(log, gpu);
+    render_info_tests(log, gpu);
+    printf("\n--- composition status\n");
+    render_status_tests(log, gpu);
+    printf("\n");
+}
+#endif
+
 static void run_render_tests(pl_log log)
 {
 #ifdef PL_HAVE_VK_PROC_ADDR
     pl_vulkan vk = pl_vulkan_create(log, pl_vulkan_params(.allow_software = true));
     if (vk)
     {
-        printf("--- fit modes, rendered\n");
-        for (int i = 0; i < PL_ARRAY_SIZE(fit_cases); ++i)
-        {
-            render_fit_case(log, vk->gpu, &fit_cases[i], false);
-        }
-        for (int i = 0; i < PL_ARRAY_SIZE(fit_cases); ++i)
-        {
-            if (fit_cases[i].fit == PL_FIT_RAW)
-            {
-                render_fit_case(log, vk->gpu, &fit_cases[i], true);
-            }
-        }
-        printf("\n--- render params, rendered\n");
-        render_params_tests(log, vk->gpu);
-        printf("\n--- equivalence with the renderer\n");
-        render_direct_tests(log, vk->gpu);
-        render_info_tests(log, vk->gpu);
-        printf("\n--- composition status\n");
-        render_status_tests(log, vk->gpu);
+        run_render_tests_gpu(log, vk->gpu);
         pl_vulkan_destroy(&vk);
-        printf("\n");
+        return;
+    }
+#endif
+#ifdef PL_HAVE_D3D11
+    pl_d3d11 d3d11 = pl_d3d11_create(log, pl_d3d11_params(.debug = true, .allow_software = true));
+    if (d3d11)
+    {
+        run_render_tests_gpu(log, d3d11->gpu);
+        pl_d3d11_destroy(&d3d11);
         return;
     }
 #endif
@@ -3356,6 +3375,23 @@ int main(void)
         pl_log_create(PL_API_VER, pl_log_params(.log_cb = pl_log_color,
                                                 .log_level = getenv("PL_TEST_VERBOSE") ? PL_LOG_TRACE : PL_LOG_WARN, ));
     pl_gpu gpu = pl_gpu_dummy_create(log, NULL);
+
+    {
+        pl_compositor comp = pl_compositor_create(log);
+        pl_input a = pl_compositor_input_create(comp);
+        pl_input b = pl_compositor_input_create(comp);
+        REQUIRE(a && b);
+        REQUIRE_CMP(comp->num_inputs, ==, 2, "d");
+        REQUIRE(pl_compositor_get_errors(comp).errors == PL_RENDER_ERR_NONE);
+        pl_compositor_reset_errors(comp, NULL);
+        pl_compositor_input_destroy(comp, &a);
+        REQUIRE(!a);
+        REQUIRE_CMP(comp->num_inputs, ==, 1, "d");
+        REQUIRE(comp->inputs[0] == b);
+        pl_compositor_input_destroy(comp, &b);
+        REQUIRE_CMP(comp->num_inputs, ==, 0, "d");
+        pl_compositor_destroy(&comp);
+    }
 
     run_fit_tests(log, gpu);
     run_render_tests(log);

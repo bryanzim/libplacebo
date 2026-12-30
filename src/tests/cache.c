@@ -3,6 +3,14 @@
 
 #include <libplacebo/cache.h>
 
+#ifdef PL_HAVE_WIN32
+#include <direct.h>
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
 // Returns "foo" for even keys, "bar" for odd
 static pl_cache_obj lookup_foobar(void *priv, uint64_t key)
 {
@@ -17,6 +25,89 @@ static void update_count(void *priv, pl_cache_obj obj)
 {
     int *count = priv;
     *count += obj.size ? 1 : -1;
+}
+
+struct mem_io
+{
+    uint8_t *data;
+    size_t size;
+    size_t cap;
+    size_t pos;
+};
+
+static void mem_write(void *priv, size_t size, const void *ptr)
+{
+    struct mem_io *io = priv;
+    if (io->size + size > io->cap)
+    {
+        size_t cap = io->cap ? io->cap : 64;
+        while (cap < io->size + size)
+        {
+            cap *= 2;
+        }
+        uint8_t *data = realloc(io->data, cap);
+        REQUIRE(data);
+        io->data = data;
+        io->cap = cap;
+    }
+    memcpy(io->data + io->size, ptr, size);
+    io->size += size;
+}
+
+static bool mem_read(void *priv, size_t size, void *ptr)
+{
+    struct mem_io *io = priv;
+    if (io->pos + size > io->size)
+    {
+        return false;
+    }
+    memcpy(ptr, io->data + io->pos, size);
+    io->pos += size;
+    return true;
+}
+
+static void count_objects(void *priv, pl_cache_obj obj)
+{
+    int *count = priv;
+    REQUIRE(obj.key);
+    REQUIRE(obj.size);
+    *count += 1;
+}
+
+static bool make_temp_dir(char *dir, size_t dir_size)
+{
+#ifdef PL_HAVE_WIN32
+    char tmp[MAX_PATH];
+    if (!GetTempPathA(sizeof(tmp), tmp))
+    {
+        return false;
+    }
+    snprintf(dir, dir_size, "%spl_cache_%lu\\", tmp, (unsigned long)GetCurrentProcessId());
+    if ((_mkdir(dir) != 0) && (GetFileAttributesA(dir) == INVALID_FILE_ATTRIBUTES))
+    {
+        return false;
+    }
+    return true;
+#else
+    const char *tmp = getenv("TMPDIR");
+    if (!tmp || !tmp[0])
+    {
+        tmp = "/tmp";
+    }
+    snprintf(dir, dir_size, "%s/pl_cache_%d/", tmp, (int)getpid());
+    if ((mkdir(dir, 0700) != 0) && (access(dir, F_OK) != 0))
+    {
+        return false;
+    }
+    return true;
+#endif
+}
+
+static void remove_cache_file(const char *dir, uint64_t key)
+{
+    char path[512];
+    snprintf(path, sizeof(path), "%s%016" PRIx64, dir, key);
+    remove(path);
 }
 
 #define KEY1 UINT64_C(0x9c65575f419288f5)
@@ -205,6 +296,78 @@ int main()
     REQUIRE(pl_cache_try_set(test2, &obj2));
     REQUIRE_CMP(pl_cache_objects(test2), ==, 1, "d");
     REQUIRE_CMP(num_objects, ==, 1, "d");
+    pl_cache_destroy(&test2);
+
+    // Reset, iterate, and the callback save/load path
+    test2 = pl_cache_create(pl_cache_params(.log = log));
+    REQUIRE(pl_cache_try_set(test2, &(pl_cache_obj){.key = KEY1, .data = "abc", .size = 3}));
+    REQUIRE(pl_cache_try_set(test2, &(pl_cache_obj){.key = KEY3, .data = "xyzw", .size = 4}));
+    int iterated = 0;
+    pl_cache_iterate(test2, count_objects, &iterated);
+    REQUIRE_CMP(iterated, ==, 2, "d");
+    REQUIRE_CMP(pl_cache_objects(test2), ==, 2, "d");
+
+    struct mem_io io = {0};
+    REQUIRE_CMP(pl_cache_save_ex(test2, mem_write, &io), ==, 2, "d");
+    REQUIRE_CMP(io.size, ==, pl_cache_save(test2, NULL, 0), "zu");
+    pl_cache test3 = pl_cache_create(pl_cache_params(.log = log));
+    REQUIRE_CMP(pl_cache_load_ex(test3, mem_read, &io), ==, 2, "d");
+    REQUIRE_CMP(pl_cache_signature(test2), ==, pl_cache_signature(test3), PRIu64);
+    REQUIRE_CMP(pl_cache_size(test3), ==, 7, "zu");
+
+    FILE *fp = tmpfile();
+    REQUIRE(fp);
+    REQUIRE_CMP(pl_cache_save_file(test2, fp), ==, 2, "d");
+    rewind(fp);
+    pl_cache test4 = pl_cache_create(pl_cache_params(.log = log));
+    REQUIRE_CMP(pl_cache_load_file(test4, fp), ==, 2, "d");
+    REQUIRE_CMP(pl_cache_signature(test2), ==, pl_cache_signature(test4), PRIu64);
+    fclose(fp);
+
+    pl_cache_reset(test2);
+    REQUIRE_CMP(pl_cache_objects(test2), ==, 0, "d");
+    REQUIRE_CMP(pl_cache_size(test2), ==, 0, "zu");
+    REQUIRE_CMP(pl_cache_signature(test2), ==, 0x0, PRIu64);
+    REQUIRE(pl_cache_try_set(test2, &(pl_cache_obj){.key = KEY2, .data = "de", .size = 2}));
+    REQUIRE_CMP(pl_cache_objects(test2), ==, 1, "d");
+
+    char dir[512];
+    if (make_temp_dir(dir, sizeof(dir)))
+    {
+        pl_cache_obj stored = {.key = KEY1, .data = "abc", .size = 3};
+        pl_cache_set_dir(dir, stored);
+        pl_cache_obj loaded = pl_cache_get_dir(dir, KEY1);
+        REQUIRE_CMP(loaded.size, ==, 3, "zu");
+        REQUIRE_MEMEQ(loaded.data, "abc", 3);
+        pl_cache_obj_free(&loaded);
+
+        // Existing files are left untouched
+        stored = (pl_cache_obj){.key = KEY1, .data = "xyz", .size = 3};
+        pl_cache_set_dir(dir, stored);
+        loaded = pl_cache_get_dir(dir, KEY1);
+        REQUIRE_CMP(loaded.size, ==, 3, "zu");
+        REQUIRE_MEMEQ(loaded.data, "abc", 3);
+        pl_cache_obj_free(&loaded);
+
+        stored = (pl_cache_obj){.key = KEY1, .size = 0};
+        pl_cache_set_dir(dir, stored);
+        loaded = pl_cache_get_dir(dir, KEY1);
+        REQUIRE_CMP(loaded.size, ==, 0, "zu");
+
+        loaded = pl_cache_get_dir(dir, KEY7);
+        REQUIRE_CMP(loaded.size, ==, 0, "zu");
+
+        remove_cache_file(dir, KEY1);
+#ifdef PL_HAVE_WIN32
+        _rmdir(dir);
+#else
+        rmdir(dir);
+#endif
+    }
+
+    free(io.data);
+    pl_cache_destroy(&test4);
+    pl_cache_destroy(&test3);
     pl_cache_destroy(&test2);
 
     pl_cache_destroy(&test);

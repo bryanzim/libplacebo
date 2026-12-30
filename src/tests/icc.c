@@ -73,5 +73,20 @@ int main()
     REQUIRE_CMP(icc->csp.primaries, ==, PL_COLOR_PRIM_BT_2020, "u");
     pl_icc_close(&icc);
 
+    icc = NULL;
+    REQUIRE(pl_icc_update(log, &icc, &TEST_PROFILE(sRGB_v2_nano_icc), NULL));
+    REQUIRE(icc);
+    REQUIRE_CMP(icc->csp.primaries, ==, PL_COLOR_PRIM_BT_709, "u");
+    pl_icc_object reused = icc;
+    REQUIRE(pl_icc_update(log, &icc, &TEST_PROFILE(sRGB_v2_nano_icc), NULL));
+    REQUIRE(icc == reused);
+    REQUIRE(pl_icc_update(log, &icc, NULL, NULL));
+    REQUIRE(icc == reused);
+    REQUIRE(pl_icc_update(log, &icc, &TEST_PROFILE(DisplayP3_v2_micro_icc), NULL));
+    REQUIRE(icc);
+    REQUIRE(icc != reused);
+    REQUIRE_CMP(icc->csp.primaries, ==, PL_COLOR_PRIM_DISPLAY_P3, "u");
+    pl_icc_close(&icc);
+
     pl_log_destroy(&log);
 }

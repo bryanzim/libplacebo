@@ -5,8 +5,16 @@
 #include "dispatch.h"
 
 #include <libplacebo/renderer.h>
+#include <libplacebo/shaders/colorspace.h>
+#include <libplacebo/shaders/custom.h>
+#include <libplacebo/shaders/lut.h>
+#include <libplacebo/shaders/motion.h>
+#include <libplacebo/shaders/sampling.h>
 #include <libplacebo/utils/frame_queue.h>
 #include <libplacebo/utils/upload.h>
+#ifdef PL_HAVE_LCMS
+#include <libplacebo/shaders/icc.h>
+#endif
 
 // #define PRINT_OUTPUT
 
@@ -111,6 +119,24 @@ void pl_buffer_tests(pl_gpu gpu)
         pl_buf_destroy(gpu, &buf);
         pl_buf_destroy(gpu, &tbuf);
     }
+
+    printf("- test buffer recreate\n");
+    buf = NULL;
+    REQUIRE(
+        pl_buf_recreate(gpu, &buf, pl_buf_params(.size = buf_size, .host_writable = true, .host_readable = true, )));
+    REQUIRE(buf);
+    pl_buf_write(gpu, buf, 0, test_src, buf_size);
+    REQUIRE(pl_buf_read(gpu, buf, 0, test_dst, buf_size));
+    REQUIRE_MEMEQ(test_src, test_dst, buf_size);
+    pl_buf kept = buf;
+    REQUIRE(
+        pl_buf_recreate(gpu, &buf, pl_buf_params(.size = buf_size, .host_writable = true, .host_readable = true, )));
+    REQUIRE(buf == kept);
+    REQUIRE(pl_buf_recreate(gpu, &buf,
+                            pl_buf_params(.size = buf_size * 2, .host_writable = true, .host_readable = true, )));
+    REQUIRE(buf);
+    REQUIRE_CMP(buf->params.size, >=, buf_size * 2, "zu");
+    pl_buf_destroy(gpu, &buf);
 
     free(test_src);
 }
@@ -342,6 +368,103 @@ void pl_texture_tests(pl_gpu gpu)
                 pl_tex_destroy(gpu, &tex[i]);
             }
         }
+    }
+
+    pl_fmt rgba8 = pl_find_named_fmt(gpu, "rgba8");
+    if (rgba8)
+    {
+        printf("- testing format helpers\n");
+        REQUIRE(pl_fmt_is_ordered(rgba8));
+        REQUIRE(pl_fmt_is_float(rgba8));
+        REQUIRE(!pl_fmt_has_modifier(rgba8, 1));
+        if (rgba8->fourcc)
+        {
+            REQUIRE(pl_find_fourcc(gpu, rgba8->fourcc) == rgba8);
+        }
+        REQUIRE(!pl_find_fourcc(gpu, 0));
+
+        printf("- testing texture recreate, invalidate and poll\n");
+        pl_tex tex = NULL;
+        REQUIRE(pl_tex_recreate(gpu, &tex,
+                                pl_tex_params(.w = 8, .h = 8, .format = rgba8, .sampleable = true,
+                                              .host_writable = true, .host_readable = true, )));
+        REQUIRE(tex);
+        pl_tex kept = tex;
+        REQUIRE(pl_tex_recreate(gpu, &tex,
+                                pl_tex_params(.w = 8, .h = 8, .format = rgba8, .sampleable = true,
+                                              .host_writable = true, .host_readable = true, )));
+        REQUIRE(tex == kept);
+        REQUIRE(pl_tex_recreate(gpu, &tex,
+                                pl_tex_params(.w = 16, .h = 16, .format = rgba8, .sampleable = true,
+                                              .host_writable = true, .host_readable = true, )));
+        REQUIRE(tex);
+        REQUIRE_CMP(tex->params.w, ==, 16, "d");
+        uint8_t pixels[16 * 16 * 4];
+        memset(pixels, 0x5A, sizeof(pixels));
+        REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = tex, .ptr = pixels, )));
+        pl_tex_invalidate(gpu, tex);
+        REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = tex, .ptr = pixels, )));
+        uint8_t out[16 * 16 * 4];
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = tex, .ptr = out, )));
+        REQUIRE_MEMEQ(pixels, out, sizeof(pixels));
+        pl_gpu_finish(gpu);
+        REQUIRE(!pl_tex_poll(gpu, tex, 0));
+
+        uint8_t full[16 * 16 * 4];
+        uint8_t sub[4 * 4 * 4];
+        memset(full, 0x11, sizeof(full));
+        memset(sub, 0x77, sizeof(sub));
+        REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = tex, .ptr = full, )));
+        REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = tex, .ptr = sub, .rc = {2, 2, 0, 6, 6, 1}, )));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = tex, .ptr = full, )));
+        REQUIRE_MEMEQ(full + ((2 * 16 + 2) * 4), sub, 4);
+        REQUIRE_CMP(full[0], ==, 0x11, PRIu8);
+        pl_tex_destroy(gpu, &tex);
+    }
+
+    pl_fmt uint_fmt = pl_find_fmt(gpu, PL_FMT_UINT, 1, 8, 8, PL_FMT_CAP_BLITTABLE | PL_FMT_CAP_HOST_READABLE);
+    if (uint_fmt)
+    {
+        pl_tex uint_tex = pl_tex_create(gpu, pl_tex_params(.w = 4, .h = 4, .format = uint_fmt, .blit_dst = true,
+                                                           .host_readable = true, .host_writable = true, ));
+        if (uint_tex)
+        {
+            pl_tex_clear_ex(gpu, uint_tex, (union pl_clear_color){.u = {7, 0, 0, 0}});
+            uint8_t uint_out[4 * 4] = {0};
+            REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = uint_tex, .ptr = uint_out, )));
+            REQUIRE_CMP(uint_out[0], ==, 7, PRIu8);
+            pl_tex_destroy(gpu, &uint_tex);
+        }
+    }
+
+    if (rgba8 && gpu->limits.buf_transfer)
+    {
+        uint8_t buf_px[8 * 8 * 4];
+        uint8_t buf_out[8 * 8 * 4];
+        memset(buf_px, 0x2C, sizeof(buf_px));
+        pl_buf xfer_buf = pl_buf_create(gpu, pl_buf_params(.size = sizeof(buf_px), .host_writable = true,
+                                                           .host_readable = true, .initial_data = buf_px, ));
+        pl_tex buf_tex = pl_tex_create(
+            gpu, pl_tex_params(.w = 8, .h = 8, .format = rgba8, .host_writable = true, .host_readable = true, ));
+        REQUIRE(xfer_buf && buf_tex);
+        REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = buf_tex, .buf = xfer_buf, )));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = buf_tex, .ptr = buf_out, )));
+        REQUIRE_MEMEQ(buf_px, buf_out, sizeof(buf_px));
+        memset(buf_out, 0, sizeof(buf_out));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = buf_tex, .buf = xfer_buf, )));
+        REQUIRE(pl_buf_read(gpu, xfer_buf, 0, buf_out, sizeof(buf_out)));
+        REQUIRE_MEMEQ(buf_px, buf_out, sizeof(buf_px));
+        pl_tex_destroy(gpu, &buf_tex);
+        pl_buf_destroy(gpu, &xfer_buf);
+    }
+
+    if (rgba8)
+    {
+        struct pl_var from_fmt = pl_var_from_fmt(rgba8, "fmt");
+        REQUIRE_CMP(from_fmt.type, ==, PL_VAR_FLOAT, "d");
+        REQUIRE_CMP(from_fmt.dim_v, ==, 4, "d");
+        REQUIRE_CMP(pl_desc_namespace(gpu, PL_DESC_SAMPLED_TEX), >=, 0, "d");
+        REQUIRE_CMP(pl_desc_namespace(gpu, PL_DESC_BUF_UNIFORM), <, PL_DESC_TYPE_COUNT, "d");
     }
 
     free(test_src);
@@ -990,7 +1113,10 @@ static void pl_shader_tests(pl_gpu gpu)
 
     // Test deinterlacing
     sh = pl_dispatch_begin(dp);
-    pl_shader_deinterlace(sh, pl_deinterlace_source(.cur = pl_field_pair(src)), NULL);
+    pl_shader_deinterlace(sh,
+                          pl_deinterlace_source(.prev = pl_field_pair(src), .cur = pl_field_pair(src),
+                                                .next = pl_field_pair(src), .field = PL_FIELD_EVEN, ),
+                          &pl_deinterlace_default_params);
     REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
 
     // Test error diffusion
@@ -1766,6 +1892,347 @@ static void pl_render_tests(pl_gpu gpu)
 error:
     pl_renderer_destroy(&rr);
     pl_tex_destroy(gpu, &img_tex);
+    pl_tex_destroy(gpu, &fbo);
+}
+
+static const struct pl_color_space linear_csp = {
+    .primaries = PL_COLOR_PRIM_BT_709,
+    .transfer = PL_COLOR_TRC_LINEAR,
+};
+
+static struct pl_frame rgba8_frame(pl_tex tex)
+{
+    return (struct pl_frame){
+        .num_planes = 1,
+        .planes[0] =
+            {
+                .texture = tex,
+                .components = 4,
+                .component_mapping = {0, 1, 2, 3},
+            },
+        .repr = pl_color_repr_rgb,
+        .color = linear_csp,
+        .crop = {0, 0, tex->params.w, tex->params.h},
+    };
+}
+
+static pl_tex create_rgba8(pl_gpu gpu, int w, int h, const void *pixels, bool renderable)
+{
+    pl_fmt fmt = pl_find_named_fmt(gpu, "rgba8");
+    if (!fmt)
+    {
+        return NULL;
+    }
+
+    return pl_tex_create(gpu,
+                         pl_tex_params(.w = w, .h = h, .format = fmt, .sampleable = true, .renderable = renderable,
+                                       .host_readable = renderable, .host_writable = true, .initial_data = pixels, ));
+}
+
+static void require_rgba8_rgb_near(const uint8_t *got, uint8_t expect, int pixels, int tolerance)
+{
+    for (int i = 0; i < pixels; ++i)
+    {
+        for (int c = 0; c < 3; ++c)
+        {
+            const int delta = abs((int)got[4 * i + c] - (int)expect);
+            REQUIRE_CMP(delta, <=, tolerance, "d");
+        }
+        REQUIRE_CMP(got[4 * i + 3], ==, 255, "d");
+    }
+}
+
+static void pl_render_mix_pixel_tests(pl_gpu gpu)
+{
+    enum
+    {
+        W = 16,
+        H = 16
+    };
+    uint8_t black[H][W][4] = {0};
+    uint8_t white[H][W][4];
+    uint8_t out[H][W][4];
+    memset(white, 255, sizeof(white));
+
+    pl_tex tex_a = create_rgba8(gpu, W, H, black, false);
+    pl_tex tex_b = create_rgba8(gpu, W, H, white, false);
+    pl_tex fbo = create_rgba8(gpu, W, H, NULL, true);
+    if (!tex_a || !tex_b || !fbo)
+    {
+        pl_tex_destroy(gpu, &tex_a);
+        pl_tex_destroy(gpu, &tex_b);
+        pl_tex_destroy(gpu, &fbo);
+        return;
+    }
+
+    printf("pl_render_mix_pixel_tests:\n");
+    pl_renderer rr = pl_renderer_create(gpu->log, gpu);
+    REQUIRE(rr);
+
+    struct pl_frame image_a = rgba8_frame(tex_a);
+    struct pl_frame image_b = rgba8_frame(tex_b);
+    struct pl_frame target = rgba8_frame(fbo);
+    const struct pl_frame *frames[2] = {&image_a, &image_b};
+    const uint64_t signatures[2] = {1, 2};
+
+    const struct
+    {
+        double ts[2];
+        const struct pl_filter_config *mixer;
+        uint8_t expect;
+    } cases[] = {
+        {{0.0, 1.0}, &pl_oversample_frame_mixer, 0},
+        {{-1.0, 0.0}, &pl_oversample_frame_mixer, 255},
+        {{-0.5, 0.5}, &pl_filter_bilinear, 128},
+    };
+
+    for (int i = 0; i < PL_ARRAY_SIZE(cases); ++i)
+    {
+        struct pl_frame_mix mix = {
+            .num_frames = 2,
+            .frames = frames,
+            .signatures = signatures,
+            .timestamps = cases[i].ts,
+            .vsync_duration = 1.0,
+        };
+        struct pl_render_params params = pl_render_default_params;
+        params.frame_mixer = cases[i].mixer;
+        params.dither_params = NULL;
+
+        REQUIRE(pl_render_image_mix(rr, &mix, &target, &params));
+        REQUIRE(pl_renderer_get_errors(rr).errors == PL_RENDER_ERR_NONE);
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+        require_rgba8_rgb_near(&out[0][0][0], cases[i].expect, W * H, i == 2 ? 3 : 1);
+    }
+
+    struct pl_frame_mix single = {
+        .num_frames = 1,
+        .frames = frames,
+        .signatures = signatures,
+        .timestamps = (const double[1]){0.0},
+        .vsync_duration = 1.0,
+    };
+    struct pl_render_params mix_flags = pl_render_default_params;
+    mix_flags.frame_mixer = &pl_filter_bilinear;
+    mix_flags.dither_params = NULL;
+    mix_flags.skip_caching_single_frame = true;
+    REQUIRE(pl_render_image_mix(rr, &single, &target, &mix_flags));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    require_rgba8_rgb_near(&out[0][0][0], 0, W * H, 1);
+    mix_flags.skip_caching_single_frame = false;
+    mix_flags.preserve_mixing_cache = true;
+    REQUIRE(pl_render_image_mix(rr, &single, &target, &mix_flags));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    require_rgba8_rgb_near(&out[0][0][0], 0, W * H, 1);
+
+    pl_renderer_destroy(&rr);
+    pl_tex_destroy(gpu, &tex_a);
+    pl_tex_destroy(gpu, &tex_b);
+    pl_tex_destroy(gpu, &fbo);
+}
+
+static float motion_pattern(float t, int x, int y);
+
+static void pl_render_interp_pixel_tests(pl_gpu gpu)
+{
+    pl_fmt fmt =
+        pl_find_fmt(gpu, PL_FMT_FLOAT, 1, 16, 32, PL_FMT_CAP_LINEAR | PL_FMT_CAP_RENDERABLE | PL_FMT_CAP_HOST_READABLE);
+    if (!gpu->glsl.compute || !fmt)
+    {
+        return;
+    }
+
+    printf("pl_render_interp_pixel_tests:\n");
+
+    enum
+    {
+        W = 128,
+        H = 128
+    };
+    static float data[H][W];
+    static float out[H][W];
+    pl_tex frame_tex[2] = {0};
+    for (int i = 0; i < 2; ++i)
+    {
+        for (int y = 0; y < H; ++y)
+        {
+            for (int x = 0; x < W; ++x)
+            {
+                data[y][x] = motion_pattern(i * 1.0f, x, y);
+            }
+        }
+        frame_tex[i] = pl_tex_create(
+            gpu, pl_tex_params(.w = W, .h = H, .format = fmt, .sampleable = true, .initial_data = data, ));
+        REQUIRE(frame_tex[i]);
+    }
+
+    pl_tex fbo =
+        pl_tex_create(gpu, pl_tex_params(.w = W, .h = H, .format = fmt, .renderable = true, .host_readable = true, ));
+    REQUIRE(fbo);
+
+    struct pl_frame image[2];
+    for (int i = 0; i < 2; ++i)
+    {
+        image[i] = (struct pl_frame){
+            .num_planes = 1,
+            .planes[0] =
+                {
+                    .texture = frame_tex[i],
+                    .components = 1,
+                    .component_mapping = {0},
+                },
+            .repr = pl_color_repr_rgb,
+            .color = linear_csp,
+        };
+    }
+    struct pl_frame target = {
+        .num_planes = 1,
+        .planes[0] =
+            {
+                .texture = fbo,
+                .components = 1,
+                .component_mapping = {0},
+            },
+        .repr = pl_color_repr_rgb,
+        .color = linear_csp,
+    };
+
+    const struct pl_frame *frames[2] = {&image[0], &image[1]};
+    struct pl_frame_mix mix = {
+        .num_frames = 2,
+        .frames = frames,
+        .signatures = (uint64_t[]){11, 12},
+        .timestamps = (double[]){-0.5, 0.5},
+        .vsync_duration = 1.0,
+    };
+    struct pl_frame_interp_params interp = pl_frame_interp_default_params;
+    interp.strength = 1.0f;
+    struct pl_render_params params = pl_render_default_params;
+    params.frame_interp_params = &interp;
+    params.dither_params = NULL;
+
+    pl_renderer rr = pl_renderer_create(gpu->log, gpu);
+    REQUIRE(rr);
+    REQUIRE(pl_render_image_mix(rr, &mix, &target, &params));
+    REQUIRE((pl_renderer_get_errors(rr).errors & PL_RENDER_ERR_FRAME_INTERPOLATION) == 0);
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+
+    for (int y = 8; y < H - 8; ++y)
+    {
+        for (int x = 8; x < W - 8; ++x)
+        {
+            REQUIRE_FEQ(out[y][x], motion_pattern(0.5f, x, y), 2e-2);
+        }
+    }
+
+    interp = pl_frame_interp_fast_params;
+    interp.strength = 1.0f;
+    REQUIRE(pl_render_image_mix(rr, &mix, &target, &params));
+    REQUIRE((pl_renderer_get_errors(rr).errors & PL_RENDER_ERR_FRAME_INTERPOLATION) == 0);
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+
+    pl_renderer_destroy(&rr);
+    pl_tex_destroy(gpu, &frame_tex[0]);
+    pl_tex_destroy(gpu, &frame_tex[1]);
+    pl_tex_destroy(gpu, &fbo);
+}
+
+static void pl_render_deinterlace_pixel_tests(pl_gpu gpu)
+{
+    enum
+    {
+        W = 16,
+        H = 16
+    };
+    uint8_t cur_src[H][W][4];
+    uint8_t ref_src[H][W][4];
+    uint8_t out[H][W][4];
+    for (int y = 0; y < H; ++y)
+    {
+        // Keep the even field identical across frames. The odd field must
+        // change so motion-adaptive BWDIF does not weave the missing lines.
+        const uint8_t even = 0;
+        for (int x = 0; x < W; ++x)
+        {
+            const uint8_t cur_v = (y & 1) ? 255 : even;
+            const uint8_t ref_v = (y & 1) ? 64 : even;
+            cur_src[y][x][0] = cur_src[y][x][1] = cur_src[y][x][2] = cur_v;
+            cur_src[y][x][3] = 255;
+            ref_src[y][x][0] = ref_src[y][x][1] = ref_src[y][x][2] = ref_v;
+            ref_src[y][x][3] = 255;
+        }
+    }
+
+    pl_tex tex_cur = create_rgba8(gpu, W, H, cur_src, false);
+    pl_tex tex_ref = create_rgba8(gpu, W, H, ref_src, false);
+    pl_tex fbo = create_rgba8(gpu, W, H, NULL, true);
+    if (!tex_cur || !tex_ref || !fbo)
+    {
+        pl_tex_destroy(gpu, &tex_cur);
+        pl_tex_destroy(gpu, &tex_ref);
+        pl_tex_destroy(gpu, &fbo);
+        return;
+    }
+
+    printf("pl_render_deinterlace_pixel_tests:\n");
+    pl_renderer rr = pl_renderer_create(gpu->log, gpu);
+    REQUIRE(rr);
+
+    struct pl_frame image = rgba8_frame(tex_cur);
+    struct pl_frame prev = rgba8_frame(tex_ref);
+    struct pl_frame next = rgba8_frame(tex_ref);
+    image.field = prev.field = next.field = PL_FIELD_EVEN;
+    image.first_field = prev.first_field = next.first_field = PL_FIELD_EVEN;
+    image.prev = &prev;
+    image.next = &next;
+    struct pl_frame target = rgba8_frame(fbo);
+
+    static const enum pl_deinterlace_algorithm algos[] = {
+        PL_DEINTERLACE_WEAVE,
+        PL_DEINTERLACE_BOB,
+        PL_DEINTERLACE_YADIF,
+        PL_DEINTERLACE_BWDIF,
+    };
+
+    for (int i = 0; i < PL_ARRAY_SIZE(algos); ++i)
+    {
+        struct pl_deinterlace_params deint = pl_deinterlace_default_params;
+        deint.algo = algos[i];
+        struct pl_render_params params = pl_render_default_params;
+        params.deinterlace_params = &deint;
+        params.dither_params = NULL;
+
+        REQUIRE(pl_render_image(rr, &image, &target, &params));
+        if (pl_renderer_get_errors(rr).errors & PL_RENDER_ERR_DEINTERLACING)
+        {
+            printf("- deinterlace algo %d skipped\n", (int)algos[i]);
+            continue;
+        }
+
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+        for (int y = 0; y < H; ++y)
+        {
+            for (int x = 0; x < W; ++x)
+            {
+                if ((y & 1) == 0)
+                {
+                    REQUIRE_CMP(out[y][x][0], <=, 2, "d");
+                }
+                else if (algos[i] == PL_DEINTERLACE_WEAVE)
+                {
+                    REQUIRE_CMP(out[y][x][0], >=, 253, "d");
+                }
+                else
+                {
+                    REQUIRE_CMP(out[y][x][0], <=, 32, "d");
+                }
+            }
+        }
+    }
+
+    pl_renderer_destroy(&rr);
+    pl_tex_destroy(gpu, &tex_cur);
+    pl_tex_destroy(gpu, &tex_ref);
     pl_tex_destroy(gpu, &fbo);
 }
 
@@ -3226,7 +3693,8 @@ static void pl_motion_tests(pl_gpu gpu)
         printf("- test pl_motion_estimate (scale %.1f)\n", scale);
         REQUIRE(pl_motion_estimate(pl_motion_estimate_input(.gpu = gpu, .dispatch = dp, .a = frame[0], .b = frame[1],
                                                             .direction = PL_MOTION_BOTH, .state = &state, ),
-                                   pl_motion_estimate_params(.scale = scale)));
+                                   scale == 1.0f ? &pl_motion_estimate_default_params
+                                                 : pl_motion_estimate_params(.scale = scale)));
 
         float fs_x, fs_y;
         REQUIRE(pl_motion_scale(state, W, H, &fs_x, &fs_y));
@@ -3283,7 +3751,6 @@ static void pl_motion_tests(pl_gpu gpu)
                 REQUIRE_FEQ(data[y][x], motion_pattern(0.5f, x, y), 1e-3);
             }
         }
-        break;
     }
 
     for (enum pl_motion_visualize_mode mode = 0; mode < PL_MOTION_VISUALIZE_MODE_COUNT; ++mode)
@@ -3298,12 +3765,889 @@ static void pl_motion_tests(pl_gpu gpu)
         REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
     }
 
+    pl_motion_reset(state);
     pl_shader_obj_destroy(&state);
     pl_dispatch_destroy(&dp);
     pl_tex_destroy(gpu, &frame[0].tex);
     pl_tex_destroy(gpu, &frame[1].tex);
     pl_tex_destroy(gpu, &fbo);
     pl_tex_destroy(gpu, &flow_fbo);
+}
+
+static void dispatch_count_cb(void *priv, const struct pl_dispatch_info *info)
+{
+    int *count = priv;
+    REQUIRE(info);
+    (*count)++;
+}
+
+static void pl_shader_helper_tests(pl_gpu gpu)
+{
+    pl_fmt src_fmt = pl_find_named_fmt(gpu, "rgba8");
+    pl_fmt fbo_fmt = pl_find_fmt(gpu, PL_FMT_FLOAT, 4, 16, 32,
+                                 PL_FMT_CAP_SAMPLEABLE | PL_FMT_CAP_RENDERABLE | PL_FMT_CAP_HOST_READABLE);
+    if (!src_fmt || !fbo_fmt || !(src_fmt->caps & PL_FMT_CAP_SAMPLEABLE))
+    {
+        return;
+    }
+
+    printf("pl_shader_helper_tests:\n");
+    enum
+    {
+        W = 8,
+        H = 8
+    };
+    uint8_t src_px[H][W][4];
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            src_px[y][x][0] = (uint8_t)(x * 32);
+            src_px[y][x][1] = (uint8_t)(y * 32);
+            src_px[y][x][2] = 64;
+            src_px[y][x][3] = 255;
+        }
+    }
+
+    pl_tex src = pl_tex_create(
+        gpu, pl_tex_params(.w = W, .h = H, .format = src_fmt, .sampleable = true, .initial_data = src_px, ));
+    pl_tex fbo = pl_tex_create(
+        gpu, pl_tex_params(.w = W, .h = H, .format = fbo_fmt, .renderable = true, .host_readable = true, ));
+    pl_dispatch dp = pl_dispatch_create(gpu->log, gpu);
+    REQUIRE(src && fbo && dp);
+
+    float out[H][W][4];
+    pl_shader sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = src)));
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    float nearest[H][W][4];
+    memcpy(nearest, out, sizeof(out));
+
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_oversample(sh, pl_sample_src(.tex = src, .new_w = W, .new_h = H, ), 0.5f));
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            REQUIRE_FEQ(out[y][x][0], nearest[y][x][0], 2e-2);
+            REQUIRE_FEQ(out[y][x][1], nearest[y][x][1], 2e-2);
+        }
+    }
+
+    sh = pl_dispatch_begin(dp);
+    pl_shader_distort(sh, src, W, H, pl_distort_params());
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_FEQ(out[H / 2][W / 2][0], nearest[H / 2][W / 2][0], 5e-2);
+
+    float solid[H][W][4];
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            solid[y][x][0] = 0.25f;
+            solid[y][x][1] = 0.50f;
+            solid[y][x][2] = 0.75f;
+            solid[y][x][3] = 1.0f;
+        }
+    }
+    pl_tex solid_tex =
+        pl_tex_create(gpu, pl_tex_params(.w = W, .h = H, .format = fbo_fmt, .sampleable = true, .renderable = true,
+                                         .host_readable = true, .initial_data = solid, ));
+    REQUIRE(solid_tex);
+
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = solid_tex)));
+    pl_shader_sigmoidize(sh, NULL);
+    pl_shader_unsigmoidize(sh, NULL);
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_FEQ(out[0][0][0], 0.25f, 2e-2);
+    REQUIRE_FEQ(out[0][0][1], 0.50f, 2e-2);
+    REQUIRE_FEQ(out[0][0][2], 0.75f, 2e-2);
+
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = solid_tex)));
+    pl_shader_cone_distort(sh, pl_color_space_srgb, &pl_vision_normal);
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_FEQ(out[0][0][0], 0.25f, 3e-2);
+
+    float red[H][W][4];
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            red[y][x][0] = 1.0f;
+            red[y][x][1] = 0.0f;
+            red[y][x][2] = 0.0f;
+            red[y][x][3] = 1.0f;
+        }
+    }
+    pl_tex_destroy(gpu, &solid_tex);
+    solid_tex =
+        pl_tex_create(gpu, pl_tex_params(.w = W, .h = H, .format = fbo_fmt, .sampleable = true, .initial_data = red, ));
+    REQUIRE(solid_tex);
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = solid_tex)));
+    pl_shader_cone_distort(sh, pl_color_space_srgb, &pl_vision_protanopia);
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE(fabsf(out[0][0][0] - 1.0f) > 1e-2f || fabsf(out[0][0][1]) > 1e-2f);
+
+    pl_fmt linear_fmt = pl_find_fmt(gpu, PL_FMT_UNORM, 4, 8, 0, PL_FMT_CAP_SAMPLEABLE | PL_FMT_CAP_LINEAR);
+    if (linear_fmt)
+    {
+        pl_tex linear_tex = pl_tex_create(
+            gpu, pl_tex_params(.w = W, .h = H, .format = linear_fmt, .sampleable = true, .initial_data = src_px, ));
+        REQUIRE(linear_tex);
+        sh = pl_dispatch_begin(dp);
+        REQUIRE(pl_shader_sample_bilinear(sh, pl_sample_src(.tex = linear_tex)));
+        REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+        REQUIRE_FEQ(out[H / 2][W / 2][0], nearest[H / 2][W / 2][0], 8e-2);
+
+        sh = pl_dispatch_begin(dp);
+        REQUIRE(pl_shader_sample_bicubic(sh, pl_sample_src(.tex = linear_tex)));
+        REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+        REQUIRE_FEQ(out[H / 2][W / 2][0], nearest[H / 2][W / 2][0], 1.2e-1);
+
+        sh = pl_dispatch_begin(dp);
+        REQUIRE(pl_shader_sample_hermite(sh, pl_sample_src(.tex = linear_tex)));
+        REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+        REQUIRE_FEQ(out[H / 2][W / 2][0], nearest[H / 2][W / 2][0], 1.2e-1);
+
+        sh = pl_dispatch_begin(dp);
+        REQUIRE(pl_shader_sample_gaussian(sh, pl_sample_src(.tex = linear_tex)));
+        REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+        REQUIRE_FEQ(out[H / 2][W / 2][0], nearest[H / 2][W / 2][0], 1.5e-1);
+
+        pl_tex wide = pl_tex_create(
+            gpu, pl_tex_params(.w = W * 2, .h = H, .format = fbo_fmt, .renderable = true, .host_readable = true, ));
+        REQUIRE(wide);
+        float wide_out[H][W * 2][4];
+        pl_shader_obj ortho_lut = NULL;
+        sh = pl_dispatch_begin(dp);
+        REQUIRE(pl_shader_sample_ortho2(sh, pl_sample_src(.tex = linear_tex, .new_w = W * 2, .new_h = H, ),
+                                        pl_sample_filter_params(.filter = pl_filter_bilinear, .lut = &ortho_lut, )));
+        REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = wide, )));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = wide, .ptr = wide_out, )));
+        REQUIRE(isfinite(wide_out[H / 2][W][0]));
+        pl_shader_obj_destroy(&ortho_lut);
+        pl_tex_destroy(gpu, &wide);
+        pl_tex_destroy(gpu, &linear_tex);
+    }
+
+    float premul[H][W][4];
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            premul[y][x][0] = 0.25f;
+            premul[y][x][1] = 0.25f;
+            premul[y][x][2] = 0.25f;
+            premul[y][x][3] = 0.50f;
+        }
+    }
+    pl_tex premul_tex = pl_tex_create(
+        gpu, pl_tex_params(.w = W, .h = H, .format = fbo_fmt, .sampleable = true, .initial_data = premul, ));
+    REQUIRE(premul_tex);
+    struct pl_color_repr alpha_repr = pl_color_repr_rgb;
+    alpha_repr.alpha = PL_ALPHA_PREMULTIPLIED;
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = premul_tex)));
+    pl_shader_set_alpha(sh, &alpha_repr, PL_ALPHA_INDEPENDENT);
+    REQUIRE_CMP(alpha_repr.alpha, ==, PL_ALPHA_INDEPENDENT, "d");
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_FEQ(out[0][0][0], 0.50f, 3e-2);
+    REQUIRE_FEQ(out[0][0][3], 0.50f, 3e-2);
+
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = premul_tex)));
+    pl_shader_extract_features(sh, pl_color_space_srgb);
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE(isfinite(out[0][0][0]));
+
+#ifdef PL_HAVE_DOVI
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = premul_tex)));
+    pl_shader_dovi_reshape(sh, &dovi_meta);
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE(isfinite(out[0][0][0]) && isfinite(out[0][0][1]) && isfinite(out[0][0][2]));
+#endif
+
+    static const char *identity_lut = "LUT_1D_SIZE 2\n"
+                                      "0.0 0.0 0.0\n"
+                                      "1.0 1.0 1.0\n";
+    struct pl_custom_lut *lut = pl_lut_parse_cube(gpu->log, identity_lut, strlen(identity_lut));
+    REQUIRE(lut);
+    pl_shader_obj lut_state = NULL;
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = premul_tex)));
+    pl_shader_custom_lut(sh, lut, &lut_state);
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_FEQ(out[0][0][0], 0.25f, 3e-2);
+    pl_shader_obj_destroy(&lut_state);
+    pl_lut_free(&lut);
+
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(!pl_shader_is_failed(sh));
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = premul_tex, .new_w = W, .new_h = H, )));
+    int out_w = 0, out_h = 0;
+    REQUIRE(!pl_shader_output_size(sh, &out_w, &out_h));
+    const struct pl_shader_res *info_res = pl_shader_finalize(sh);
+    REQUIRE(info_res && info_res->info);
+    pl_shader_info info = pl_shader_info_ref(info_res->info);
+    REQUIRE(info);
+    REQUIRE_CMP(info->num_steps, >=, 0, "d");
+    pl_shader_info_deref(&info);
+    REQUIRE(!info);
+    pl_dispatch_abort(dp, &sh);
+
+    sh = pl_dispatch_begin(dp);
+    pl_shader_deband(sh, pl_sample_src(.tex = premul_tex, ), NULL);
+    REQUIRE(pl_shader_output_size(sh, &out_w, &out_h));
+    REQUIRE_CMP(out_w, ==, W, "d");
+    REQUIRE_CMP(out_h, ==, H, "d");
+    pl_dispatch_abort(dp, &sh);
+
+    sh = pl_shader_alloc(gpu->log, pl_shader_params(.gpu = gpu));
+    pl_shader_custom_lut(sh, &(struct pl_custom_lut){.size = {2, 2, 0}}, &lut_state);
+    REQUIRE(pl_shader_is_failed(sh));
+    pl_shader_free(&sh);
+
+    if (gpu->glsl.compute)
+    {
+        sh = pl_dispatch_begin(dp);
+        pl_shader_obj peak_state = NULL;
+        REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = premul_tex)));
+        if (pl_shader_detect_peak(sh, pl_color_space_srgb, &peak_state, NULL))
+        {
+            REQUIRE(pl_shader_is_compute(sh));
+            REQUIRE(pl_dispatch_compute(dp, pl_dispatch_compute_params(.shader = &sh, .width = W, .height = H, )));
+            struct pl_hdr_metadata hdr = {0};
+            REQUIRE(pl_get_detected_hdr_metadata(peak_state, &hdr));
+            pl_reset_detected_peak(peak_state);
+            REQUIRE(!pl_get_detected_hdr_metadata(peak_state, &hdr));
+        }
+        else
+        {
+            pl_dispatch_abort(dp, &sh);
+        }
+        pl_shader_obj_destroy(&peak_state);
+    }
+
+    int dispatched = 0;
+    pl_dispatch_callback(dp, &dispatched, dispatch_count_cb);
+    sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = premul_tex)));
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+    REQUIRE_CMP(dispatched, ==, 1, "d");
+    pl_dispatch_reset_frame(dp);
+    pl_dispatch_callback(dp, NULL, NULL);
+
+    pl_tex_destroy(gpu, &premul_tex);
+    pl_tex_destroy(gpu, &solid_tex);
+    pl_dispatch_destroy(&dp);
+    pl_tex_destroy(gpu, &fbo);
+    pl_tex_destroy(gpu, &src);
+}
+
+static void pl_frame_helper_tests(pl_gpu gpu)
+{
+    pl_fmt fmt = pl_find_named_fmt(gpu, "rgba8");
+    if (!fmt || !(fmt->caps & PL_FMT_CAP_RENDERABLE) || !(fmt->caps & PL_FMT_CAP_HOST_READABLE))
+    {
+        return;
+    }
+
+    printf("pl_frame_helper_tests:\n");
+    enum
+    {
+        W = 16,
+        H = 16
+    };
+    pl_tex tex = create_rgba8(gpu, W, H, NULL, true);
+    REQUIRE(tex);
+    struct pl_frame frame = rgba8_frame(tex);
+    int w, h;
+    pl_frame_size(&frame, &w, &h);
+    REQUIRE_CMP(w, ==, W, "d");
+    REQUIRE_CMP(h, ==, H, "d");
+    REQUIRE(!pl_frame_is_cropped(&frame));
+    frame.crop = (pl_rect2df){2, 2, 10, 10};
+    REQUIRE(pl_frame_is_cropped(&frame));
+    frame.crop = (pl_rect2df){0, 0, W, H};
+
+    pl_frame_clear_rgba(gpu, &frame, (float[4]){1.0f, 0.0f, 0.0f, 1.0f});
+    uint8_t out[H][W][4];
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = tex, .ptr = out, )));
+    REQUIRE_CMP(out[0][0][0], >=, 250, "d");
+    REQUIRE_CMP(out[0][0][1], <=, 5, "d");
+
+    const float tiles[2][3] = {{1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f}};
+    pl_frame_clear_tiles(gpu, &frame, tiles, 8);
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = tex, .ptr = out, )));
+    REQUIRE_CMP(out[0][0][0], >=, 250, "d");
+    REQUIRE_CMP(out[0][4][0], <=, 5, "d");
+
+    pl_tex_destroy(gpu, &tex);
+}
+
+#ifdef PL_HAVE_LCMS
+static void pl_icc_gpu_tests(pl_gpu gpu)
+{
+    pl_fmt fmt = pl_find_fmt(gpu, PL_FMT_FLOAT, 4, 16, 32,
+                             PL_FMT_CAP_SAMPLEABLE | PL_FMT_CAP_RENDERABLE | PL_FMT_CAP_HOST_READABLE);
+    if (!fmt)
+    {
+        return;
+    }
+
+    printf("pl_icc_gpu_tests:\n");
+    pl_log log = gpu->log;
+    pl_icc_object icc = pl_icc_open(log, &TEST_PROFILE(sRGB_v2_nano_icc), NULL);
+    REQUIRE(icc);
+
+    enum
+    {
+        W = 8,
+        H = 8
+    };
+    float src_px[H][W][4];
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            src_px[y][x][0] = 0.2f + 0.05f * x;
+            src_px[y][x][1] = 0.3f;
+            src_px[y][x][2] = 0.4f;
+            src_px[y][x][3] = 1.0f;
+        }
+    }
+
+    pl_tex src =
+        pl_tex_create(gpu, pl_tex_params(.w = W, .h = H, .format = fmt, .sampleable = true, .initial_data = src_px, ));
+    pl_tex fbo =
+        pl_tex_create(gpu, pl_tex_params(.w = W, .h = H, .format = fmt, .renderable = true, .host_readable = true, ));
+    pl_dispatch dp = pl_dispatch_create(log, gpu);
+    REQUIRE(src && fbo && dp);
+
+    pl_shader_obj lut = NULL;
+    struct pl_color_space csp;
+    pl_shader sh = pl_dispatch_begin(dp);
+    REQUIRE(pl_shader_sample_nearest(sh, pl_sample_src(.tex = src)));
+    pl_icc_decode(sh, icc, &lut, &csp);
+    pl_icc_encode(sh, icc, &lut);
+    REQUIRE(pl_dispatch_finish(dp, pl_dispatch_params(.shader = &sh, .target = fbo, )));
+
+    float out[H][W][4];
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_FEQ(out[2][2][0], src_px[2][2][0], 5e-2);
+    REQUIRE_FEQ(out[2][2][1], src_px[2][2][1], 5e-2);
+    REQUIRE_FEQ(out[2][2][2], src_px[2][2][2], 5e-2);
+
+    pl_shader_obj_destroy(&lut);
+    pl_dispatch_destroy(&dp);
+    pl_tex_destroy(gpu, &fbo);
+    pl_tex_destroy(gpu, &src);
+    pl_icc_close(&icc);
+}
+#endif
+
+static void pl_render_feature_pixel_tests(pl_gpu gpu)
+{
+    pl_fmt fmt = pl_find_named_fmt(gpu, "rgba8");
+    if (!fmt || !(fmt->caps & PL_FMT_CAP_RENDERABLE) || !(fmt->caps & PL_FMT_CAP_HOST_READABLE))
+    {
+        return;
+    }
+
+    printf("pl_render_feature_pixel_tests:\n");
+    enum
+    {
+        W = 16,
+        H = 16
+    };
+
+    uint8_t gray[H][W][4];
+    uint8_t black[H][W][4] = {0};
+    uint8_t white[H][W][4];
+    uint8_t out[H][W][4];
+    uint8_t out_b[H][W][4];
+    memset(white, 255, sizeof(white));
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            gray[y][x][0] = gray[y][x][1] = gray[y][x][2] = 180;
+            gray[y][x][3] = 255;
+            black[y][x][3] = 255;
+        }
+    }
+
+    pl_tex tex_gray = create_rgba8(gpu, W, H, gray, false);
+    pl_tex tex_black = create_rgba8(gpu, W, H, black, false);
+    pl_tex tex_white = create_rgba8(gpu, W, H, white, false);
+    pl_tex fbo = create_rgba8(gpu, W, H, NULL, true);
+    if (!tex_gray || !tex_black || !tex_white || !fbo)
+    {
+        pl_tex_destroy(gpu, &tex_gray);
+        pl_tex_destroy(gpu, &tex_black);
+        pl_tex_destroy(gpu, &tex_white);
+        pl_tex_destroy(gpu, &fbo);
+        return;
+    }
+
+    pl_renderer rr = pl_renderer_create(gpu->log, gpu);
+    REQUIRE(rr);
+    struct pl_render_params params = pl_render_default_params;
+    params.dither_params = NULL;
+
+    struct pl_frame image = rgba8_frame(tex_gray);
+    struct pl_frame target = rgba8_frame(fbo);
+    image.color = pl_color_space_srgb;
+    target.color = pl_color_space_srgb;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+
+    image.color = pl_color_space_hdr10;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_renderer_get_errors(rr).errors == PL_RENDER_ERR_NONE);
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out_b, )));
+    int hdr_delta = 0;
+    for (int i = 0; i < W * H * 4; i += 4)
+    {
+        hdr_delta = PL_MAX(hdr_delta, abs((int)*(&out[0][0][0] + i) - (int)*(&out_b[0][0][0] + i)));
+    }
+    REQUIRE_CMP(hdr_delta, >=, 8, "d");
+
+    if (gpu->glsl.compute)
+    {
+        struct pl_hdr_metadata hdr;
+        bool got = false;
+        for (int i = 0; i < 8 && !got; ++i)
+        {
+            REQUIRE(pl_render_image(rr, &image, &target, &params));
+            got = pl_renderer_get_hdr_metadata(rr, &hdr);
+        }
+        REQUIRE(got);
+        REQUIRE(hdr.max_pq_y > 0.0f);
+    }
+
+    pl_renderer_flush_cache(rr);
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    pl_renderer_reset(rr);
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+
+    image = rgba8_frame(tex_gray);
+    image.color = linear_csp;
+    target.color = linear_csp;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+
+    image.film_grain.type = PL_FILM_GRAIN_AV1;
+    image.film_grain.params.av1 = av1_grain_data;
+    image.film_grain.seed = 1;
+    REQUIRE(pl_needs_film_grain(pl_film_grain_params(.data = image.film_grain, .repr = &image.repr, .components = 3,
+                                                     .component_mapping = {0, 1, 2}, )));
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out_b, )));
+    int grain_changed = 0;
+    int grain_sum = 0;
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            grain_sum += out_b[y][x][0];
+            if (out_b[y][x][0] != out[y][x][0])
+            {
+                grain_changed++;
+            }
+        }
+    }
+    REQUIRE_CMP(grain_changed, >, 0, "d");
+    REQUIRE_CMP(abs(grain_sum / (W * H) - 180), <=, 24, "d");
+
+    image = rgba8_frame(tex_black);
+    image.color = linear_csp;
+    struct pl_overlay_part part = {
+        .src = {0, 0, W, H},
+        .dst = {4, 4, 8, 8},
+    };
+    struct pl_overlay overlay = {
+        .tex = tex_white,
+        .mode = PL_OVERLAY_NORMAL,
+        .coords = PL_OVERLAY_COORDS_DST_FRAME,
+        .repr = pl_color_repr_rgb,
+        .color = linear_csp,
+        .parts = &part,
+        .num_parts = 1,
+    };
+    target.overlays = &overlay;
+    target.num_overlays = 1;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[0][0][0], <=, 2, "d");
+    REQUIRE_CMP(out[5][5][0], >=, 250, "d");
+    target.overlays = NULL;
+    target.num_overlays = 0;
+
+    uint8_t wide[8][16][4];
+    for (int y = 0; y < 8; ++y)
+    {
+        for (int x = 0; x < 16; ++x)
+        {
+            wide[y][x][0] = x < 8 ? 255 : 0;
+            wide[y][x][1] = 0;
+            wide[y][x][2] = x < 8 ? 0 : 255;
+            wide[y][x][3] = 255;
+        }
+    }
+    pl_tex tex_wide = create_rgba8(gpu, 16, 8, wide, false);
+    pl_tex fbo_rot = create_rgba8(gpu, 8, 16, NULL, true);
+    REQUIRE(tex_wide && fbo_rot);
+    image = rgba8_frame(tex_wide);
+    image.color = linear_csp;
+    image.rotation = PL_ROTATION_90;
+    target = rgba8_frame(fbo_rot);
+    target.color = linear_csp;
+    REQUIRE(pl_render_image(rr, &image, &target, &pl_render_fast_params));
+    uint8_t rot[16][8][4];
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo_rot, .ptr = rot, )));
+    REQUIRE(rot[0][0][0] != rot[0][0][2] || rot[15][0][0] != rot[15][0][2]);
+    REQUIRE((rot[0][0][0] > 200 && rot[0][0][2] < 50) || (rot[0][0][2] > 200 && rot[0][0][0] < 50) ||
+            (rot[15][0][0] > 200 && rot[15][0][2] < 50) || (rot[15][0][2] > 200 && rot[15][0][0] < 50));
+
+    image = rgba8_frame(tex_white);
+    image.color = linear_csp;
+    target = rgba8_frame(fbo);
+    target.color = linear_csp;
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.corner_rounding = 1.0f;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[H / 2][W / 2][0], >=, 250, "d");
+    REQUIRE_CMP(out[0][0][0], <, out[H / 2][W / 2][0], "d");
+
+    image = rgba8_frame(tex_gray);
+    image.color = linear_csp;
+    target = rgba8_frame(fbo);
+    target.color = linear_csp;
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    static const char *identity_lut = "LUT_1D_SIZE 2\n"
+                                      "0.0 0.0 0.0\n"
+                                      "1.0 1.0 1.0\n";
+    struct pl_custom_lut *lut = pl_lut_parse_cube(gpu->log, identity_lut, strlen(identity_lut));
+    REQUIRE(lut);
+    params.lut = lut;
+    params.lut_type = PL_LUT_NATIVE;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(abs((int)out[H / 2][W / 2][0] - 180), <=, 3, "d");
+    pl_lut_free(&lut);
+
+    uint8_t gray_half[8][8][4];
+    for (int y = 0; y < 8; ++y)
+    {
+        for (int x = 0; x < 8; ++x)
+        {
+            gray_half[y][x][0] = gray_half[y][x][1] = gray_half[y][x][2] = 180;
+            gray_half[y][x][3] = 255;
+        }
+    }
+    pl_tex tex_half = create_rgba8(gpu, 8, 8, gray_half, false);
+    REQUIRE(tex_half);
+    image = rgba8_frame(tex_half);
+    image.color = linear_csp;
+    params = pl_render_fast_params;
+    params.upscaler = &pl_filter_bilinear;
+    params.downscaler = &pl_filter_bilinear;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(abs((int)out[H / 2][W / 2][0] - 180), <=, 3, "d");
+    params.upscaler = &pl_filter_bicubic;
+    params.downscaler = &pl_filter_bicubic;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(abs((int)out[H / 2][W / 2][0] - 180), <=, 6, "d");
+    pl_tex_destroy(gpu, &tex_half);
+
+    image = rgba8_frame(tex_white);
+    image.color = linear_csp;
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.transparency = 1.0f;
+    params.background = PL_CLEAR_COLOR;
+    params.background_color[0] = params.background_color[1] = params.background_color[2] = 0.0f;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[H / 2][W / 2][0], <=, 2, "d");
+
+    uint8_t magenta[H][W][4];
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            magenta[y][x][0] = 255;
+            magenta[y][x][1] = 0;
+            magenta[y][x][2] = 255;
+            magenta[y][x][3] = 255;
+        }
+    }
+    REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = magenta, )));
+    image = rgba8_frame(tex_black);
+    image.color = linear_csp;
+    target = rgba8_frame(fbo);
+    target.color = linear_csp;
+    target.crop = (pl_rect2df){4, 4, 12, 12};
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.border = PL_CLEAR_SKIP;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[0][0][0], >=, 250, "d");
+    REQUIRE_CMP(out[0][0][2], >=, 250, "d");
+    REQUIRE_CMP(out[8][8][0], <=, 2, "d");
+
+    REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = magenta, )));
+    params.border = PL_CLEAR_COLOR;
+    params.background_color[0] = 1.0f;
+    params.background_color[1] = 0.0f;
+    params.background_color[2] = 0.0f;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[0][0][0], >=, 250, "d");
+    REQUIRE_CMP(out[0][0][1], <=, 2, "d");
+
+    REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = magenta, )));
+    params.border = PL_CLEAR_TILES;
+    params.tile_size = 8;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE(out[0][0][0] != out[0][4][0] || out[0][0][1] != out[0][4][1]);
+    REQUIRE(out[0][0][0] != 255 || out[0][0][2] != 255);
+
+    REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = magenta, )));
+    params.border = PL_CLEAR_BLUR;
+    params.blur_radius = 4.0f;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[8][8][0], <=, 2, "d");
+    REQUIRE(out[0][0][0] < 250 || out[0][0][2] < 250);
+
+    target.crop = (pl_rect2df){0, 0, W, H};
+    uint8_t red[H][W][4];
+    uint8_t blue[H][W][4];
+    for (int y = 0; y < H; ++y)
+    {
+        for (int x = 0; x < W; ++x)
+        {
+            red[y][x][0] = 255;
+            red[y][x][1] = 0;
+            red[y][x][2] = 0;
+            red[y][x][3] = 255;
+            blue[y][x][0] = 0;
+            blue[y][x][1] = 0;
+            blue[y][x][2] = 255;
+            blue[y][x][3] = 128;
+        }
+    }
+    pl_tex tex_red = create_rgba8(gpu, W, H, red, false);
+    pl_tex tex_blue = create_rgba8(gpu, W, H, blue, false);
+    REQUIRE(tex_red && tex_blue);
+    REQUIRE(pl_tex_upload(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = red, )));
+    image = rgba8_frame(tex_blue);
+    image.color = linear_csp;
+    image.repr.alpha = PL_ALPHA_INDEPENDENT;
+    target = rgba8_frame(fbo);
+    target.color = linear_csp;
+    target.repr.alpha = PL_ALPHA_INDEPENDENT;
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.border = PL_CLEAR_SKIP;
+    params.background = PL_CLEAR_SKIP;
+    params.blend_params = &pl_alpha_overlay;
+    if (fbo->params.format->caps & PL_FMT_CAP_BLENDABLE)
+    {
+        REQUIRE(pl_render_image(rr, &image, &target, &params));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+        REQUIRE_CMP(out[H / 2][W / 2][0], >, 40, "d");
+        REQUIRE_CMP(out[H / 2][W / 2][2], >, 40, "d");
+    }
+
+    image = rgba8_frame(tex_black);
+    image.color = linear_csp;
+    struct pl_overlay_part mono_part = {
+        .src = {0, 0, W, H},
+        .dst = {0, 0, W, H},
+        .color = {1.0f, 0.0f, 0.0f, 1.0f},
+    };
+    struct pl_overlay mono = {
+        .tex = tex_white,
+        .mode = PL_OVERLAY_MONOCHROME,
+        .coords = PL_OVERLAY_COORDS_DST_FRAME,
+        .repr = pl_color_repr_rgb,
+        .color = linear_csp,
+        .parts = &mono_part,
+        .num_parts = 1,
+    };
+    target.overlays = &mono;
+    target.num_overlays = 1;
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[H / 2][W / 2][0], >=, 250, "d");
+    REQUIRE_CMP(out[H / 2][W / 2][1], <=, 2, "d");
+    target.overlays = NULL;
+    target.num_overlays = 0;
+
+    image = rgba8_frame(tex_gray);
+    image.color = linear_csp;
+    target = rgba8_frame(fbo);
+    target.color = linear_csp;
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    static const struct pl_color_adjustment bright = {
+        .brightness = 0.2f,
+        .contrast = 1.0f,
+        .saturation = 1.0f,
+        .gamma = 1.0f,
+    };
+    params.color_adjustment = &bright;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out_b, )));
+    REQUIRE_CMP(out_b[H / 2][W / 2][0], >, out[H / 2][W / 2][0], "d");
+
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.cone_params = &pl_vision_protanopia;
+    image = rgba8_frame(tex_red);
+    image.color = linear_csp;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE(out[H / 2][W / 2][0] < 250 || out[H / 2][W / 2][1] > 5);
+
+    image = rgba8_frame(tex_white);
+    image.color = linear_csp;
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.edge_feather = 8.0f;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[H / 2][W / 2][0], >=, 250, "d");
+    REQUIRE_CMP(out[0][0][0], <, out[H / 2][W / 2][0], "d");
+
+    image = rgba8_frame(tex_white);
+    image.color = linear_csp;
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.background_transparency = 1.0f;
+    params.background = PL_CLEAR_COLOR;
+    params.background_color[0] = params.background_color[1] = params.background_color[2] = 0.0f;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(out[H / 2][W / 2][0], >=, 250, "d");
+
+    image = rgba8_frame(tex_gray);
+    image.color = linear_csp;
+    params = pl_render_high_quality_params;
+    params.dither_params = NULL;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(abs((int)out[H / 2][W / 2][0] - 180), <=, 8, "d");
+
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.skip_anti_aliasing = true;
+    params.disable_linear_scaling = true;
+    params.disable_builtin_scalers = true;
+    params.correct_subpixel_offsets = true;
+    params.disable_dither_gamma_correction = true;
+    params.force_low_bit_depth_fbos = true;
+    params.antiringing_strength = 0.5f;
+    params.plane_upscaler = &pl_filter_bilinear;
+    params.plane_downscaler = &pl_filter_bilinear;
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_renderer_get_errors(rr).errors == PL_RENDER_ERR_NONE);
+
+    params = pl_render_default_params;
+    params.dither_params = NULL;
+    params.sigmoid_params = &pl_sigmoid_default_params;
+    params.deband_params = &pl_deband_default_params;
+    params.color_map_params = &pl_color_map_high_quality_params;
+    params.distort_params = &pl_distort_default_params;
+    if (gpu->limits.max_ssbo_size)
+    {
+        params.peak_detect_params = &pl_peak_detect_default_params;
+    }
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    REQUIRE(pl_renderer_get_errors(rr).errors == PL_RENDER_ERR_NONE);
+    REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+    REQUIRE_CMP(abs((int)out[H / 2][W / 2][0] - 180), <=, 16, "d");
+
+    pl_cache rr_cache = pl_cache_create(&pl_cache_default_params);
+    REQUIRE(rr_cache);
+    pl_gpu_set_cache(gpu, rr_cache);
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    size_t cache_size = pl_renderer_save(rr, NULL);
+    REQUIRE(cache_size);
+    uint8_t *cache_data = malloc(cache_size);
+    REQUIRE(cache_data);
+    REQUIRE_CMP(pl_renderer_save(rr, cache_data), ==, cache_size, "zu");
+    pl_renderer_load(rr, cache_data);
+    free(cache_data);
+    REQUIRE(pl_render_image(rr, &image, &target, &params));
+    pl_gpu_set_cache(gpu, NULL);
+    pl_cache_destroy(&rr_cache);
+
+    if (gpu->glsl.compute)
+    {
+        image = rgba8_frame(tex_gray);
+        image.color = linear_csp;
+        REQUIRE(pl_render_image(rr, &image, &target, &params));
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out, )));
+        image.film_grain.type = PL_FILM_GRAIN_H274;
+        image.film_grain.params.h274 = h274_grain_data;
+        image.film_grain.seed = 1;
+        REQUIRE(pl_render_image(rr, &image, &target, &params));
+        REQUIRE(pl_renderer_get_errors(rr).errors == PL_RENDER_ERR_NONE);
+        REQUIRE(pl_tex_download(gpu, pl_tex_transfer_params(.tex = fbo, .ptr = out_b, )));
+        int h274_changed = 0;
+        for (int i = 0; i < W * H * 4; i += 4)
+        {
+            if (*(&out[0][0][0] + i) != *(&out_b[0][0][0] + i))
+            {
+                h274_changed++;
+            }
+        }
+        REQUIRE_CMP(h274_changed, >, 0, "d");
+    }
+
+    pl_tex_destroy(gpu, &tex_blue);
+    pl_tex_destroy(gpu, &tex_red);
+    pl_tex_destroy(gpu, &fbo_rot);
+    pl_tex_destroy(gpu, &tex_wide);
+    pl_renderer_destroy(&rr);
+    pl_tex_destroy(gpu, &fbo);
+    pl_tex_destroy(gpu, &tex_white);
+    pl_tex_destroy(gpu, &tex_black);
+    pl_tex_destroy(gpu, &tex_gray);
 }
 
 void gpu_shader_tests(pl_gpu gpu)
@@ -3317,7 +4661,16 @@ void gpu_shader_tests(pl_gpu gpu)
 #endif
     pl_scaler_tests(gpu);
     pl_motion_tests(gpu);
+    pl_shader_helper_tests(gpu);
+    pl_frame_helper_tests(gpu);
+#ifdef PL_HAVE_LCMS
+    pl_icc_gpu_tests(gpu);
+#endif
     pl_render_tests(gpu);
+    pl_render_mix_pixel_tests(gpu);
+    pl_render_interp_pixel_tests(gpu);
+    pl_render_deinterlace_pixel_tests(gpu);
+    pl_render_feature_pixel_tests(gpu);
     pl_render_offset_tests(gpu);
     pl_render_bits_tests(gpu);
     pl_render_deband_tests(gpu);
