@@ -6,7 +6,7 @@ alwaysApply: false
 
 # C style
 
-Apply these rules to new and edited first-party C. Write C11 that compiles with GCC, Clang, and MSVC. Do not restyle third-party code under `3rdparty` or `demos/3rdparty`. Leave the contents of `#pragma GLSL` blocks and `GLSL()` macros alone, and do not run clang-format over `#pragma GLSL` blocks, because reflowing them breaks the build.
+Apply these rules to new and edited first-party C. Write C23 that compiles with GCC, Clang, and MSVC. Do not restyle third-party code under `3rdparty` or `demos/3rdparty`. Leave the contents of `#pragma GLSL` blocks and `GLSL()` macros alone, and do not run clang-format over `#pragma GLSL` blocks, because reflowing them breaks the build.
 
 After merging or integrating upstream libplacebo, reapply every rule in this guide to incoming first-party C before treating the merge as complete. Upstream style does not override this guide.
 

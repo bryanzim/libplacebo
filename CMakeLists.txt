@@ -40,7 +40,7 @@ include(CheckCSourceCompiles)
 include(CheckSymbolExists)
 include(CheckIncludeFile)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
@@ -56,12 +56,9 @@ set(PL_CLANG_CL FALSE)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     set(PL_CLANG_CL TRUE)
 endif()
-# MSVC and clang-cl get their C standard flag below
-if(NOT PL_MSVC AND NOT PL_CLANG_CL)
-    set(CMAKE_C_STANDARD 11)
-    set(CMAKE_C_STANDARD_REQUIRED ON)
-    set(CMAKE_C_EXTENSIONS ON)
-endif()
+set(CMAKE_C_STANDARD 23)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS ON)
 
 # ---------------------------------------------------------------------------
 # Options
@@ -286,8 +283,8 @@ endif()
 # C and C++ sources are compiled by separate targets, because the Visual
 # Studio generator drops per-language compile options in mixed targets.
 if(PL_MSVC)
-    # typeof and empty initializers need C23 mode
-    set(pl_c_flags /std:clatest /experimental:c11atomics)
+    # typeof and empty initializers need C23 mode. CMake maps C23 to /std:clatest on MSVC.
+    set(pl_c_flags /experimental:c11atomics)
     set(pl_test_flags /wd4505)
     target_compile_options(pl_settings INTERFACE
         /utf-8 /Zc:preprocessor
@@ -321,7 +318,7 @@ else()
     set(pl_test_flags -Wno-unused-function)
     if(PL_CLANG_CL)
         # clang-cl: the sources rely on GNU extensions such as __typeof__
-        list(APPEND pl_c_flags -std=gnu11)
+        list(APPEND pl_c_flags -std=gnu23)
         list(TRANSFORM pl_gnu_flags PREPEND "/clang:")
         list(TRANSFORM pl_c_flags PREPEND "/clang:")
         list(TRANSFORM pl_test_flags PREPEND "/clang:")
