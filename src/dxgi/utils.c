@@ -293,15 +293,11 @@ const char *pl_get_dxgi_format_name(DXGI_FORMAT fmt)
         D3D11_DXGI_ENUM(DXGI_FORMAT_, P208);
         D3D11_DXGI_ENUM(DXGI_FORMAT_, V208);
         D3D11_DXGI_ENUM(DXGI_FORMAT_, V408);
-#ifdef DXGI_FORMAT_A4B4G4R4_UNORM
-        D3D11_DXGI_ENUM(DXGI_FORMAT_, A4B4G4R4_UNORM);
-#endif
-#ifdef DXGI_FORMAT_SAMPLER_FEEDBACK_MIN_MIP_OPAQUE
-        D3D11_DXGI_ENUM(DXGI_FORMAT_, SAMPLER_FEEDBACK_MIN_MIP_OPAQUE);
-#endif
-#ifdef DXGI_FORMAT_SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE
-        D3D11_DXGI_ENUM(DXGI_FORMAT_, SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE);
-#endif
+        // Older MinGW headers stop at V408. The Windows SDK adds these as
+        // enum constants, not macros, so #ifdef cannot detect them.
+        case 189: return "SAMPLER_FEEDBACK_MIN_MIP_OPAQUE";
+        case 190: return "SAMPLER_FEEDBACK_MIP_REGION_USED_OPAQUE";
+        case 191: return "A4B4G4R4_UNORM";
         D3D11_DXGI_ENUM(DXGI_FORMAT_, FORCE_UINT);
     }
 
