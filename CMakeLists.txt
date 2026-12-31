@@ -40,8 +40,6 @@ include(CheckCSourceCompiles)
 include(CheckSymbolExists)
 include(CheckIncludeFile)
 
-set(CMAKE_CXX_STANDARD 23)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if(CMAKE_C_COMPILER_ID STREQUAL "MSVC")
@@ -56,9 +54,23 @@ set(PL_CLANG_CL FALSE)
 if(CMAKE_C_COMPILER_ID MATCHES "Clang" AND CMAKE_C_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
     set(PL_CLANG_CL TRUE)
 endif()
-set(CMAKE_C_STANDARD 23)
+
+# Use the newest dialects this compiler and CMake support. On current MSVC
+# and clang-cl that is C23 and C++26, compiled as /std:clatest and /std:c++latest.
+set(pl_c_std 23)
+if(CMAKE_C_STANDARD_LATEST)
+    set(pl_c_std "${CMAKE_C_STANDARD_LATEST}")
+endif()
+set(pl_cxx_std 26)
+if(CMAKE_CXX_STANDARD_LATEST)
+    set(pl_cxx_std "${CMAKE_CXX_STANDARD_LATEST}")
+endif()
+set(CMAKE_C_STANDARD "${pl_c_std}")
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS ON)
+set(CMAKE_CXX_STANDARD "${pl_cxx_std}")
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+message(STATUS "Language standards: C${CMAKE_C_STANDARD}, C++${CMAKE_CXX_STANDARD}")
 
 # ---------------------------------------------------------------------------
 # Options
@@ -283,7 +295,8 @@ endif()
 # C and C++ sources are compiled by separate targets, because the Visual
 # Studio generator drops per-language compile options in mixed targets.
 if(PL_MSVC)
-    # typeof and empty initializers need C23 mode. CMake maps C23 to /std:clatest on MSVC.
+    # typeof and empty initializers need C23 mode. CMake maps the latest C
+    # standard to /std:clatest on MSVC.
     set(pl_c_flags /experimental:c11atomics)
     set(pl_test_flags /wd4505)
     target_compile_options(pl_settings INTERFACE
