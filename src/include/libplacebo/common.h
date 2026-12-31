@@ -258,7 +258,7 @@ PL_API void pl_rect2df_rotate(pl_rect2df *rc, pl_rotation rot);
 // Returns the aspect ratio in a rotated frame of reference.
 static inline float pl_aspect_rotate(float aspect, pl_rotation rot)
 {
-    return (rot % PL_ROTATION_180) ? 1.0 / aspect : aspect;
+    return (rot % PL_ROTATION_180) ? 1.0f / aspect : aspect;
 }
 
 #define pl_rect2df_aspect_set_rot(rc, aspect, rot, panscan) \

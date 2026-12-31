@@ -2,7 +2,8 @@
 
 The CMake build supports MSVC (Visual Studio 2022 17.9 or newer), clang-cl,
 and Clang or GCC with the GNU-style driver, for both x86 and x64. It needs
-CMake 3.25 or newer and Python 3.8 or newer.
+CMake 3.25 or newer and Python 3.8 or newer. Sources are compiled with the
+latest C and C++ standards the selected compiler supports.
 
 Fetch the bundled dependencies once:
 
