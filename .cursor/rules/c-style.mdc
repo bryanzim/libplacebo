@@ -8,6 +8,8 @@ alwaysApply: false
 
 Apply these rules to new and edited first-party C. Write C11 that compiles with GCC, Clang, and MSVC. Do not restyle third-party code under `3rdparty` or `demos/3rdparty`. Leave the contents of `#pragma GLSL` blocks and `GLSL()` macros alone, and do not run clang-format over `#pragma GLSL` blocks, because reflowing them breaks the build.
 
+After merging or integrating upstream libplacebo, reapply every rule in this guide to incoming first-party C before treating the merge as complete. Upstream style does not override this guide.
+
 - Initialize every local where it is declared. Initialize structs with designated initializers, `pl_vec2d size = { .x = 1, .y = 2 }`, and zero-initialize with `{ 0 }`.
 - Suffix unsigned indices, sizes, and unsigned constants by value: `U` through 4294967295, `ULL` above that. Do not suffix signed or character literals. Keep the `f` suffix on `float` literals, such as `0.5f`, so the expression stays `float`.
 - Define compile-time integer constants with an `enum` or `#define`, because a `const` variable is not a constant expression in C. Use `static const` for constant tables and other constant data.
