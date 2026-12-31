@@ -3,8 +3,8 @@ project('libplacebo', ['c', 'cpp'],
   default_options: [
     'buildtype=debugoptimized',
     'warning_level=2',
-    'c_std=c11',
-    'cpp_std=c++20',
+    'c_std=c23',
+    'cpp_std=c++23',
   ],
   meson_version: '>=1.3.0',
   version: '@0@.@1@.@2@'.format(
